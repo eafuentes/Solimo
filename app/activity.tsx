@@ -31,6 +31,8 @@ import { CelebrationBurst } from '@/components/gameplay/CelebrationBurst';
 import { celebrationTickAtom } from '@/atoms/characterMood';
 import { useAtomValue } from 'jotai';
 import { useLayout } from '@/lib/layout';
+import { awardSticker, StickerAward } from '@/lib/stickers';
+import { StickerReveal } from '@/components/StickerReveal';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
 import * as Speech from 'expo-speech';
@@ -113,6 +115,7 @@ export default function ActivityScreen() {
   const [bestCombo, setBestCombo] = useState(0);
   const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
   const comboRef = useRef(0);
+  const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
   const comboAnim = useRef(new Animated.Value(0)).current;
 
   // Celebration animations
@@ -263,6 +266,16 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
+    // One sticker per finished quest — opened by the child on the end screen
+    let cancelled = false;
+    awardSticker(activityId as ActivityId)
+      .then((award) => {
+        if (!cancelled) setStickerAward(award);
+      })
+      .catch((error) => console.warn('Sticker award error:', error));
+    return () => {
+      cancelled = true;
+    };
   }, [sessionComplete, activityId]);
 
   // Celebration animations + speech
@@ -338,6 +351,7 @@ export default function ActivityScreen() {
       setBestCombo(0);
       setElapsedSeconds(0);
       setTimerExpired(false);
+      setStickerAward(null);
       scaleAnim.setValue(0);
       fadeAnim.setValue(0);
       confettiAnim.setValue(0);
@@ -403,7 +417,9 @@ export default function ActivityScreen() {
             </Text>
           )}
 
-          <ExplorerParty size="compact" speechLine="We planted our flag! Back to the map?" />
+          <View style={{ marginBottom: s(20) }}>
+            <StickerReveal key={sessionRound} award={stickerAward} islandName={islandName} />
+          </View>
 
           <TouchableOpacity
             onPress={() => router.back()}

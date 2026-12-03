@@ -29,6 +29,7 @@ import { ExplorerMap } from '@/components/world/ExplorerMap';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import { useLayout } from '@/lib/layout';
+import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
 import * as Speech from 'expo-speech';
 import { speak as speakText } from '@/lib/speech';
 
@@ -88,6 +89,7 @@ export default function HomeScreen() {
   const [showAgeSelector, setShowAgeSelector] = useState(false);
   const [voiceEnabled, setVoiceEnabledState] = useState(true);
   const [weekDays, setWeekDays] = useState<boolean[]>([]);
+  const [stickerCount, setStickerCount] = useState(0);
   const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
   const [twoColHeight, setTwoColHeight] = useState(0);
   const hasWelcomedRef = useRef(false);
@@ -110,18 +112,20 @@ export default function HomeScreen() {
       setActivityId(today);
       setActivityName(getActivityName(today));
 
-      const [completedToday, userAgeBand, voice, flags, week] = await Promise.all([
+      const [completedToday, userAgeBand, voice, flags, week, stickers] = await Promise.all([
         isCompletedToday(),
         getAgeBand(),
         isVoiceEnabled(),
         getIslandFlags(),
         getWeekExploredDays(),
+        getStickerCollection(),
       ]);
       setCompleted(completedToday);
       setCurrentAgeBand(userAgeBand);
       setVoiceEnabledState(voice);
       setFlaggedIslands(flags);
       setWeekDays(week);
+      setStickerCount(countOwned(stickers));
 
       if (showLoading) setIsLoading(false);
     },
@@ -244,6 +248,9 @@ export default function HomeScreen() {
         {todaysIsland.emoji} {todaysIsland.islandName}
       </Text>
       <Text style={[styles.questHint, { fontSize: s(14) }]}>{getActivityHint(activityId)}</Text>
+      {!completed && (
+        <Text style={[styles.questReward, { fontSize: s(13) }]}>🎁 Finish to win a sticker!</Text>
+      )}
 
       <View style={styles.questActions}>
         <TouchableOpacity
@@ -303,6 +310,20 @@ export default function HomeScreen() {
 
   const secondaryActions = (
     <View style={styles.secondaryActions}>
+      <TouchableOpacity
+        onPress={() => {
+          Speech.stop();
+          router.push('/stickers');
+        }}
+        style={[styles.stickerButton, { paddingVertical: s(14), borderRadius: s(24) }]}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`Sticker book, ${stickerCount} of ${STICKERS.length} found`}
+      >
+        <Text style={[styles.freePlayText, { fontSize: s(18) }]}>
+          📒 Sticker book  {stickerCount}/{STICKERS.length}
+        </Text>
+      </TouchableOpacity>
       <TouchableOpacity
         onPress={openPlayground}
         style={[styles.freePlayButton, { paddingVertical: s(14), borderRadius: s(24) }]}
@@ -485,6 +506,7 @@ const styles = StyleSheet.create({
   questLabel: { fontWeight: '800', color: '#0284C7', letterSpacing: 0.8 },
   questName: { fontWeight: '900', color: '#1a1a1a', marginTop: 6, textAlign: 'center' },
   questHint: { color: '#666', marginTop: 6, textAlign: 'center' },
+  questReward: { color: '#7C3AED', fontWeight: '800', marginTop: 6 },
   questActions: {
     marginTop: 14,
     flexDirection: 'row',
@@ -527,6 +549,11 @@ const styles = StyleSheet.create({
   secondaryActions: { width: '100%', alignItems: 'center', gap: 12 },
   freePlayButton: {
     backgroundColor: '#3B82F6',
+    width: '100%',
+    maxWidth: 420,
+  },
+  stickerButton: {
+    backgroundColor: '#8B5CF6',
     width: '100%',
     maxWidth: 420,
   },

@@ -79,7 +79,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   const handleResetAll = () => {
     Alert.alert(
       'Reset all progress?',
-      'This clears flags, streak, difficulty and best scores. Settings are kept. This cannot be undone.',
+      'This clears flags, stickers, campfires, difficulty and best scores. Settings are kept. This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

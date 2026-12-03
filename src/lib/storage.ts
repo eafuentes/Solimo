@@ -203,6 +203,7 @@ export async function resetProgress(): Promise<void> {
     KEYS.BEST_RESULTS,
     KEYS.SESSION_COUNTERS,
     KEYS.PLAY_DAYS,
+    'solimo_stickers', // sticker collection (src/lib/stickers.ts)
   ]);
 }
 
