@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { TouchableOpacity, Text, StyleSheet, Platform } from 'react-native';
+import { TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Speech from 'expo-speech';
 import { speak as speakText, useVoiceEnabled } from '@/lib/speech';
 import { useLayout } from '@/lib/layout';

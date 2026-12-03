@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
+import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, LayoutChangeEvent } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, LayoutChangeEvent } from 'react-native';
+import { Text } from '@/components/Text';
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Ellipse, Path, G } from 'react-native-svg';
 import { ActivityId } from '@/types';
 import { ISLANDS } from '@/lib/islandMeta';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TextProps } from 'react-native';
+import { StyleSheet, TextProps } from 'react-native';
+import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
 
 /**

@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
-  Text,
   Modal,
   TouchableOpacity,
   Switch,
@@ -10,6 +9,7 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgeBand } from '../types';
 import {

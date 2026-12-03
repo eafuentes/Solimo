@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, Animated, Easing, Platform } from 'react-native';
+import { View, StyleSheet, Pressable, Animated, Easing, Platform } from 'react-native';
+import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import { StickerAward, STICKERS_PER_ISLAND } from '@/lib/stickers';
 import { useLayout } from '@/lib/layout';

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -9,6 +8,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityId, AgeBand } from '../src/types';
@@ -547,7 +547,7 @@ export default function ActivityScreen() {
         </View>
         {compactParty ? (
           <View style={{ width: s(48), alignItems: 'center' }}>
-            <ExplorerParty size="compact" baseSize={44} />
+            <ExplorerParty size="compact" baseSize={44} reactive />
           </View>
         ) : (
           <View style={{ width: s(48) }} />
@@ -555,7 +555,7 @@ export default function ActivityScreen() {
       </View>
       {!compactParty && (
         <View style={styles.partyBar}>
-          <ExplorerParty size="compact" baseSize={72} speechLine={`Quest: ${islandName}`} />
+          <ExplorerParty size="compact" baseSize={72} speechLine={`Quest: ${islandName}`} reactive />
         </View>
       )}
       {/* Zero-height anchor so the burst sits just below the bar, not under the notch */}
