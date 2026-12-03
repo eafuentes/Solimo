@@ -33,6 +33,7 @@ import { useAtomValue } from 'jotai';
 import { useLayout } from '@/lib/layout';
 import { awardSticker, StickerAward } from '@/lib/stickers';
 import { getDueReviews } from '@/lib/review';
+import { newGrowth, nextGrowthIn } from '@/lib/islandGrowth';
 import { StickerReveal } from '@/components/StickerReveal';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
@@ -426,9 +427,27 @@ export default function ActivityScreen() {
             </Text>
           )}
 
-          <View style={{ marginBottom: s(20) }}>
+          <View style={{ marginBottom: s(16) }}>
             <StickerReveal key={sessionRound} award={stickerAward} islandName={islandName} />
           </View>
+
+          {/* Island growth: celebrate a new stage, or show how close the next one is */}
+          {stickerAward && (() => {
+            const grew = newGrowth(activityId as ActivityId, stickerAward.islandVisits);
+            const nextIn = nextGrowthIn(stickerAward.islandVisits);
+            return grew ? (
+              <View style={[styles.growthCard, { paddingVertical: s(10), paddingHorizontal: s(16) }]}>
+                <Text style={{ fontSize: s(30) }}>{grew.emoji}</Text>
+                <Text style={[styles.growthText, { fontSize: s(16) }]}>
+                  {islandName} got {grew.name}!
+                </Text>
+              </View>
+            ) : nextIn ? (
+              <Text style={[styles.growthHint, { fontSize: s(14) }]}>
+                🌱 {nextIn} more {nextIn === 1 ? 'visit' : 'visits'} until {islandName} grows!
+              </Text>
+            ) : null;
+          })()}
 
           <TouchableOpacity
             onPress={() => router.back()}
@@ -649,6 +668,18 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '900',
   },
+  growthCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#DCFCE7',
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#86EFAC',
+    marginBottom: 20,
+  },
+  growthText: { fontWeight: '900', color: '#166534' },
+  growthHint: { fontWeight: '700', color: '#15803D', marginBottom: 20, textAlign: 'center' },
   badgeRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

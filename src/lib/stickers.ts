@@ -56,6 +56,8 @@ export interface StickerAward {
   isNew: boolean;
   count: number;
   ownedOnIsland: number;
+  /** Finished quests on this island, including this one (drives island growth) */
+  islandVisits: number;
 }
 
 /**
@@ -92,8 +94,10 @@ export async function awardSticker(island: ActivityId): Promise<StickerAward> {
   const count = (collection[sticker.id] ?? 0) + 1;
   collection[sticker.id] = count;
   await AsyncStorage.setItem(KEY, JSON.stringify(collection));
-  const ownedOnIsland = STICKERS.filter((s) => s.island === island && collection[s.id]).length;
-  return { sticker, isNew: count === 1, count, ownedOnIsland };
+  const islandSet = STICKERS.filter((s) => s.island === island);
+  const ownedOnIsland = islandSet.filter((s) => collection[s.id]).length;
+  const islandVisits = islandSet.reduce((sum, s) => sum + (collection[s.id] ?? 0), 0);
+  return { sticker, isNew: count === 1, count, ownedOnIsland, islandVisits };
 }
 
 export function countOwned(collection: StickerCollection): number {

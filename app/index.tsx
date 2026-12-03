@@ -30,6 +30,7 @@ import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import { useLayout } from '@/lib/layout';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
+import { allIslandVisits } from '@/lib/islandGrowth';
 import * as Speech from 'expo-speech';
 import { speak as speakText } from '@/lib/speech';
 
@@ -90,6 +91,7 @@ export default function HomeScreen() {
   const [voiceEnabled, setVoiceEnabledState] = useState(true);
   const [weekDays, setWeekDays] = useState<boolean[]>([]);
   const [stickerCount, setStickerCount] = useState(0);
+  const [visits, setVisits] = useState<Partial<Record<ActivityId, number>>>({});
   const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
   const [twoColHeight, setTwoColHeight] = useState(0);
   const hasWelcomedRef = useRef(false);
@@ -126,6 +128,7 @@ export default function HomeScreen() {
       setFlaggedIslands(flags);
       setWeekDays(week);
       setStickerCount(countOwned(stickers));
+      setVisits(allIslandVisits(stickers));
 
       if (showLoading) setIsLoading(false);
     },
@@ -236,6 +239,7 @@ export default function HomeScreen() {
         flaggedIslands={flaggedIslands}
         onIslandPress={openActivity}
         maxHeight={maxHeight}
+        visits={visits}
       />
     ) : null;
 

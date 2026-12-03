@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Animated, LayoutChangeEvent }
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Ellipse, Path, G } from 'react-native-svg';
 import { ActivityId } from '@/types';
 import { ISLANDS } from '@/lib/islandMeta';
+import { growthLevel, islandDecorations } from '@/lib/islandGrowth';
 
 /** Map artwork coordinate space. The map always keeps this shape. */
 const VB_W = 400;
@@ -16,6 +17,8 @@ interface ExplorerMapProps {
   onIslandPress: (activityId: ActivityId) => void;
   /** Cap the map height (two-column layouts); width shrinks to keep the shape. */
   maxHeight?: number;
+  /** Finished quests per island — islands grow with visits */
+  visits?: Partial<Record<ActivityId, number>>;
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -33,6 +36,7 @@ export function ExplorerMap({
   flaggedIslands,
   onIslandPress,
   maxHeight,
+  visits = {},
 }: ExplorerMapProps) {
   const [boxWidth, setBoxWidth] = useState(0);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -124,23 +128,51 @@ export function ExplorerMap({
               const cy = island.mapY * VB_H;
               const isToday = island.id === todaysActivityId;
               const visited = flaggedIslands.includes(island.id);
+              // Land spreads out as the island grows
+              const grow = growthLevel(visits[island.id] ?? 0);
               return (
                 <G key={island.id}>
                   {isToday && !completedToday && (
                     <Ellipse cx={cx} cy={cy + 4} rx="58" ry="44" fill="url(#glow)" />
                   )}
-                  <Ellipse cx={cx} cy={cy + 10} rx="40" ry="24" fill="#F6D98B" />
+                  <Ellipse cx={cx} cy={cy + 10} rx={40 + grow * 3} ry={24 + grow * 2} fill="#F6D98B" />
                   <Ellipse
                     cx={cx}
                     cy={cy + 6}
-                    rx="33"
-                    ry="18"
-                    fill={visited ? '#5BC77A' : '#9ADBA0'}
+                    rx={33 + grow * 3}
+                    ry={18 + grow * 2}
+                    fill={visited || grow > 0 ? '#5BC77A' : '#9ADBA0'}
                   />
                 </G>
               );
             })}
           </Svg>
+
+          {/* Growth decorations (sprout, tree, house, friend, castle) */}
+          {ISLANDS.flatMap((island) => {
+            const decor = islandDecorations(island.id, visits[island.id] ?? 0);
+            if (decor.length === 0) return [];
+            const cx = island.mapX * mapW;
+            // Same vertical center as the island button
+            const cy = island.mapY * mapH - islandSize * 0.12;
+            const size = Math.round(islandSize * 0.36);
+            return decor.map((d, i) => (
+              <Text
+                key={`${island.id}-decor-${i}`}
+                pointerEvents="none"
+                style={[
+                  styles.decoration,
+                  {
+                    fontSize: size,
+                    left: clamp(cx + d.dx * islandSize - size / 2, 0, mapW - size),
+                    top: clamp(cy + d.dy * islandSize - size / 2, 0, mapH - size),
+                  },
+                ]}
+              >
+                {d.emoji}
+              </Text>
+            ));
+          })}
 
           {ISLANDS.map((island) => {
             const isToday = island.id === todaysActivityId;
@@ -269,6 +301,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 6,
     elevation: 6,
+  },
+  decoration: {
+    position: 'absolute',
+    textShadowColor: 'rgba(0,0,0,0.15)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 3,
   },
   cornerBadge: {
     position: 'absolute',
