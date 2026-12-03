@@ -26,6 +26,12 @@ import {
 import { DifficultyManager } from '../src/lib/difficulty';
 import { getActivityName } from '../src/lib/schedule';
 import { ProgressStars } from '../src/components/ProgressStars';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
+import { CelebrationBurst } from '@/components/gameplay/CelebrationBurst';
+import { celebrationTickAtom } from '@/atoms/characterMood';
+import { useAtomValue } from 'jotai';
+import { getIslandDisplayName } from '@/lib/islandMeta';
+import { addIslandFlag } from '../src/lib/storage';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
 import { ColorsGame } from '../src/components/games/ColorsGame';
@@ -83,6 +89,7 @@ const TIMEOUT_MESSAGES = [
  * - Provides back navigation at all times
  */
 export default function ActivityScreen() {
+  const celebrationTick = useAtomValue(celebrationTickAtom);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
@@ -230,6 +237,11 @@ export default function ActivityScreen() {
     isTimedMode,
   ]);
 
+  useEffect(() => {
+    if (!sessionComplete || timedOut || !activityId) return;
+    void addIslandFlag(activityId as ActivityId);
+  }, [sessionComplete, timedOut, activityId]);
+
   // Celebration animations + speech
   useEffect(() => {
     if (!sessionComplete) return;
@@ -266,6 +278,7 @@ export default function ActivityScreen() {
   }, [sessionComplete, timedOut]);
 
   const activityName = activityId ? getActivityName(activityId as ActivityId) : '';
+  const islandName = activityId ? getIslandDisplayName(activityId as ActivityId) : '';
 
   // ── Loading state ──
 
@@ -274,7 +287,7 @@ export default function ActivityScreen() {
       <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
         <Text style={{ fontSize: 48, marginBottom: 16 }}>🎮</Text>
         <ActivityIndicator size="large" color="#FFD93D" />
-        <Text style={styles.loadingText}>Loading {activityName || 'activity'}...</Text>
+        <Text style={styles.loadingText}>Sailing to {islandName || activityName || 'the island'}...</Text>
       </View>
     );
   }
@@ -357,12 +370,14 @@ export default function ActivityScreen() {
               : '💪 Good try! Practice makes perfect!'}
         </Text>
 
+        <ExplorerParty size="compact" speechLine="We planted our flag! Back to the map?" />
+
         <TouchableOpacity
           onPress={() => router.back()}
           style={styles.homeButton}
           activeOpacity={0.8}
         >
-          <Text style={styles.homeButtonText}>🏠 Back to Home</Text>
+          <Text style={styles.homeButtonText}>🗺️ Back to the Map</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -453,12 +468,16 @@ export default function ActivityScreen() {
                   timeRemaining <= 10 && styles.timerTextUrgent,
                 ]}
               >
-                ⏱️ {timeRemaining}s
+                🌅 {timeRemaining}s
               </Text>
             </View>
           )}
         </View>
         <View style={styles.backButton} />
+      </View>
+      <View style={styles.partyBar}>
+        <ExplorerParty size="compact" speechLine={`Quest: ${islandName}`} />
+        <CelebrationBurst trigger={celebrationTick} />
       </View>
       <GameComponent {...gameProps} />
     </View>
@@ -479,14 +498,17 @@ const styles = StyleSheet.create({
   },
   gameContainer: {
     flex: 1,
-    backgroundColor: '#FFF9E6',
+    backgroundColor: '#DBEAFE',
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    backgroundColor: '#1E3A8A',
+    borderBottomWidth: 4,
+    borderBottomColor: '#FCD34D',
   },
   centerStatus: {
     alignItems: 'center',
@@ -519,15 +541,21 @@ const styles = StyleSheet.create({
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 12,
+    backgroundColor: '#2563EB',
+    borderWidth: 2,
+    borderColor: '#FCD34D',
     justifyContent: 'center',
     alignItems: 'center',
   },
   backArrow: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1a1a1a',
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  partyBar: {
+    alignItems: 'center',
+    paddingBottom: 4,
   },
   completionScroll: {
     flex: 1,

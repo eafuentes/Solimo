@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
 
 interface LogicOption {
   id: string;
@@ -585,23 +587,25 @@ export const LogicGame: React.FC<LogicGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%' }}>
+        <SceneCanvas title="Lookout Hill">
+          <ExplorerParty size="compact" speechLine={q.instruction} />
+          <Text style={styles.sceneHint}>Tap a clue in the scene!</Text>
+        </SceneCanvas>
         <View style={styles.optionsContainer}>
           {q.options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => handleOptionPress(option)}
+                disabled={selectedId !== null}
                 style={[
-                  styles.optionButton,
+                  styles.sceneClue,
                   selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
                   selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
                 ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={option.label}
               >
                 <Text style={styles.optionEmoji}>{option.emoji}</Text>
                 <Text style={styles.optionLabel}>{option.label}</Text>
-              </TouchableOpacity>
+              </Pressable>
             </Animated.View>
           ))}
         </View>
@@ -629,6 +633,30 @@ const styles = StyleSheet.create({
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
   optionsContainer: { width: '100%', gap: 14 },
+  sceneHint: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0284C7',
+    marginTop: 8,
+  },
+  sceneClue: {
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#90CAF9',
+    flexDirection: 'row',
+    gap: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+    width: '100%',
+  },
   optionButton: {
     paddingVertical: 20,
     paddingHorizontal: 16,

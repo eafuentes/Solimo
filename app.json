@@ -3,7 +3,6 @@
     "name": "Solimo",
     "slug": "solimo",
     "version": "1.2.0",
-    "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon-app-1024.png",
     "userInterfaceStyle": "light",
@@ -28,11 +27,23 @@
       },
       "package": "com.solimo.app",
       "versionCode": 7,
-      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"]
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "scheme": "solimo",
-    "platforms": ["ios", "android", "web"],
-    "plugins": ["expo-audio"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "plugins": [
+      "expo-audio",
+      "expo-font",
+      "expo-router",
+      "expo-asset"
+    ],
     "owner": "fuentes-studio",
     "extra": {
       "eas": {

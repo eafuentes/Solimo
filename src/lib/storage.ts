@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AgeBand, Difficulty } from '../types';
+import { ActivityId, AgeBand, Difficulty } from '../types';
 
 const KEYS = {
   AGE_BAND: 'solimo_ageBand',
@@ -11,6 +11,7 @@ const KEYS = {
   ONBOARDING_DONE: 'solimo_onboardingDone',
   SESSION_COUNTERS: 'solimo_sessionCounters',
   BEST_RESULTS: 'solimo_bestResults',
+  ISLAND_FLAGS: 'solimo_islandFlags',
 };
 
 export interface LocalBestResult {
@@ -137,6 +138,28 @@ export async function resetProgress(): Promise<void> {
   await AsyncStorage.removeItem(KEYS.ACTIVITY_LEVELS);
   await AsyncStorage.removeItem(KEYS.STREAK_COUNT);
   await AsyncStorage.removeItem(KEYS.STREAK_LAST_DATE);
+  await AsyncStorage.removeItem(KEYS.ISLAND_FLAGS);
+}
+
+/**
+ * Islands the explorer has planted a flag on (visual map progress).
+ */
+export async function getIslandFlags(): Promise<ActivityId[]> {
+  const data = await AsyncStorage.getItem(KEYS.ISLAND_FLAGS);
+  if (!data) return [];
+  try {
+    const parsed = JSON.parse(data) as ActivityId[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addIslandFlag(activityId: ActivityId): Promise<void> {
+  const flags = await getIslandFlags();
+  if (flags.includes(activityId)) return;
+  flags.push(activityId);
+  await AsyncStorage.setItem(KEYS.ISLAND_FLAGS, JSON.stringify(flags));
 }
 
 /**

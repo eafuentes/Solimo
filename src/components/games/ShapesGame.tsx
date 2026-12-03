@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
 import Svg, { Circle, Rect, Polygon, Ellipse } from 'react-native-svg';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem } from '@/components/gameplay/DraggableItem';
 
 interface ShapeOption {
   id: string;
@@ -664,6 +667,9 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingShapeId, setPendingShapeId] = useState<string | null>(null);
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
 
   const questionOrder = useMemo(
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
@@ -687,26 +693,39 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     return speakQuestion(q.text);
   }, [currentQuestion, speakQuestion, q.text]);
 
-  const handleOptionPress = async (option: ShapeOption) => {
-    if (selectedId) return;
-    setSelectedId(option.id);
-    setAnswerResult(option.correct ? 'correct' : 'wrong');
+  const buildCamp = useCallback(
+    async (option: ShapeOption) => {
+      if (busy || selectedId) return;
+      setBusy(true);
+      setSelectedId(option.id);
+      setAnswerResult(option.correct ? 'correct' : 'wrong');
+      setPendingShapeId(null);
 
-    if (option.correct) {
-      await handleCorrectAnswer(option.name, onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (option.correct) {
+        await handleCorrectAnswer(option.name, onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        await handleWrongAnswer(option.name, onWrong);
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      await handleWrongAnswer(option.name, onWrong);
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
-    }
+          setBusy(false);
+        }, 200);
+      }
+    },
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion]
+  );
+
+  const handleDrop = (itemId: string, zoneId: string | null) => {
+    if (zoneId !== 'camp') return;
+    const option = q.options.find((o) => o.id === itemId);
+    if (option) void buildCamp(option);
   };
 
   return (
@@ -717,27 +736,37 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <View style={styles.illustration}>
-          <ShapeIllustration shape={q.shape} />
-        </View>
+        <SceneCanvas title="Shape Mountains — hunt the shape, then build camp!">
+          <View style={styles.illustration}>
+            <ShapeIllustration shape={q.shape} />
+          </View>
+          <DropZone
+            zoneId="camp"
+            label="Explorer's camp"
+            emoji="⛺"
+            highlight={pendingShapeId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, camp: layout }))}
+            onPress={() => {
+              if (!pendingShapeId) return;
+              const option = q.options.find((o) => o.id === pendingShapeId);
+              if (option) void buildCamp(option);
+            }}
+          />
+        </SceneCanvas>
 
         <View style={styles.optionsContainer}>
           {q.options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleOptionPress(option)}
-                style={[
-                  styles.optionButton,
-                  selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={option.name}
-              >
-                <Text style={styles.optionEmoji}>{option.emoji}</Text>
-                <Text style={styles.optionLabel}>{option.name}</Text>
-              </TouchableOpacity>
+              <Pressable onPress={() => !busy && !selectedId && setPendingShapeId(option.id)}>
+                <DraggableItem
+                  item={{ id: option.id, label: option.name, emoji: option.emoji }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  onTapSend={() => setPendingShapeId(option.id)}
+                  size={80}
+                />
+              </Pressable>
             </Animated.View>
           ))}
         </View>

@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem } from '@/components/gameplay/DraggableItem';
 
 interface PatternOption {
   id: string;
@@ -197,6 +200,10 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   const { scaleAnim, contentOpacity, speakQuestion, handleGenericCorrect, handleGenericWrong, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
+  const [stepCount, setStepCount] = useState(0);
   const questions = useMemo(() => buildPatternQuestions(ageBand, sessionRound), [ageBand, sessionRound]);
 
   const questionOrder = useMemo(
@@ -206,29 +213,47 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   const q = questions[questionOrder[currentQuestion % questionOrder.length]];
 
   useEffect(() => {
+    setStepCount(0);
+  }, [currentQuestion]);
+
+  useEffect(() => {
     return speakQuestion(q.text);
   }, [currentQuestion, speakQuestion, q.text]);
 
-  const handleOptionPress = async (option: PatternOption) => {
-    if (selectedId) return;
-    setSelectedId(option.id);
-    setAnswerResult(option.correct ? 'correct' : 'wrong');
+  const placeStone = useCallback(
+    async (option: PatternOption) => {
+      if (busy || selectedId) return;
+      setBusy(true);
+      setSelectedId(option.id);
+      setAnswerResult(option.correct ? 'correct' : 'wrong');
+      setPendingOptionId(null);
 
-    if (option.correct) {
-      await handleGenericCorrect(onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (option.correct) {
+        setStepCount((s) => s + 1);
+        await handleGenericCorrect(onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        await handleGenericWrong(onWrong);
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      await handleGenericWrong(onWrong);
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
-    }
+          setBusy(false);
+        }, 200);
+      }
+    },
+    [busy, selectedId, handleGenericCorrect, handleGenericWrong, onCorrect, onWrong, fadeToNextQuestion]
+  );
+
+  const handleDrop = (itemId: string, zoneId: string | null) => {
+    if (zoneId !== 'stone') return;
+    const option = q.options.find((o) => o.id === itemId);
+    if (option) void placeStone(option);
   };
 
   return (
@@ -239,26 +264,36 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <View style={styles.patternSection}>
-          <Text style={styles.patternText}>{q.pattern}</Text>
-        </View>
+        <SceneCanvas title="Stepping Stones — place the next stone!">
+          <Text style={styles.patternText}>{q.pattern} ?</Text>
+          <Text style={styles.walkLine}>{'👣'.repeat(Math.min(stepCount, 5))}</Text>
+          <DropZone
+            zoneId="stone"
+            label="Next stone"
+            emoji="🪨"
+            highlight={pendingOptionId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, stone: layout }))}
+            onPress={() => {
+              if (!pendingOptionId) return;
+              const option = q.options.find((o) => o.id === pendingOptionId);
+              if (option) void placeStone(option);
+            }}
+          />
+        </SceneCanvas>
 
         <View style={styles.optionsContainer}>
           {q.options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleOptionPress(option)}
-                style={[
-                  styles.optionButton,
-                  selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={`Option ${option.label}`}
-              >
-                <Text style={styles.optionLabel}>{option.label}</Text>
-              </TouchableOpacity>
+              <Pressable onPress={() => !busy && !selectedId && setPendingOptionId(option.id)}>
+                <DraggableItem
+                  item={{ id: option.id, label: option.label, emoji: '🪨' }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  onTapSend={() => setPendingOptionId(option.id)}
+                  size={76}
+                />
+              </Pressable>
             </Animated.View>
           ))}
         </View>
@@ -284,6 +319,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
+  walkLine: {
+    fontSize: 20,
+    marginVertical: 6,
+  },
   patternSection: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,

@@ -2,7 +2,9 @@ import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import * as Haptics from 'expo-haptics';
+import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
+import { characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
 
 /**
  * Voice settings tuned for children's engagement
@@ -96,8 +98,21 @@ export function getHintThreshold(difficulty: 1 | 2 | 3): number {
  * - Consistent animation patterns across games
  */
 export function useGameFeedback() {
+  const setCharacterMood = useSetAtom(characterMoodAtom);
+  const bumpCelebration = useSetAtom(celebrationTickAtom);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const contentOpacity = useRef(new Animated.Value(1)).current;
+
+  const triggerCelebrate = useCallback(() => {
+    setCharacterMood('cheer');
+    bumpCelebration((n) => n + 1);
+    setTimeout(() => setCharacterMood('idle'), 1200);
+  }, [setCharacterMood, bumpCelebration]);
+
+  const triggerNudge = useCallback(() => {
+    setCharacterMood('nudge');
+    setTimeout(() => setCharacterMood('idle'), 900);
+  }, [setCharacterMood]);
 
   // Stop speech on unmount to prevent orphaned audio
   useEffect(() => {
@@ -227,12 +242,13 @@ export function useGameFeedback() {
       await speakWithTimeout(message, 'success');
       void playCorrectSfx();
       playSuccessAnimation();
+      triggerCelebrate();
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
       }, 450);
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation]
+    [stopAndPause, speakWithTimeout, playSuccessAnimation, triggerCelebrate]
   );
 
   /**
@@ -248,11 +264,12 @@ export function useGameFeedback() {
       await speakWithTimeout(message, 'encouragement');
       void playWrongSfx();
       playErrorAnimation();
+      triggerNudge();
       setTimeout(() => {
         onWrong();
       }, 350);
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation]
+    [stopAndPause, speakWithTimeout, playErrorAnimation, triggerNudge]
   );
 
   /** Handle correct with generic (no label) message */
@@ -264,12 +281,13 @@ export function useGameFeedback() {
       await speakWithTimeout(message, 'success');
       void playCorrectSfx();
       playSuccessAnimation();
+      triggerCelebrate();
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
       }, 450);
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation]
+    [stopAndPause, speakWithTimeout, playSuccessAnimation, triggerCelebrate]
   );
 
   /** Handle wrong with generic (no label) message */
@@ -281,11 +299,12 @@ export function useGameFeedback() {
       await speakWithTimeout(message, 'encouragement');
       void playWrongSfx();
       playErrorAnimation();
+      triggerNudge();
       setTimeout(() => {
         onWrong();
       }, 350);
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation]
+    [stopAndPause, speakWithTimeout, playErrorAnimation, triggerNudge]
   );
 
   /**
@@ -320,5 +339,7 @@ export function useGameFeedback() {
     handleGenericCorrect,
     handleGenericWrong,
     speakHint,
+    triggerCelebrate,
+    triggerNudge,
   };
 }

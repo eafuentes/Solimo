@@ -241,8 +241,8 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   return (
     <GameScrollContainer backgroundColor="#E8F5E9">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>🧠 Find the matching pairs!</Text>
-        <VoiceButton text="Find the matching pairs!" style={styles.voiceButton} />
+        <Text style={styles.questionText}>🌲 Treasure Forest — match the chests!</Text>
+        <VoiceButton text="Match the treasure chests!" style={styles.voiceButton} />
       </View>
 
       <View style={[styles.grid, { maxWidth: numColumns * (cardSize + 12) }]}>
@@ -274,7 +274,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     { transform: [{ rotateY: frontInterpolate }] },
                   ]}
                 >
-                  <Text style={styles.cardBackText}>❓</Text>
+                  <Text style={styles.cardBackText}>🧳</Text>
                 </Animated.View>
 
                 <Animated.View

@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Icons from '../src/components/icons';
 import { ActivityId } from '../src/types';
+import { getIslandByActivityId } from '@/lib/islandMeta';
 
 /** Activity definitions with age-appropriate descriptions */
 const activities: Array<{
@@ -120,8 +121,8 @@ export default function PlaygroundScreen() {
           <Text style={styles.backArrow}>←</Text>
         </TouchableOpacity>
         <View style={styles.headerTextContainer}>
-          <Text style={styles.headerTitle}>🎮 Free Play</Text>
-          <Text style={styles.headerSubtitle}>Practice any activity!</Text>
+          <Text style={styles.headerTitle}>🧭 Visit Any Island</Text>
+          <Text style={styles.headerSubtitle}>Pick an island quest!</Text>
         </View>
         <View style={styles.backButton} />
       </View>
@@ -153,8 +154,8 @@ export default function PlaygroundScreen() {
                 <View style={styles.activityIcon}>
                   <IconComponent size={iconSize / 2} />
                 </View>
-                <Text style={styles.activityName}>{activity.name}</Text>
-                <Text style={styles.activityDescription}>{activity.description}</Text>
+            <Text style={styles.activityName}>{getIslandByActivityId(activity.id).islandName}</Text>
+            <Text style={styles.activityDescription}>{getIslandByActivityId(activity.id).questHint}</Text>
               </TouchableOpacity>
             );
           })}

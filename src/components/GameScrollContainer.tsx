@@ -22,24 +22,32 @@ export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: P
   const isWide = width > 600;
 
   return (
-    <ScrollView
-      style={[styles.scroll, { backgroundColor }]}
-      contentContainerStyle={[
-        styles.content,
-        { paddingBottom: insets.bottom + 24 },
-        isWide && styles.contentWide,
-      ]}
-      bounces={false}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={[styles.inner, isWide && styles.innerWide]}>
-        {children}
-      </View>
-    </ScrollView>
+    <View style={[styles.gameShell, { backgroundColor }]}>
+      <View style={styles.gameShellTopBand} />
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 24 },
+          isWide && styles.contentWide,
+        ]}
+        bounces={false}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.inner, isWide && styles.innerWide]}>{children}</View>
+      </ScrollView>
+    </View>
   );
 }
 const styles = StyleSheet.create({
+  gameShell: {
+    flex: 1,
+  },
+  gameShellTopBand: {
+    height: 6,
+    backgroundColor: '#1E3A8A',
+  },
   scroll: {
     flex: 1,
   },

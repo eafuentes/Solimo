@@ -1,10 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem } from '@/components/gameplay/DraggableItem';
 
 interface ColorOption {
   id: string;
@@ -525,6 +528,10 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingColorId, setPendingColorId] = useState<string | null>(null);
+  const [paintedColor, setPaintedColor] = useState('#D1D5DB');
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
 
   const questionOrder = useMemo(
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
@@ -544,31 +551,64 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     };
   }, [qBase, sessionRound, currentQuestion]);
 
-  // Auto-speak question
+  useEffect(() => {
+    setPaintedColor('#D1D5DB');
+    setPendingColorId(null);
+    setSelectedId(null);
+    setAnswerResult(null);
+    setBusy(false);
+  }, [currentQuestion]);
+
   useEffect(() => {
     return speakQuestion(q.text);
   }, [currentQuestion, speakQuestion, q.text]);
 
-  const handleOptionPress = async (option: ColorOption) => {
-    if (selectedId) return;
-    setSelectedId(option.id);
-    setAnswerResult(option.correct ? 'correct' : 'wrong');
+  const applyColor = useCallback(
+    async (option: ColorOption) => {
+      if (busy || selectedId) return;
+      setBusy(true);
+      setSelectedId(option.id);
+      setPaintedColor(option.color);
+      setAnswerResult(option.correct ? 'correct' : 'wrong');
+      setPendingColorId(null);
 
-    if (option.correct) {
-      await handleCorrectAnswer(option.name, onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (option.correct) {
+        await handleCorrectAnswer(option.name, onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        await handleWrongAnswer(option.name, onWrong);
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      await handleWrongAnswer(option.name, onWrong);
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
-    }
+          setBusy(false);
+          setPaintedColor('#D1D5DB');
+        }, 200);
+      }
+    },
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion]
+  );
+
+  const handleDrop = (itemId: string, zoneId: string | null) => {
+    if (zoneId !== 'balloon') return;
+    const option = q.options.find((o) => o.id === itemId);
+    if (option) void applyColor(option);
+  };
+
+  const handleTapColor = (option: ColorOption) => {
+    if (busy || selectedId) return;
+    setPendingColorId(option.id);
+  };
+
+  const handleTapBalloon = () => {
+    if (!pendingColorId || busy || selectedId) return;
+    const option = q.options.find((o) => o.id === pendingColorId);
+    if (option) void applyColor(option);
   };
 
   return (
@@ -578,24 +618,40 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         <VoiceButton text={q.text} style={styles.voiceButton} />
       </View>
       <Animated.View style={{ opacity: contentOpacity, width: '100%' }}>
+        <SceneCanvas title="Paint Buddy's balloon in Rainbow Meadow!">
+          <DropZone
+            zoneId="balloon"
+            label="Buddy's balloon"
+            emoji="🎈"
+            highlight={pendingColorId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, balloon: layout }))}
+            onPress={handleTapBalloon}
+          />
+          <Text style={[styles.balloonPreview, { color: paintedColor }]}>🎈</Text>
+        </SceneCanvas>
+
+        <Text style={styles.paintHint}>
+          {pendingColorId ? '👆 Tap the balloon to paint!' : 'Pick a color and drag to the balloon'}
+        </Text>
+
         <View style={styles.optionsContainer}>
           {q.options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleOptionPress(option)}
-                style={[
-                  styles.optionButton,
-                  { backgroundColor: option.color },
-                  selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={option.name}
-              >
-                <Text style={styles.optionEmoji}>{option.emoji}</Text>
-                <Text style={styles.optionLabel}>{option.name}</Text>
-              </TouchableOpacity>
+              <Pressable onPress={() => handleTapColor(option)}>
+                <DraggableItem
+                  item={{
+                    id: option.id,
+                    label: option.name,
+                    emoji: option.emoji,
+                    color: option.color,
+                  }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  onTapSend={() => handleTapColor(option)}
+                  size={80}
+                />
+              </Pressable>
             </Animated.View>
           ))}
         </View>
@@ -621,41 +677,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  optionsContainer: { width: '100%', gap: 16 },
-  optionButton: {
-    paddingVertical: 28,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 6,
+  balloonPreview: {
+    fontSize: 56,
+    marginTop: 8,
   },
-  optionEmoji: { fontSize: 48, marginBottom: 8 },
-  optionLabel: {
-    fontSize: 20,
+  paintHint: {
+    fontSize: 14,
     fontWeight: '700',
-    color: '#1a1a1a',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 12,
   },
-  correctHighlight: {
-    borderWidth: 5,
-    borderColor: '#16A34A',
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    elevation: 10,
-  },
-  wrongHighlight: {
-    borderWidth: 5,
-    borderColor: '#DC2626',
-    shadowColor: '#DC2626',
-    shadowOpacity: 0.5,
-    shadowRadius: 14,
-    elevation: 10,
+  optionsContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 12,
   },
 });
 

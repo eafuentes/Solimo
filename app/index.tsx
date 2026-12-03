@@ -3,16 +3,14 @@ import {
   View,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   StyleSheet,
   AppState,
   ScrollView,
   Animated,
   ActivityIndicator,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   isCompletedToday,
   getAgeBand,
@@ -23,9 +21,12 @@ import {
 } from '../src/lib/storage';
 import { getTodaysActivityId, getActivityName } from '../src/lib/schedule';
 import { ParentCornerModal } from '../src/components/ParentCornerModal';
-import { AgeBand } from '../src/types';
-import * as Icons from '../src/components/icons';
+import { AgeBand, ActivityId } from '../src/types';
 import { VoiceButton } from '../src/components/VoiceButton';
+import { ExplorerMap } from '@/components/world/ExplorerMap';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
+import { getIslandByActivityId } from '@/lib/islandMeta';
+import { getIslandFlags } from '../src/lib/storage';
 import * as Speech from 'expo-speech';
 
 /** Get time-appropriate greeting with emoji — child psychology: familiarity with routine */
@@ -65,7 +66,6 @@ function getActivityHint(id: string): string {
  */
 export default function HomeScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [completed, setCompleted] = useState(false);
   const [activityId, setActivityId] = useState<string>('');
@@ -76,8 +76,8 @@ export default function HomeScreen() {
   const [showAgeSelector, setShowAgeSelector] = useState(false);
   const [soundEnabled, setSoundEnabledState] = useState(true);
   const [dailyStreak, setDailyStreak] = useState(0);
+  const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
   const hasWelcomedRef = useRef(false);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
   const fadeInAnim = useRef(new Animated.Value(0)).current;
 
   // ── Data Loading ──────────────────────────────────────────────
@@ -102,14 +102,16 @@ export default function HomeScreen() {
       setActivityId(today);
       setActivityName(getActivityName(today));
 
-      const [completedToday, userAgeBand, sound] = await Promise.all([
+      const [completedToday, userAgeBand, sound, flags] = await Promise.all([
         isCompletedToday(),
         getAgeBand(),
         isSoundEnabled(),
+        getIslandFlags(),
       ]);
       setCompleted(completedToday);
       setCurrentAgeBand(userAgeBand);
       setSoundEnabledState(sound);
+      setFlaggedIslands(flags);
 
       await loadStreak();
       if (showLoading) setIsLoading(false);
@@ -139,19 +141,6 @@ export default function HomeScreen() {
 
   // ── Animations ────────────────────────────────────────────────
 
-  // Gentle pulse on hero card invites kids to tap
-  useEffect(() => {
-    if (isLoading || completed) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.03, duration: 1200, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [isLoading, completed, pulseAnim]);
-
   // Fade in content after loading for a polished feel
   useEffect(() => {
     if (!isLoading) {
@@ -169,7 +158,7 @@ export default function HomeScreen() {
     if (isLoading || !soundEnabled || hasWelcomedRef.current || !activityName) return;
     hasWelcomedRef.current = true;
     const { text: greeting } = getTimeGreeting();
-    Speech.speak(`${greeting}! Today's adventure is ${activityName}. Tap to play!`, {
+    Speech.speak(`${greeting}! Today's island is ${activityName}. Tap the glowing island to play!`, {
       language: 'en',
       pitch: 1.18,
       rate: 0.92,
@@ -178,23 +167,11 @@ export default function HomeScreen() {
 
   // ── Handlers ──────────────────────────────────────────────────
 
-  const iconMap: Record<string, React.FC<any>> = {
-    colors: Icons.ColorIcon,
-    shapes: Icons.ShapeIcon,
-    numbers: Icons.NumberIcon,
-    patterns: Icons.PatternIcon,
-    memory: Icons.MemoryIcon,
-    sorting: Icons.SortingIcon,
-    logic: Icons.LogicIcon,
-    writing: Icons.WritingIcon,
-  };
+  const todaysIsland = activityId ? getIslandByActivityId(activityId as ActivityId) : null;
 
-  const IconComponent = iconMap[activityId];
-  const iconSize = Math.min(width - 64, 200);
-
-  const handleStartPress = () => {
+  const openActivity = (id: string) => {
     Speech.stop();
-    router.push({ pathname: '/activity', params: { activityId } });
+    router.push({ pathname: '/activity', params: { activityId: id } });
   };
 
   const handlePlaygroundPress = () => {
@@ -265,74 +242,53 @@ export default function HomeScreen() {
           </Text>
           <Text style={styles.heroSubtitle}>{encouragingMessage}</Text>
 
-          {dailyStreak > 0 && (
-            <View style={styles.streakBadge}>
-              <Text>🔥</Text>
-              <Text style={styles.streakText}>
-                Streak: {dailyStreak} day{dailyStreak > 1 ? 's' : ''}
+          <ExplorerParty
+            size="compact"
+            speechLine={
+              todaysIsland
+                ? completed
+                  ? 'We planted our flag! Pick any island to keep exploring.'
+                  : `Let's explore ${todaysIsland.islandName} today!`
+                : undefined
+            }
+          />
+
+          {activityId ? (
+            <ExplorerMap
+              todaysActivityId={activityId as ActivityId}
+              completedToday={completed}
+              streakCount={dailyStreak}
+              flaggedIslands={flaggedIslands}
+              onIslandPress={(id) => openActivity(id)}
+              onFreePlayPress={handlePlaygroundPress}
+            />
+          ) : null}
+
+          {todaysIsland && (
+            <View style={styles.todayQuestCard}>
+              <Text style={styles.todayQuestTitle}>
+                {completed ? '✅ Quest complete' : "Today's quest"}
               </Text>
-            </View>
-          )}
-
-          {/* ✨ Hero Card — tappable! Kids can tap the icon to start playing */}
-          <TouchableOpacity
-            onPress={handleStartPress}
-            activeOpacity={0.85}
-            style={{ width: '100%' }}
-            accessibilityLabel={`Play ${activityName}`}
-            accessibilityRole="button"
-          >
-            <Animated.View
-              style={[styles.activityCard, !completed && { transform: [{ scale: pulseAnim }] }]}
-            >
-              <View style={styles.activityBadge}>
-                <Text style={styles.activityBadgeText}>
-                  {completed ? '✅ COMPLETED' : "TODAY'S ADVENTURE"}
-                </Text>
-              </View>
-              {IconComponent && (
-                <View style={styles.iconContainer}>
-                  <IconComponent size={iconSize} />
-                </View>
-              )}
-              <Text style={styles.activityName}>
-                {activityName.charAt(0).toUpperCase() + activityName.slice(1)}
+              <Text style={styles.todayQuestName}>
+                {todaysIsland.emoji} {todaysIsland.islandName}
               </Text>
-              <Text style={styles.activityHint}>{getActivityHint(activityId)}</Text>
-
-              {!completed ? (
-                <View style={styles.tapIndicator}>
-                  <Text style={styles.tapIndicatorText}>👆 Tap to play!</Text>
-                </View>
-              ) : (
-                <View style={styles.tapIndicatorCompleted}>
-                  <Text style={styles.tapIndicatorCompletedText}>Tap to play again</Text>
-                </View>
-              )}
-
+              <Text style={styles.todayQuestHint}>{getActivityHint(activityId)}</Text>
               <View style={styles.voiceRow}>
-                <VoiceButton text={`Today's adventure is ${activityName}. Tap to play!`} />
+                <VoiceButton
+                  text={`Today's quest is ${todaysIsland.islandName}. ${todaysIsland.questHint}`}
+                />
                 <Text style={styles.voiceRowText}>Tap to hear</Text>
               </View>
-            </Animated.View>
-          </TouchableOpacity>
+            </View>
+          )}
 
           {completed && (
             <View style={styles.completedContainer}>
-              <Text style={styles.completedText}>✨ Great job today!</Text>
+              <Text style={styles.completedText}>✨ Flag planted on today's island!</Text>
             </View>
           )}
 
-          {/* Playground — always visible for free practice */}
-          <TouchableOpacity
-            onPress={handlePlaygroundPress}
-            style={styles.playgroundButton}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.playgroundButtonText}>🎮 Free Play</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.descriptionText}>One bright activity per day ✨</Text>
+          <Text style={styles.descriptionText}>One island quest per day ✨</Text>
 
           <TouchableOpacity
             onPress={() => setShowAgeSelector(true)}
@@ -419,17 +375,35 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
-  streakBadge: {
-    backgroundColor: '#FEF08A',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginBottom: 12,
-    flexDirection: 'row',
+  todayQuestCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 16,
+    marginTop: 16,
     alignItems: 'center',
-    gap: 6,
+    borderWidth: 2,
+    borderColor: '#E0F2FE',
   },
-  streakText: { fontSize: 14, fontWeight: '700', color: '#92400E' },
+  todayQuestTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0284C7',
+    letterSpacing: 0.5,
+  },
+  todayQuestName: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#1a1a1a',
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  todayQuestHint: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 6,
+    textAlign: 'center',
+  },
   activityCard: {
     width: '100%',
     backgroundColor: '#FFFFFF',
@@ -560,7 +534,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   ageModalOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',

@@ -43,13 +43,13 @@ export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) 
             ]}
           >
             <Text style={[styles.star, i < current ? styles.starFilled : styles.starEmpty]}>
-              {i < current ? '⭐' : '☆'}
+              {i < current ? '🧭' : '○'}
             </Text>
           </Animated.View>
         ))}
       </View>
       <Text style={styles.label}>
-        {current} of {total}
+        {current} of {total} treasures
       </Text>
     </View>
   );
@@ -81,10 +81,12 @@ const styles = StyleSheet.create({
     color: '#D1D5DB',
   },
   label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#888',
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#FCD34D',
     marginTop: 4,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
 });
 

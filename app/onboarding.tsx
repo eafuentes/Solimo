@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Animated,
   useWindowDimensions,
+  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -30,22 +31,24 @@ import * as Speech from 'expo-speech';
 
 const STEPS = [
   {
-    emoji: '✨',
-    title: 'Welcome to Solimo!',
-    subtitle: 'One fun learning adventure every day',
-    voiceText: 'Welcome to Solimo! Get ready for a fun learning adventure every single day!',
+    emoji: '🧭',
+    title: 'Meet the Explorers!',
+    subtitle: 'Explorer and Little Buddy need your help on the map',
+    voiceText:
+      'Welcome to Solimo! Meet Explorer and Little Buddy. They explore eight learning islands every day!',
   },
   {
     emoji: '👋',
     title: 'How old are you?',
-    subtitle: 'This helps us pick the right activities',
-    voiceText: 'How old are you? Pick your age so we can choose the best activities for you!',
+    subtitle: 'This helps us pick the right island quests',
+    voiceText: 'How old are you? Pick your age so we can choose the best island quests for you!',
   },
   {
-    emoji: '🚀',
-    title: "You're all set!",
-    subtitle: "Let's start your first adventure!",
-    voiceText: "You're all set! Let's start your very first adventure! Tap the button to play!",
+    emoji: '🗺️',
+    title: 'Your map is ready!',
+    subtitle: "Tap today's glowing island to start!",
+    voiceText:
+      "You're all set! Open the explorer map and tap today's glowing island to start your quest!",
   },
 ];
 
@@ -140,7 +143,15 @@ export default function OnboardingScreen() {
           },
         ]}
       >
-        <Text style={styles.emoji}>{currentStep.emoji}</Text>
+        {step === 0 ? (
+          <Image
+            source={require('../assets/characters/explorer-party.png')}
+            style={styles.heroImage}
+            accessibilityLabel="Explorer and Little Buddy"
+          />
+        ) : (
+          <Text style={styles.emoji}>{currentStep.emoji}</Text>
+        )}
         <Text style={styles.title}>{currentStep.title}</Text>
         <Text style={styles.subtitle}>{currentStep.subtitle}</Text>
 
@@ -246,6 +257,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
+  },
+  heroImage: {
+    width: 220,
+    height: 220,
+    borderRadius: 24,
+    marginBottom: 12,
   },
   emoji: {
     fontSize: 80,

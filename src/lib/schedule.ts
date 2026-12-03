@@ -60,14 +60,14 @@ export function getActivityIdForDate(date: Date): ActivityId {
  */
 export function getActivityName(activityId: ActivityId): string {
   const names: Record<ActivityId, string> = {
-    colors: 'Colors',
-    shapes: 'Shapes',
-    numbers: 'Numbers',
-    patterns: 'Patterns',
-    memory: 'Memory',
-    sorting: 'Sorting',
-    logic: 'Logic',
-    writing: 'Writing',
+    colors: 'Rainbow Meadow',
+    shapes: 'Shape Mountains',
+    numbers: 'Number Bridge',
+    patterns: 'Stepping Stones',
+    memory: 'Treasure Forest',
+    sorting: 'Sorting Shore',
+    logic: 'Lookout Hill',
+    writing: 'Letter Trail',
   };
   return names[activityId];
 }
