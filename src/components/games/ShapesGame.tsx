@@ -5,7 +5,7 @@ import { QuestionText } from '@/components/gameplay/QuestionText';
 import Svg, { Circle, Rect, Polygon, Ellipse } from 'react-native-svg';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -689,6 +689,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 23),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.text);
@@ -712,7 +718,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
           });
         });
       } else {
-        await handleWrongAnswer(option.name, onWrong);
+        await handleWrongAnswer(option.name, onWrong, qBase.text);
         setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
@@ -720,12 +726,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion]
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text]
   );
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
     if (zoneId !== 'camp') return;
-    const option = q.options.find((o) => o.id === itemId);
+    const option = options.find((o) => o.id === itemId);
     if (option) void buildCamp(option);
   };
 
@@ -749,14 +755,14 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, camp: layout }))}
             onPress={() => {
               if (!pendingShapeId) return;
-              const option = q.options.find((o) => o.id === pendingShapeId);
+              const option = options.find((o) => o.id === pendingShapeId);
               if (option) void buildCamp(option);
             }}
           />
         </SceneCanvas>
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => !busy && !selectedId && setPendingShapeId(option.id)}>
                 <DraggableItem

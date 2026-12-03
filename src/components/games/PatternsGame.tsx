@@ -4,7 +4,7 @@ import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle } from '../../lib/gameUtils';
+import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -212,6 +212,12 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
     [questions.length, sessionRound]
   );
   const q = questions[questionOrder[currentQuestion % questionOrder.length]];
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     setStepCount(0);
@@ -253,7 +259,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
     if (zoneId !== 'stone') return;
-    const option = q.options.find((o) => o.id === itemId);
+    const option = options.find((o) => o.id === itemId);
     if (option) void placeStone(option);
   };
 
@@ -276,14 +282,14 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, stone: layout }))}
             onPress={() => {
               if (!pendingOptionId) return;
-              const option = q.options.find((o) => o.id === pendingOptionId);
+              const option = options.find((o) => o.id === pendingOptionId);
               if (option) void placeStone(option);
             }}
           />
         </SceneCanvas>
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => !busy && !selectedId && setPendingOptionId(option.id)}>
                 <DraggableItem

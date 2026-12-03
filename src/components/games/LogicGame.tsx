@@ -5,7 +5,7 @@ import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
@@ -555,6 +555,12 @@ export const LogicGame: React.FC<LogicGameProps> = ({
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 53),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.instruction);
@@ -574,7 +580,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
         });
       });
     } else {
-      await handleWrongAnswer(option.label, onWrong);
+      await handleWrongAnswer(option.label, onWrong, q.instruction);
       setTimeout(() => {
         setSelectedId(null);
         setAnswerResult(null);
@@ -595,7 +601,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
           <Text style={[styles.sceneHint, { fontSize: scaled(14) }]}>Tap a clue in the scene!</Text>
         </SceneCanvas>
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable
                 onPress={() => handleOptionPress(option)}

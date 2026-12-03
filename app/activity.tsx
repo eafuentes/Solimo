@@ -63,6 +63,13 @@ const TIMER_SECONDS_7_8 = 90;
 const TIMER_SECONDS_9_10 = 75;
 
 /** Varied celebration messages so every session feels fresh */
+/** Said when the child made mistakes but kept going — praise the persistence */
+const PERSISTENCE_MESSAGES = [
+  'You kept trying, and you did it! That is how explorers learn!',
+  'Some were tricky, but you never gave up! Amazing!',
+  'Wow, you worked hard! Your brain is growing!',
+];
+
 const CELEBRATION_MESSAGES = [
   'Wonderful! Great job! You are a star!',
   'Amazing work! You did fantastic today!',
@@ -71,13 +78,6 @@ const CELEBRATION_MESSAGES = [
   'Super job! You are a champion!',
   'Wow! That was awesome!',
   'You rock! What a great session!',
-];
-
-const TIMEOUT_MESSAGES = [
-  'Time is up! Great effort! Keep practicing!',
-  'Time is up! You did really well!',
-  'Time is up! That was a great try!',
-  'Time is up! Practice makes perfect!',
 ];
 
 /**
@@ -106,8 +106,14 @@ export default function ActivityScreen() {
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [sessionRound, setSessionRound] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [timedOut, setTimedOut] = useState(false);
+  // Speed challenge (ages 7+): finishing in time earns a bonus; running out never ends the quest
+  const [timerExpired, setTimerExpired] = useState(false);
   const [bestResult, setBestResult] = useState<LocalBestResult | null>(null);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
+  const comboRef = useRef(0);
+  const comboAnim = useRef(new Animated.Value(0)).current;
 
   // Celebration animations
   const scaleAnim = useRef(new Animated.Value(0)).current;
@@ -120,7 +126,7 @@ export default function ActivityScreen() {
       const userAgeBand = await getAgeBand();
       setAgeBand(userAgeBand);
       const [userDifficulty, nextRound, storedBest] = await Promise.all([
-        getDifficultyLevel(activityId),
+        getDifficultyLevel(activityId, userAgeBand),
         getNextSessionRound(activityId, userAgeBand),
         getLocalBestResult(activityId, userAgeBand),
       ]);
@@ -129,7 +135,7 @@ export default function ActivityScreen() {
       setSessionRound(nextRound);
       setBestResult(storedBest);
       setElapsedSeconds(0);
-      setTimedOut(false);
+      setTimerExpired(false);
       setIsLoading(false);
     }
     load();
@@ -147,12 +153,32 @@ export default function ActivityScreen() {
   const correctCountRef = useRef(0);
   correctCountRef.current = correctCount;
 
+  /** "3 in a row!" — a short burst of extra celebration for momentum */
+  const showCombo = useCallback(
+    (count: number) => {
+      setComboBanner({ count, key: Date.now() });
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      comboAnim.setValue(0);
+      Animated.sequence([
+        Animated.spring(comboAnim, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
+        Animated.delay(1100),
+        Animated.timing(comboAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
+      ]).start(() => setComboBanner(null));
+    },
+    [comboAnim]
+  );
+
   const handleCorrect = useCallback(async () => {
-    if (timedOut) return;
     const newCount = correctCountRef.current + 1;
     correctCountRef.current = newCount;
     setCorrectCount(newCount);
     setTotalAttempts((prev) => prev + 1);
+
+    comboRef.current += 1;
+    setBestCombo((b) => Math.max(b, comboRef.current));
+    if (comboRef.current === 3 || comboRef.current === 5 || comboRef.current === 8) {
+      showCombo(comboRef.current);
+    }
 
     const dm = difficultyManagerRef.current;
     if (!dm) return;
@@ -169,10 +195,11 @@ export default function ActivityScreen() {
       await incrementStreak();
       setSessionComplete(true);
     }
-  }, [timedOut, activityId, requiredCorrect]);
+  }, [activityId, requiredCorrect, showCombo]);
 
   const handleWrong = useCallback(() => {
-    if (timedOut) return;
+    comboRef.current = 0;
+    setWrongCount((w) => w + 1);
     setTotalAttempts((prev) => prev + 1);
     const dm = difficultyManagerRef.current;
     if (!dm) return;
@@ -182,7 +209,7 @@ export default function ActivityScreen() {
       setDifficulty(newLevel);
       if (activityId) void setDifficultyLevel(activityId, newLevel);
     }
-  }, [timedOut, activityId]);
+  }, [activityId]);
 
   // Stop speech when leaving
   useEffect(() => {
@@ -193,25 +220,17 @@ export default function ActivityScreen() {
 
   // Timer mode for older kids (age 7-8, 9-10)
   useEffect(() => {
-    if (isLoading || sessionComplete || !isTimedMode) return;
+    if (isLoading || sessionComplete || !isTimedMode || timerExpired) return;
 
     const interval = setInterval(() => {
       setElapsedSeconds((prev) => {
         const next = prev + 1;
 
-        // Haptic pulse at 10-second warning
-        if (next === timerSeconds - 10 && Platform.OS !== 'web') {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-
+        // Time running out is NOT a failure: the clock just stops and the
+        // child keeps playing at their own pace. Only the speed bonus is missed.
         if (next >= timerSeconds) {
           clearInterval(interval);
-          setTimedOut(true);
-          setSessionComplete(true);
-          Speech.stop();
-          if (Platform.OS !== 'web') {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          }
+          setTimerExpired(true);
           return timerSeconds;
         }
         return next;
@@ -219,7 +238,7 @@ export default function ActivityScreen() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isLoading, sessionComplete, isTimedMode, timerSeconds]);
+  }, [isLoading, sessionComplete, isTimedMode, timerSeconds, timerExpired]);
 
   // Persist local best result on session completion
   useEffect(() => {
@@ -242,9 +261,9 @@ export default function ActivityScreen() {
   ]);
 
   useEffect(() => {
-    if (!sessionComplete || timedOut || !activityId) return;
+    if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
-  }, [sessionComplete, timedOut, activityId]);
+  }, [sessionComplete, activityId]);
 
   // Celebration animations + speech
   useEffect(() => {
@@ -270,16 +289,16 @@ export default function ActivityScreen() {
     ]).start();
 
     setTimeout(() => {
-      const message = timedOut
-        ? TIMEOUT_MESSAGES[Math.floor(Math.random() * TIMEOUT_MESSAGES.length)]
-        : CELEBRATION_MESSAGES[Math.floor(Math.random() * CELEBRATION_MESSAGES.length)];
+      const pool = wrongCount > 0 ? PERSISTENCE_MESSAGES : CELEBRATION_MESSAGES;
+      const message = pool[Math.floor(Math.random() * pool.length)];
       speakText(message, {
         language: 'en',
         pitch: 1.65,
         rate: 0.95,
       });
     }, 500);
-  }, [sessionComplete, timedOut]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionComplete]);
 
   const activityName = activityId ? getActivityName(activityId as ActivityId) : '';
   const islandName = activityId ? getIslandDisplayName(activityId as ActivityId) : '';
@@ -299,9 +318,32 @@ export default function ActivityScreen() {
   // ── Celebration screen ──
 
   if (sessionComplete) {
-    const accuracy = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 100;
-    const starRating = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : 1;
-    const remaining = Math.max(0, timerSeconds - elapsedSeconds);
+    // Effort-based rewards (growth mindset): finishing always earns all three
+    // stars; badges celebrate *how* the child played, never a score to lose.
+    const beatClock = isTimedMode && !timerExpired;
+    const badges: Array<{ emoji: string; label: string }> = [];
+    if (wrongCount === 0) badges.push({ emoji: '🎯', label: 'Sharp eyes — no misses!' });
+    else badges.push({ emoji: '💪', label: 'Never gave up' });
+    if (bestCombo >= 3) badges.push({ emoji: '🔥', label: `${bestCombo} in a row` });
+    if (beatClock) badges.push({ emoji: '⚡', label: 'Speedy explorer' });
+
+    const resetForReplay = async () => {
+      Speech.stop();
+      setSessionComplete(false);
+      correctCountRef.current = 0;
+      comboRef.current = 0;
+      setCorrectCount(0);
+      setTotalAttempts(0);
+      setWrongCount(0);
+      setBestCombo(0);
+      setElapsedSeconds(0);
+      setTimerExpired(false);
+      scaleAnim.setValue(0);
+      fadeAnim.setValue(0);
+      confettiAnim.setValue(0);
+      const nextRound = await getNextSessionRound(activityId, ageBand);
+      setSessionRound(nextRound);
+    };
 
     return (
       <ScrollView
@@ -313,98 +355,74 @@ export default function ActivityScreen() {
         bounces={false}
         showsVerticalScrollIndicator={false}
       >
-      <Animated.View
-        style={[
-          styles.completionContainer,
-          { transform: [{ scale: scaleAnim }], opacity: fadeAnim },
-        ]}
-      >
-        {/* Confetti emojis */}
         <Animated.View
           style={[
-            styles.confettiRow,
-            {
-              opacity: confettiAnim,
-              transform: [
-                {
-                  translateY: confettiAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-40, 0],
-                  }),
-                },
-              ],
-            },
+            styles.completionContainer,
+            { maxWidth: s(500), transform: [{ scale: scaleAnim }], opacity: fadeAnim },
           ]}
         >
-          <Text style={styles.confettiEmoji}>🎉</Text>
-          <Text style={styles.confettiEmoji}>⭐</Text>
-          <Text style={styles.confettiEmoji}>🎊</Text>
-        </Animated.View>
+          <Animated.View
+            style={[
+              styles.confettiRow,
+              {
+                opacity: confettiAnim,
+                transform: [
+                  { translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) },
+                ],
+              },
+            ]}
+          >
+            <Text style={{ fontSize: s(40) }}>🎉</Text>
+            <Text style={{ fontSize: s(40) }}>🚩</Text>
+            <Text style={{ fontSize: s(40) }}>🎊</Text>
+          </Animated.View>
 
-        <Text style={styles.completionEmoji}>🏆</Text>
-        <Text style={styles.completionTitle}>Wonderful!</Text>
-
-        {/* Star rating */}
-        <View style={styles.starRatingRow}>
-          {[1, 2, 3].map((i) => (
-            <Text key={i} style={styles.ratingStar}>
-              {i <= starRating ? '⭐' : '☆'}
-            </Text>
-          ))}
-        </View>
-
-        <Text style={styles.completionText}>
-          {timedOut
-            ? `Time's up! You got ${correctCount} out of ${totalAttempts} correct!`
-            : `You got ${correctCount} out of ${totalAttempts} correct!`}
-        </Text>
-        {isTimedMode && <Text style={styles.completionSubtext}>⏱️ Time left: {remaining}s</Text>}
-        {bestResult && (
-          <Text style={styles.completionSubtext}>
-            🏅 Best: {bestResult.bestAccuracy}%
-            {bestResult.fastestTimeSec !== null ? ` • Fastest: ${bestResult.fastestTimeSec}s` : ''}
-            {'\n'}Plays: {bestResult.plays}
+          <Text style={[styles.completionTitle, { fontSize: s(38) }]}>Quest complete!</Text>
+          <Text style={[styles.completionText, { fontSize: s(18) }]}>
+            You found all {correctCount} treasures on {islandName}!
           </Text>
-        )}
-        <Text style={styles.completionSubtext}>
-          {accuracy >= 90
-            ? '🌟 Perfect! You are amazing!'
-            : accuracy >= 70
-              ? '👏 Great work! Keep it up!'
-              : '💪 Good try! Practice makes perfect!'}
-        </Text>
 
-        <ExplorerParty size="compact" speechLine="We planted our flag! Back to the map?" />
+          <View style={styles.starRatingRow}>
+            {[1, 2, 3].map((i) => (
+              <Text key={i} style={{ fontSize: s(44) }}>⭐</Text>
+            ))}
+          </View>
 
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.homeButton}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.homeButtonText}>🗺️ Back to the Map</Text>
-        </TouchableOpacity>
+          <View style={styles.badgeRow}>
+            {badges.map((b) => (
+              <View key={b.label} style={[styles.badge, { paddingVertical: s(8), paddingHorizontal: s(14) }]}>
+                <Text style={{ fontSize: s(22) }}>{b.emoji}</Text>
+                <Text style={[styles.badgeText, { fontSize: s(14) }]}>{b.label}</Text>
+              </View>
+            ))}
+          </View>
 
-        <TouchableOpacity
-          onPress={async () => {
-            Speech.stop();
-            setSessionComplete(false);
-            correctCountRef.current = 0;
-            setCorrectCount(0);
-            setTotalAttempts(0);
-            setElapsedSeconds(0);
-            setTimedOut(false);
-            scaleAnim.setValue(0);
-            fadeAnim.setValue(0);
-            confettiAnim.setValue(0);
-            const nextRound = await getNextSessionRound(activityId, ageBand);
-            setSessionRound(nextRound);
-          }}
-          style={styles.playAgainButton}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.playAgainButtonText}>🔄 Play Again</Text>
-        </TouchableOpacity>
-      </Animated.View>
+          {bestResult && bestResult.plays > 1 && (
+            <Text style={[styles.completionSubtext, { fontSize: s(14) }]}>
+              🗺️ You've explored {islandName} {bestResult.plays} times!
+            </Text>
+          )}
+
+          <ExplorerParty size="compact" speechLine="We planted our flag! Back to the map?" />
+
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={[styles.homeButton, { paddingVertical: s(16) }]}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.homeButtonText, { fontSize: s(20) }]}>🗺️ Back to the Map</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={resetForReplay}
+            style={[styles.playAgainButton, { paddingVertical: s(14) }]}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.playAgainButtonText, { fontSize: s(18) }]}>🔄 Play Again</Text>
+          </TouchableOpacity>
+        </Animated.View>
       </ScrollView>
     );
   }
@@ -471,15 +489,12 @@ export default function ActivityScreen() {
             <View
               style={[
                 styles.timerBadge,
-                timeRemaining <= 10
-                  ? styles.timerUrgent
-                  : timeRemaining <= 30
-                    ? styles.timerWarning
-                    : styles.timerNormal,
+                // Calm colors only — no red countdown pressure
+                timerExpired || timeRemaining > 30 ? styles.timerNormal : styles.timerWarning,
               ]}
             >
-              <Text style={[styles.timerText, { fontSize: s(14) }, timeRemaining <= 10 && styles.timerTextUrgent]}>
-                🌅 {timeRemaining}s
+              <Text style={[styles.timerText, { fontSize: s(14) }]}>
+                {timerExpired ? '🐢 No rush!' : `⚡ ${timeRemaining}s`}
               </Text>
             </View>
           )}
@@ -500,6 +515,25 @@ export default function ActivityScreen() {
       {/* Zero-height anchor so the burst sits just below the bar, not under the notch */}
       <View style={styles.burstAnchor} pointerEvents="none">
         <CelebrationBurst trigger={celebrationTick} />
+        {comboBanner && (
+          <Animated.View
+            key={comboBanner.key}
+            style={[
+              styles.comboBanner,
+              {
+                paddingVertical: s(10),
+                paddingHorizontal: s(22),
+                opacity: comboAnim,
+                transform: [
+                  { scale: comboAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
+                  { rotate: '-4deg' },
+                ],
+              },
+            ]}
+          >
+            <Text style={[styles.comboText, { fontSize: s(24) }]}>🔥 {comboBanner.count} in a row!</Text>
+          </Animated.View>
+        )}
       </View>
       <GameComponent {...gameProps} />
     </View>
@@ -547,18 +581,10 @@ const styles = StyleSheet.create({
   timerWarning: {
     backgroundColor: '#FFF3CD',
   },
-  timerUrgent: {
-    backgroundColor: '#FEE2E2',
-  },
   timerText: {
     fontSize: 14,
     fontWeight: '700',
     color: '#7A4E00',
-  },
-  timerTextUrgent: {
-    color: '#DC2626',
-    fontSize: 16,
-    fontWeight: '900',
   },
   backButton: {
     width: 44,
@@ -579,6 +605,43 @@ const styles = StyleSheet.create({
     height: 0,
     zIndex: 20,
     alignItems: 'center',
+  },
+  comboBanner: {
+    position: 'absolute',
+    top: 60,
+    backgroundColor: '#F97316',
+    borderRadius: 999,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 12,
+  },
+  comboText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 10,
+    marginBottom: 20,
+  },
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    borderWidth: 2,
+    borderColor: '#BBF7D0',
+  },
+  badgeText: {
+    fontWeight: '800',
+    color: '#166534',
   },
   partyBar: {
     alignItems: 'center',
@@ -603,14 +666,8 @@ const styles = StyleSheet.create({
     gap: 16,
     marginBottom: 16,
   },
-  confettiEmoji: {
-    fontSize: 40,
-  },
-  completionEmoji: {
-    fontSize: 80,
-    marginBottom: 16,
-  },
   completionTitle: {
+    textAlign: 'center',
     fontSize: 48,
     fontWeight: '900',
     color: '#1a1a1a',
@@ -620,9 +677,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginBottom: 16,
-  },
-  ratingStar: {
-    fontSize: 40,
   },
   completionText: {
     fontSize: 18,

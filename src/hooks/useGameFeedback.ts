@@ -33,20 +33,6 @@ const SUCCESS_MESSAGES = [
   (label: string) => `${label}! Fantastic!`,
 ];
 
-/** Gentle encouragement messages - never negative, always supportive */
-const ENCOURAGEMENT_MESSAGES = [
-  (label: string) => `${label}. Nice try!`,
-  (label: string) => `${label}. You're so close!`,
-  (label: string) => `${label}. Great effort!`,
-  (label: string) => `${label}. Keep going!`,
-  (label: string) => `${label}. You can do it!`,
-  (label: string) => `${label}. Almost there!`,
-  (label: string) => `${label}. Let's try again!`,
-  (label: string) => `${label}. You're doing great!`,
-  (label: string) => `${label}. Keep it up!`,
-  (label: string) => `${label}. Try once more!`,
-];
-
 /** Pattern-style encouragement (no label context needed) */
 const GENERIC_ENCOURAGEMENT = [
   'Nice try! You can do it!',
@@ -230,82 +216,91 @@ export function useGameFeedback() {
   );
 
   /**
+   * Reward first, words second: sound, haptic, sparkle and the character's
+   * cheer fire the instant the child answers. Delayed reward weakens the
+   * link between the action and the praise for young children.
+   */
+  const rewardNow = useCallback(() => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void playCorrectSfx();
+    playSuccessAnimation();
+    triggerCelebrate();
+  }, [playSuccessAnimation, triggerCelebrate]);
+
+  const nudgeNow = useCallback(() => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    void playWrongSfx();
+    playErrorAnimation();
+    triggerNudge();
+  }, [playErrorAnimation, triggerNudge]);
+
+  /**
    * Handle a correct answer with celebration
-   * @param label - The label to include in the success message
+   * @param label - What the child picked (spoken back: "Red! Yay!")
    * @param onCorrect - Callback after feedback completes
    * @param onAdvance - Callback to advance to next question
    */
   const handleCorrectAnswer = useCallback(
     async (label: string, onCorrect: () => void, onAdvance?: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = formatLabel(label);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await speakWithTimeout(message, 'success');
-      void playCorrectSfx();
-      playSuccessAnimation();
-      triggerCelebrate();
+      await stopAndPause(); // stop question speech + let iOS settle
+      rewardNow();
+      await speakWithTimeout(pickRandom(SUCCESS_MESSAGES)(formatLabel(label)), 'success');
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
-      }, 450);
+      }, 250);
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation, triggerCelebrate]
+    [stopAndPause, rewardNow, speakWithTimeout]
   );
 
   /**
-   * Handle a wrong answer with gentle encouragement
-   * @param label - The label to include in the encouragement
+   * Handle a wrong answer with gentle encouragement.
+   * @param label - What the child picked
    * @param onWrong - Callback after feedback completes
+   * @param retryPrompt - The question again. When given, the child hears the
+   *   target right after their pick ("That's yellow. Find the BLUE color!"),
+   *   so the correct word is the last thing they hear — not the wrong one.
    */
   const handleWrongAnswer = useCallback(
-    async (label: string, onWrong: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = `${formatLabel(label)}. Try again!`;
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      await speakWithTimeout(message, 'encouragement');
-      void playWrongSfx();
-      playErrorAnimation();
-      triggerNudge();
+    async (label: string, onWrong: () => void, retryPrompt?: string) => {
+      await stopAndPause(); // stop question speech + let iOS settle
+      nudgeNow();
+      const message = retryPrompt
+        ? `That's ${label}. ${retryPrompt}`
+        : `${formatLabel(label)}. ${pickRandom(GENERIC_ENCOURAGEMENT)}`;
+      await speakWithTimeout(message, 'encouragement', retryPrompt ? 4000 : 2000);
       setTimeout(() => {
         onWrong();
-      }, 350);
+      }, 200);
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation, triggerNudge]
+    [stopAndPause, nudgeNow, speakWithTimeout]
   );
 
   /** Handle correct with generic (no label) message */
   const handleGenericCorrect = useCallback(
     async (onCorrect: () => void, onAdvance?: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = pickRandom(GENERIC_SUCCESS);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await speakWithTimeout(message, 'success');
-      void playCorrectSfx();
-      playSuccessAnimation();
-      triggerCelebrate();
+      await stopAndPause();
+      rewardNow();
+      await speakWithTimeout(pickRandom(GENERIC_SUCCESS), 'success');
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
-      }, 450);
+      }, 250);
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation, triggerCelebrate]
+    [stopAndPause, rewardNow, speakWithTimeout]
   );
 
   /** Handle wrong with generic (no label) message */
   const handleGenericWrong = useCallback(
     async (onWrong: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = pickRandom(GENERIC_ENCOURAGEMENT);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      await speakWithTimeout(message, 'encouragement');
-      void playWrongSfx();
-      playErrorAnimation();
-      triggerNudge();
+      await stopAndPause();
+      nudgeNow();
+      await speakWithTimeout(pickRandom(GENERIC_ENCOURAGEMENT), 'encouragement');
       setTimeout(() => {
         onWrong();
-      }, 350);
+      }, 200);
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation, triggerNudge]
+    [stopAndPause, nudgeNow, speakWithTimeout]
   );
 
   /**

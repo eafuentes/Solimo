@@ -4,7 +4,7 @@ import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -551,6 +551,12 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 11),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     setPaintedColor('#D1D5DB');
@@ -583,7 +589,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
           });
         });
       } else {
-        await handleWrongAnswer(option.name, onWrong);
+        await handleWrongAnswer(option.name, onWrong, qBase.text);
         setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
@@ -592,12 +598,12 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion]
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text]
   );
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
     if (zoneId !== 'balloon') return;
-    const option = q.options.find((o) => o.id === itemId);
+    const option = options.find((o) => o.id === itemId);
     if (option) void applyColor(option);
   };
 
@@ -608,7 +614,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
 
   const handleTapBalloon = () => {
     if (!pendingColorId || busy || selectedId) return;
-    const option = q.options.find((o) => o.id === pendingColorId);
+    const option = options.find((o) => o.id === pendingColorId);
     if (option) void applyColor(option);
   };
 
@@ -636,7 +642,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         </Text>
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => handleTapColor(option)}>
                 <DraggableItem

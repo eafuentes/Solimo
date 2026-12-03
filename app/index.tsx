@@ -16,7 +16,7 @@ import {
   getAgeBand,
   setAgeBand,
   isVoiceEnabled,
-  getStreak,
+  getWeekExploredDays,
   isOnboardingDone,
   getIslandFlags,
 } from '../src/lib/storage';
@@ -87,7 +87,7 @@ export default function HomeScreen() {
   const [currentAgeBand, setCurrentAgeBand] = useState<AgeBand>('3-4');
   const [showAgeSelector, setShowAgeSelector] = useState(false);
   const [voiceEnabled, setVoiceEnabledState] = useState(true);
-  const [dailyStreak, setDailyStreak] = useState(0);
+  const [weekDays, setWeekDays] = useState<boolean[]>([]);
   const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
   const [twoColHeight, setTwoColHeight] = useState(0);
   const hasWelcomedRef = useRef(false);
@@ -110,18 +110,18 @@ export default function HomeScreen() {
       setActivityId(today);
       setActivityName(getActivityName(today));
 
-      const [completedToday, userAgeBand, voice, flags, streak] = await Promise.all([
+      const [completedToday, userAgeBand, voice, flags, week] = await Promise.all([
         isCompletedToday(),
         getAgeBand(),
         isVoiceEnabled(),
         getIslandFlags(),
-        getStreak(),
+        getWeekExploredDays(),
       ]);
       setCompleted(completedToday);
       setCurrentAgeBand(userAgeBand);
       setVoiceEnabledState(voice);
       setFlaggedIslands(flags);
-      setDailyStreak(streak);
+      setWeekDays(week);
 
       if (showLoading) setIsLoading(false);
     },
@@ -266,16 +266,37 @@ export default function HomeScreen() {
     </View>
   );
 
-  const streakRow = dailyStreak > 0 && (
-    <View style={[styles.streakRow, { paddingVertical: s(8), paddingHorizontal: s(14) }]}>
-      <Text style={{ fontSize: s(22) }}>🔥</Text>
-      <View style={styles.stonePath}>
-        {Array.from({ length: Math.min(dailyStreak, 7) }, (_, i) => (
-          <View key={i} style={[styles.pathStone, { width: s(10), height: s(10), borderRadius: s(5) }]} />
+  // ── This week's campfires: one per day explored, Monday → Sunday ──
+  const exploredCount = weekDays.filter(Boolean).length;
+  const todayIndex = (new Date().getDay() + 6) % 7;
+  const weekRow = weekDays.length === 7 && (
+    <View
+      style={[styles.weekCard, { paddingVertical: s(10), paddingHorizontal: s(14), borderRadius: s(20) }]}
+      accessibilityLabel={`${exploredCount} days explored this week`}
+    >
+      <View style={styles.weekDays}>
+        {weekDays.map((done, i) => (
+          <View key={i} style={styles.weekDay}>
+            <View
+              style={[
+                styles.weekDot,
+                { width: s(34), height: s(34), borderRadius: s(17) },
+                done && styles.weekDotDone,
+                i === todayIndex && styles.weekDotToday,
+              ]}
+            >
+              <Text style={{ fontSize: s(done ? 18 : 12) }}>{done ? '🔥' : i > todayIndex ? '·' : ''}</Text>
+            </View>
+            <Text style={[styles.weekLetter, { fontSize: s(11) }, i === todayIndex && styles.weekLetterToday]}>
+              {'MTWTFSS'[i]}
+            </Text>
+          </View>
         ))}
       </View>
-      <Text style={[styles.streakLabel, { fontSize: s(13) }]}>
-        {dailyStreak} day{dailyStreak === 1 ? '' : 's'} exploring
+      <Text style={[styles.weekLabel, { fontSize: s(13) }]}>
+        {exploredCount === 0
+          ? 'Light your first campfire this week!'
+          : `${exploredCount} campfire${exploredCount === 1 ? '' : 's'} this week`}
       </Text>
     </View>
   );
@@ -341,7 +362,7 @@ export default function HomeScreen() {
               {greetingBlock}
               <ExplorerParty size="hero" baseSize={120} speechLine={partyLine} />
               {questCard}
-              {streakRow}
+              {weekRow}
               {secondaryActions}
             </ScrollView>
           </View>
@@ -361,7 +382,7 @@ export default function HomeScreen() {
               <ExplorerParty size="compact" speechLine={partyLine} />
               {map()}
               {questCard}
-              {streakRow}
+              {weekRow}
               {secondaryActions}
             </View>
           </ScrollView>
@@ -481,16 +502,27 @@ const styles = StyleSheet.create({
   playButtonDone: { backgroundColor: '#E0F2FE', shadowOpacity: 0 },
   playButtonText: { fontWeight: '900', color: '#1a1a1a', textAlign: 'center' },
 
-  streakRow: {
-    flexDirection: 'row',
+  weekCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#FFF4CC',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FEF08A',
-    borderRadius: 20,
   },
-  stonePath: { flexDirection: 'row', gap: 4 },
-  pathStone: { backgroundColor: '#92400E', opacity: 0.7 },
-  streakLabel: { fontWeight: '800', color: '#92400E' },
+  weekDays: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
+  weekDay: { alignItems: 'center', gap: 4 },
+  weekDot: {
+    backgroundColor: 'rgba(146, 64, 14, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  weekDotDone: { backgroundColor: '#FED7AA' },
+  weekDotToday: { borderColor: '#F59E0B' },
+  weekLetter: { fontWeight: '800', color: '#B45309' },
+  weekLetterToday: { color: '#92400E', textDecorationLine: 'underline' },
+  weekLabel: { fontWeight: '800', color: '#92400E' },
 
   secondaryActions: { width: '100%', alignItems: 'center', gap: 12 },
   freePlayButton: {

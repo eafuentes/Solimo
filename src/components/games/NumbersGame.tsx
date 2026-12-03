@@ -4,7 +4,7 @@ import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle } from '../../lib/gameUtils';
+import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -71,7 +71,8 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
       const item = items[i % items.length];
       const count = seededInt(rng, 1, 6);
       questions.push({
-        text: `How many ${count === 1 ? item.singular : item.plural}?`,
+        // "How many apples?" is the natural question even when the answer is 1
+        text: `How many ${item.plural}?`,
         visual: Array.from({ length: count }, () => item.emoji).join(''),
         options: makeNumberOptions(count, rng),
       });
@@ -213,6 +214,12 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     [questions.length, sessionRound]
   );
   const q = questions[questionOrder[currentQuestion % questionOrder.length]];
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   const spokenText = q.voiceText ?? q.text;
 
@@ -247,7 +254,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       } else {
         const newAttempts = wrongAttempts + 1;
         setWrongAttempts(newAttempts);
-        await handleWrongAnswer(option.label, onWrong);
+        await handleWrongAnswer(option.label, onWrong, spokenText);
 
         if (!hintGiven && newAttempts >= getHintThreshold(difficulty)) {
           setHintGiven(true);
@@ -294,13 +301,13 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
     if (zoneId !== 'basket') return;
-    const option = q.options.find((o) => o.id === itemId);
+    const option = options.find((o) => o.id === itemId);
     if (option) void submitNumber(option);
   };
 
   const handleTapBasket = () => {
     if (!pendingNumberId || busy || selectedId) return;
-    const option = q.options.find((o) => o.id === pendingNumberId);
+    const option = options.find((o) => o.id === pendingNumberId);
     if (option) void submitNumber(option);
   };
 
@@ -329,7 +336,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         </Text>
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => !busy && !selectedId && setPendingNumberId(option.id)}>
                 <DraggableItem

@@ -14,6 +14,7 @@ const KEYS = {
   SESSION_COUNTERS: 'solimo_sessionCounters',
   BEST_RESULTS: 'solimo_bestResults',
   ISLAND_FLAGS: 'solimo_islandFlags',
+  PLAY_DAYS: 'solimo_playDays',
 };
 
 export interface LocalBestResult {
@@ -117,6 +118,43 @@ export async function isCompletedToday(): Promise<boolean> {
 export async function markCompletedToday(): Promise<void> {
   const today = getLocalDateString();
   await setCompletedDate(today);
+  await recordPlayDay(today);
+}
+
+/** Remember which days had a finished quest (last ~5 weeks). */
+async function recordPlayDay(day: string): Promise<void> {
+  const data = await AsyncStorage.getItem(KEYS.PLAY_DAYS);
+  let days: string[] = [];
+  try {
+    days = data ? (JSON.parse(data) as string[]) : [];
+  } catch {
+    days = [];
+  }
+  if (!days.includes(day)) days.push(day);
+  await AsyncStorage.setItem(KEYS.PLAY_DAYS, JSON.stringify(days.slice(-35)));
+}
+
+/**
+ * Days explored in the current week, Monday → Sunday.
+ *
+ * Shown instead of a consecutive-day streak: a missed day never wipes
+ * progress (loss of a streak is upsetting for young kids), and every
+ * Monday starts a fresh, reachable goal.
+ */
+export async function getWeekExploredDays(now = new Date()): Promise<boolean[]> {
+  const data = await AsyncStorage.getItem(KEYS.PLAY_DAYS);
+  let days: string[] = [];
+  try {
+    days = data ? (JSON.parse(data) as string[]) : [];
+  } catch {
+    days = [];
+  }
+  const set = new Set(days);
+  const mondayOffset = (now.getDay() + 6) % 7; // 0 = Monday
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
+    return set.has(getLocalDateString(d));
+  });
 }
 
 /**
@@ -127,12 +165,15 @@ export async function clearTodaysCompletion(): Promise<void> {
 }
 
 /**
- * Get difficulty level for an activity (default: 1)
+ * Get difficulty level for an activity.
+ * First time on an activity: 3–4 year olds start at level 1 (two choices),
+ * older kids at level 2 so the first questions aren't too easy.
  */
-export async function getDifficultyLevel(activityId: string): Promise<Difficulty> {
+export async function getDifficultyLevel(activityId: string, ageBand?: AgeBand): Promise<Difficulty> {
   const data = await AsyncStorage.getItem(KEYS.ACTIVITY_LEVELS);
   const levels = data ? JSON.parse(data) : {};
-  return (levels[activityId] || 1) as Difficulty;
+  const startLevel: Difficulty = !ageBand || ageBand === '3-4' ? 1 : 2;
+  return (levels[activityId] || startLevel) as Difficulty;
 }
 
 /**
@@ -161,6 +202,7 @@ export async function resetProgress(): Promise<void> {
     KEYS.ISLAND_FLAGS,
     KEYS.BEST_RESULTS,
     KEYS.SESSION_COUNTERS,
+    KEYS.PLAY_DAYS,
   ]);
 }
 

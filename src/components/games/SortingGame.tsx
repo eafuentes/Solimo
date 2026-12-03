@@ -4,7 +4,7 @@ import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -588,6 +588,12 @@ export const SortingGame: React.FC<SortingGameProps> = ({
       items: seededShuffle(qBase.items, sessionRound * 1000 + currentQuestion + 37),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const items = useMemo(
+    () => trimOptions(q.items, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.items, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.instruction);
@@ -615,7 +621,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
           });
         });
       } else {
-        await handleWrongAnswer(item.label, onWrong);
+        await handleWrongAnswer(item.label, onWrong, q.instruction);
         setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
@@ -623,7 +629,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion]
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, q.instruction]
   );
 
   const handleTapItem = (item: SortingItem & { correct: boolean }) => {
@@ -637,12 +643,12 @@ export const SortingGame: React.FC<SortingGameProps> = ({
 
   const handleTapExplorerZone = () => {
     if (!pendingItemId || busy || selectedId) return;
-    const item = q.items.find((i) => i.id === pendingItemId);
+    const item = items.find((i) => i.id === pendingItemId);
     if (item) void resolveSort(item, true);
   };
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
-    const item = q.items.find((i) => i.id === itemId);
+    const item = items.find((i) => i.id === itemId);
     if (!item) return;
     if (zoneId === 'explorer') void resolveSort(item, true);
     else setPendingItemId(itemId);
@@ -681,7 +687,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
         </Text>
 
         <View style={styles.itemsContainer}>
-          {q.items.map((item) => (
+          {items.map((item) => (
             <Animated.View key={item.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => handleTapItem(item)}>
                 <DraggableItem
