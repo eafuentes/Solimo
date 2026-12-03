@@ -5,13 +5,13 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Icons from '../src/components/icons';
 import { ActivityId } from '../src/types';
 import { getIslandByActivityId } from '@/lib/islandMeta';
+import { useLayout } from '@/lib/layout';
 
 /** Activity definitions with age-appropriate descriptions */
 const activities: Array<{
@@ -104,12 +104,18 @@ const activities: Array<{
  */
 export default function PlaygroundScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const iconSize = Math.min(width - 64, 80);
+  const layout = useLayout();
+  const { s } = layout;
+  const columns = layout.sizeClass === 'wide' ? 4 : layout.sizeClass === 'regular' ? 3 : 2;
+  const gap = s(12);
+  const sidePad = Math.max(layout.gutter, insets.left, insets.right);
+  const gridWidth = Math.min(layout.width - sidePad * 2, 1100);
+  const cardWidth = Math.floor((gridWidth - gap * (columns - 1)) / columns);
+  const iconSize = s(40);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={[styles.container, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {/* Header with back button */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -118,17 +124,23 @@ export default function PlaygroundScreen() {
           activeOpacity={0.6}
           accessibilityLabel="Go back"
         >
-          <Text style={styles.backArrow}>←</Text>
+          <Text style={[styles.backArrow, { fontSize: s(24) }]}>←</Text>
         </TouchableOpacity>
         <View style={styles.headerTextContainer}>
-          <Text style={styles.headerTitle}>🧭 Visit Any Island</Text>
-          <Text style={styles.headerSubtitle}>Pick an island quest!</Text>
+          <Text style={[styles.headerTitle, { fontSize: s(26) }]}>🧭 Visit Any Island</Text>
+          <Text style={[styles.headerSubtitle, { fontSize: s(14) }]}>Pick an island quest!</Text>
         </View>
         <View style={styles.backButton} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.gridContainer}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: sidePad, paddingBottom: insets.bottom + 32 },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.gridContainer, { width: gridWidth, gap }]}>
           {activities.map((activity) => {
             const IconComponent = activity.icon;
             return (
@@ -140,9 +152,14 @@ export default function PlaygroundScreen() {
                     params: { activityId: activity.id },
                   })
                 }
+                accessibilityRole="button"
+                accessibilityLabel={getIslandByActivityId(activity.id).islandName}
                 style={[
                   styles.activityCard,
                   {
+                    width: cardWidth,
+                    padding: s(16),
+                    borderRadius: s(24),
                     borderBottomColor: activity.color,
                     borderBottomWidth: 4,
                     backgroundColor: activity.bgColor,
@@ -150,12 +167,16 @@ export default function PlaygroundScreen() {
                 ]}
                 activeOpacity={0.7}
               >
-                <Text style={styles.activityEmoji}>{activity.emoji}</Text>
+                <Text style={[styles.activityEmoji, { fontSize: s(36) }]}>{activity.emoji}</Text>
                 <View style={styles.activityIcon}>
-                  <IconComponent size={iconSize / 2} />
+                  <IconComponent size={iconSize} />
                 </View>
-            <Text style={styles.activityName}>{getIslandByActivityId(activity.id).islandName}</Text>
-            <Text style={styles.activityDescription}>{getIslandByActivityId(activity.id).questHint}</Text>
+                <Text style={[styles.activityName, { fontSize: s(18) }]}>
+                  {getIslandByActivityId(activity.id).islandName}
+                </Text>
+                <Text style={[styles.activityDescription, { fontSize: s(12) }]}>
+                  {getIslandByActivityId(activity.id).questHint}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -205,17 +226,13 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 32,
+    alignItems: 'center',
   },
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 12,
   },
   activityCard: {
-    width: '47%',
     backgroundColor: 'white',
     borderRadius: 24,
     padding: 16,

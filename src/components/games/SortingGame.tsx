@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
@@ -650,7 +651,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
   return (
     <GameScrollContainer backgroundColor="#FFF3E0">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />
       </View>
 

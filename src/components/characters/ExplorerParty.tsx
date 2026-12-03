@@ -10,13 +10,21 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom } from '@/atoms/characterMood';
+import { useLayout } from '@/lib/layout';
+
+/** Source art is portrait (571×1024). Show a square window over both faces. */
+const ART_ASPECT = 571 / 1024;
+const CROP_TOP = 0.12; // fraction of the art's height hidden above the frame
 
 interface ExplorerPartyProps {
   size?: 'compact' | 'hero';
   speechLine?: string;
+  /** Override the base size (before layout scaling). */
+  baseSize?: number;
 }
 
-export function ExplorerParty({ size = 'compact', speechLine }: ExplorerPartyProps) {
+export function ExplorerParty({ size = 'compact', speechLine, baseSize }: ExplorerPartyProps) {
+  const { s } = useLayout();
   const mood = useAtomValue(characterMoodAtom);
   const bob = useSharedValue(0);
   const cheerY = useSharedValue(0);
@@ -54,22 +62,30 @@ export function ExplorerParty({ size = 'compact', speechLine }: ExplorerPartyPro
     ],
   }));
 
-  const imageSize = size === 'hero' ? 200 : 88;
+  const frame = s(baseSize ?? (size === 'hero' ? 180 : 88));
+  const artHeight = frame / ART_ASPECT;
 
   return (
     <View style={[styles.container, size === 'compact' && styles.compact]}>
       {speechLine ? (
-        <View style={styles.speechBubble}>
-          <Text style={styles.speechText}>{speechLine}</Text>
+        <View style={[styles.speechBubble, { maxWidth: s(260) }]}>
+          <Text style={[styles.speechText, { fontSize: s(13) }]}>{speechLine}</Text>
         </View>
       ) : null}
       <Animated.View style={animatedStyle}>
-        <Image
-          source={require('../../../assets/characters/explorer-party.png')}
-          style={{ width: imageSize, height: imageSize, borderRadius: size === 'hero' ? 24 : 16 }}
-          resizeMode="cover"
-          accessibilityLabel="Explorer and Little Buddy"
-        />
+        <View
+          style={[
+            styles.frame,
+            { width: frame, height: frame, borderRadius: size === 'hero' ? s(28) : s(18) },
+          ]}
+        >
+          <Image
+            source={require('../../../assets/characters/explorer-party.png')}
+            style={{ width: frame, height: artHeight, marginTop: -artHeight * CROP_TOP }}
+            resizeMode="cover"
+            accessibilityLabel="Explorer and Little Buddy"
+          />
+        </View>
       </Animated.View>
     </View>
   );
@@ -95,6 +111,12 @@ const styles = StyleSheet.create({
     maxWidth: 260,
     borderWidth: 2,
     borderColor: '#FFD93D',
+  },
+  frame: {
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#BFE3F5',
   },
   speechText: {
     fontSize: 13,

@@ -15,21 +15,24 @@ import {
   isCompletedToday,
   getAgeBand,
   setAgeBand,
-  isSoundEnabled,
+  isVoiceEnabled,
   getStreak,
   isOnboardingDone,
+  getIslandFlags,
 } from '../src/lib/storage';
 import { getTodaysActivityId, getActivityName } from '../src/lib/schedule';
 import { ParentCornerModal } from '../src/components/ParentCornerModal';
+import { ParentGate } from '../src/components/ParentGate';
 import { AgeBand, ActivityId } from '../src/types';
 import { VoiceButton } from '../src/components/VoiceButton';
 import { ExplorerMap } from '@/components/world/ExplorerMap';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import { getIslandByActivityId } from '@/lib/islandMeta';
-import { getIslandFlags } from '../src/lib/storage';
+import { useLayout } from '@/lib/layout';
 import * as Speech from 'expo-speech';
+import { speak as speakText } from '@/lib/speech';
 
-/** Get time-appropriate greeting with emoji — child psychology: familiarity with routine */
+/** Time-appropriate greeting — familiar routines matter for 3–8 year olds */
 function getTimeGreeting(): { text: string; emoji: string } {
   const hour = new Date().getHours();
   if (hour < 12) return { text: 'Good morning', emoji: '🌅' };
@@ -52,46 +55,51 @@ function getActivityHint(id: string): string {
   return hints[id] || 'Short, fun, and easy to finish!';
 }
 
+const ENCOURAGING_MESSAGES = [
+  "You're doing great! Ready to learn?",
+  "Let's have some fun learning today!",
+  'One bright quest, plenty of fun!',
+  'Ready for an adventure?',
+  "Let's make learning magical!",
+  "Today's going to be awesome!",
+  'Every day is a new adventure!',
+];
+
 /**
- * Home Screen — the child's daily landing page
+ * Home — the explorer's map and today's quest.
  *
- * Design principles (child development & UX):
- * - Large, tappable hero card → reduces friction for young children
- * - Subtle pulse animation → draws attention without overwhelming
- * - Time-of-day greeting → builds routine (important for 3-8 year olds)
- * - Positive reinforcement → streak badges and completion celebrations
- * - Voice-first → pre-readers can navigate independently
- * - Single daily activity → prevents decision fatigue (Hick's Law for kids)
- * - Free Play always accessible → autonomy for motivated learners
+ * Phones (and folded foldables): one column — greeting, map, quest card.
+ * iPad / unfolded foldables in landscape: map on the left, quest panel on
+ * the right, so nothing important needs scrolling.
  */
 export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const { s } = layout;
+
   const [completed, setCompleted] = useState(false);
-  const [activityId, setActivityId] = useState<string>('');
+  const [activityId, setActivityId] = useState<ActivityId | ''>('');
   const [activityName, setActivityName] = useState('');
+  const [gateVisible, setGateVisible] = useState(false);
   const [parentCornerVisible, setParentCornerVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [currentAgeBand, setCurrentAgeBand] = useState<AgeBand>('3-4');
   const [showAgeSelector, setShowAgeSelector] = useState(false);
-  const [soundEnabled, setSoundEnabledState] = useState(true);
+  const [voiceEnabled, setVoiceEnabledState] = useState(true);
   const [dailyStreak, setDailyStreak] = useState(0);
   const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
+  const [twoColHeight, setTwoColHeight] = useState(0);
   const hasWelcomedRef = useRef(false);
   const fadeInAnim = useRef(new Animated.Value(0)).current;
 
   // ── Data Loading ──────────────────────────────────────────────
 
-  const loadStreak = useCallback(async () => {
-    const streak = await getStreak();
-    setDailyStreak(streak);
-  }, []);
-
   const loadHome = useCallback(
     async (showLoading: boolean) => {
       if (showLoading) setIsLoading(true);
 
-      // Redirect first-time users to onboarding
+      // First-time users go to onboarding
       const onboarded = await isOnboardingDone();
       if (!onboarded) {
         router.replace('/onboarding');
@@ -102,21 +110,22 @@ export default function HomeScreen() {
       setActivityId(today);
       setActivityName(getActivityName(today));
 
-      const [completedToday, userAgeBand, sound, flags] = await Promise.all([
+      const [completedToday, userAgeBand, voice, flags, streak] = await Promise.all([
         isCompletedToday(),
         getAgeBand(),
-        isSoundEnabled(),
+        isVoiceEnabled(),
         getIslandFlags(),
+        getStreak(),
       ]);
       setCompleted(completedToday);
       setCurrentAgeBand(userAgeBand);
-      setSoundEnabledState(sound);
+      setVoiceEnabledState(voice);
       setFlaggedIslands(flags);
+      setDailyStreak(streak);
 
-      await loadStreak();
       if (showLoading) setIsLoading(false);
     },
-    [loadStreak]
+    [router]
   );
 
   useEffect(() => {
@@ -133,65 +142,51 @@ export default function HomeScreen() {
   );
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') loadHome(false);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') loadHome(false);
     });
     return () => sub.remove();
   }, [loadHome]);
 
-  // ── Animations ────────────────────────────────────────────────
-
-  // Fade in content after loading for a polished feel
   useEffect(() => {
     if (!isLoading) {
-      Animated.timing(fadeInAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }).start();
+      Animated.timing(fadeInAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start();
     }
   }, [isLoading, fadeInAnim]);
 
   // ── Voice Welcome ─────────────────────────────────────────────
 
   useEffect(() => {
-    if (isLoading || !soundEnabled || hasWelcomedRef.current || !activityName) return;
+    if (isLoading || !voiceEnabled || hasWelcomedRef.current || !activityName) return;
     hasWelcomedRef.current = true;
     const { text: greeting } = getTimeGreeting();
-    Speech.speak(`${greeting}! Today's island is ${activityName}. Tap the glowing island to play!`, {
+    speakText(`${greeting}! Today's island is ${activityName}. Tap the glowing island to play!`, {
       language: 'en',
       pitch: 1.18,
       rate: 0.92,
     });
-  }, [isLoading, soundEnabled, activityName]);
+  }, [isLoading, voiceEnabled, activityName]);
 
   // ── Handlers ──────────────────────────────────────────────────
 
-  const todaysIsland = activityId ? getIslandByActivityId(activityId as ActivityId) : null;
+  const todaysIsland = activityId ? getIslandByActivityId(activityId) : null;
 
   const openActivity = (id: string) => {
     Speech.stop();
     router.push({ pathname: '/activity', params: { activityId: id } });
   };
 
-  const handlePlaygroundPress = () => {
+  const openPlayground = () => {
     Speech.stop();
     router.push('/playground');
   };
 
-  /** Pick an encouraging message once per activity load — stable across re-renders */
-  const encouragingMessage = useMemo(() => {
-    const messages = [
-      "You're doing great! Ready to learn?",
-      "Let's have some fun learning today!",
-      'One bright activity, plenty of fun!',
-      'Ready for an adventure?',
-      "Let's make learning magical!",
-      "Today's going to be awesome!",
-      'Every day is a new adventure!',
-    ];
-    return messages[Math.floor(Math.random() * messages.length)];
-  }, [activityId]);
+  /** One encouraging message per day's activity — stable across re-renders */
+  const encouragingMessage = useMemo(
+    () => ENCOURAGING_MESSAGES[Math.floor(Math.random() * ENCOURAGING_MESSAGES.length)],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activityId]
+  );
 
   const handleAgeBandChange = async (band: AgeBand) => {
     setCurrentAgeBand(band);
@@ -203,113 +198,190 @@ export default function HomeScreen() {
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>✨</Text>
+      <View style={[styles.container, styles.center, { paddingTop: insets.top }]}>
+        <Text style={{ fontSize: s(48), marginBottom: 16 }}>✨</Text>
         <ActivityIndicator size="large" color="#FFD93D" />
-        <Text style={{ fontSize: 18, color: '#888', marginTop: 12 }}>Getting ready...</Text>
+        <Text style={[styles.loadingText, { fontSize: s(18) }]}>Getting ready...</Text>
       </View>
     );
   }
 
   const greeting = getTimeGreeting();
+  const partyLine = todaysIsland
+    ? completed
+      ? 'We planted our flag! Pick any island to keep exploring.'
+      : `Let's explore ${todaysIsland.islandName} today!`
+    : undefined;
+
+  // ── Pieces shared by both layouts ──
+
+  const greetingBlock = (
+    <View style={styles.greetingBlock}>
+      <Text style={[styles.heroTitle, { fontSize: s(32) }]}>
+        {greeting.emoji} {greeting.text}!
+      </Text>
+      <Text style={[styles.heroSubtitle, { fontSize: s(15) }]}>{encouragingMessage}</Text>
+    </View>
+  );
+
+  const map = (maxHeight?: number) =>
+    activityId ? (
+      <ExplorerMap
+        todaysActivityId={activityId}
+        completedToday={completed}
+        flaggedIslands={flaggedIslands}
+        onIslandPress={openActivity}
+        maxHeight={maxHeight}
+      />
+    ) : null;
+
+  const questCard = todaysIsland && (
+    <View style={[styles.questCard, { borderRadius: s(24), padding: s(18) }]}>
+      <Text style={[styles.questLabel, { fontSize: s(12) }]}>
+        {completed ? '✅ QUEST COMPLETE' : "TODAY'S QUEST"}
+      </Text>
+      <Text style={[styles.questName, { fontSize: s(24) }]}>
+        {todaysIsland.emoji} {todaysIsland.islandName}
+      </Text>
+      <Text style={[styles.questHint, { fontSize: s(14) }]}>{getActivityHint(activityId)}</Text>
+
+      <View style={styles.questActions}>
+        <TouchableOpacity
+          onPress={() => openActivity(activityId)}
+          style={[
+            styles.playButton,
+            completed && styles.playButtonDone,
+            { paddingVertical: s(14), paddingHorizontal: s(28), borderRadius: s(28) },
+          ]}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={completed ? 'Play today’s quest again' : 'Play today’s quest'}
+        >
+          <Text style={[styles.playButtonText, { fontSize: s(20) }]}>
+            {completed ? '🔄 Play again' : '▶ Play'}
+          </Text>
+        </TouchableOpacity>
+        <VoiceButton text={`Today's quest is ${todaysIsland.islandName}. ${todaysIsland.questHint}`} />
+      </View>
+    </View>
+  );
+
+  const streakRow = dailyStreak > 0 && (
+    <View style={[styles.streakRow, { paddingVertical: s(8), paddingHorizontal: s(14) }]}>
+      <Text style={{ fontSize: s(22) }}>🔥</Text>
+      <View style={styles.stonePath}>
+        {Array.from({ length: Math.min(dailyStreak, 7) }, (_, i) => (
+          <View key={i} style={[styles.pathStone, { width: s(10), height: s(10), borderRadius: s(5) }]} />
+        ))}
+      </View>
+      <Text style={[styles.streakLabel, { fontSize: s(13) }]}>
+        {dailyStreak} day{dailyStreak === 1 ? '' : 's'} exploring
+      </Text>
+    </View>
+  );
+
+  const secondaryActions = (
+    <View style={styles.secondaryActions}>
+      <TouchableOpacity
+        onPress={openPlayground}
+        style={[styles.freePlayButton, { paddingVertical: s(14), borderRadius: s(24) }]}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+      >
+        <Text style={[styles.freePlayText, { fontSize: s(18) }]}>🧭 Visit any island</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => setShowAgeSelector(true)}
+        style={[styles.ageSelectorButton, { paddingVertical: s(10), borderRadius: s(20) }]}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+      >
+        <Text style={[styles.ageSelectorButtonText, { fontSize: s(15) }]}>
+          👧 I'm {currentAgeBand} years old
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const settingsButton = (
+    <TouchableOpacity
+      onPress={() => setGateVisible(true)}
+      style={[styles.settingsButton, { width: s(48), height: s(48), borderRadius: s(24) }]}
+      activeOpacity={0.6}
+      accessibilityLabel="Parent settings"
+      accessibilityRole="button"
+    >
+      <Text style={{ fontSize: s(24) }}>⚙️</Text>
+    </TouchableOpacity>
+  );
+
+  const sidePadding = {
+    paddingLeft: Math.max(layout.gutter, insets.left),
+    paddingRight: Math.max(layout.gutter, insets.right),
+  };
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Settings button */}
-      <View style={styles.topSection}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <TouchableOpacity
-            onPress={() => setParentCornerVisible(true)}
-            style={styles.settingsButton}
-            activeOpacity={0.6}
-            accessibilityLabel="Parent settings"
-            accessibilityRole="button"
-          >
-            <Text style={{ fontSize: 28 }}>⚙️</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Main scrollable content */}
       <Animated.View style={{ flex: 1, opacity: fadeInAnim }}>
-        <ScrollView
-          style={styles.mainContent}
-          contentContainerStyle={styles.mainContentScroll}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.heroTitle}>
-            {greeting.emoji} {greeting.text}!
-          </Text>
-          <Text style={styles.heroSubtitle}>{encouragingMessage}</Text>
-
-          <ExplorerParty
-            size="compact"
-            speechLine={
-              todaysIsland
-                ? completed
-                  ? 'We planted our flag! Pick any island to keep exploring.'
-                  : `Let's explore ${todaysIsland.islandName} today!`
-                : undefined
-            }
-          />
-
-          {activityId ? (
-            <ExplorerMap
-              todaysActivityId={activityId as ActivityId}
-              completedToday={completed}
-              streakCount={dailyStreak}
-              flaggedIslands={flaggedIslands}
-              onIslandPress={(id) => openActivity(id)}
-              onFreePlayPress={handlePlaygroundPress}
-            />
-          ) : null}
-
-          {todaysIsland && (
-            <View style={styles.todayQuestCard}>
-              <Text style={styles.todayQuestTitle}>
-                {completed ? '✅ Quest complete' : "Today's quest"}
-              </Text>
-              <Text style={styles.todayQuestName}>
-                {todaysIsland.emoji} {todaysIsland.islandName}
-              </Text>
-              <Text style={styles.todayQuestHint}>{getActivityHint(activityId)}</Text>
-              <View style={styles.voiceRow}>
-                <VoiceButton
-                  text={`Today's quest is ${todaysIsland.islandName}. ${todaysIsland.questHint}`}
-                />
-                <Text style={styles.voiceRowText}>Tap to hear</Text>
-              </View>
+        {layout.twoColumn ? (
+          // ── iPad / unfolded: map left, quest panel right ──
+          <View style={[styles.twoCol, sidePadding, { paddingBottom: insets.bottom + 16 }]}>
+            <View
+              style={styles.mapColumn}
+              onLayout={(e) => setTwoColHeight(Math.round(e.nativeEvent.layout.height))}
+            >
+              {twoColHeight > 0 && map(twoColHeight - 16)}
             </View>
-          )}
-
-          {completed && (
-            <View style={styles.completedContainer}>
-              <Text style={styles.completedText}>✨ Flag planted on today's island!</Text>
-            </View>
-          )}
-
-          <Text style={styles.descriptionText}>One island quest per day ✨</Text>
-
-          <TouchableOpacity
-            onPress={() => setShowAgeSelector(true)}
-            style={styles.ageSelectorButton}
-            activeOpacity={0.7}
+            <ScrollView
+              style={styles.panelColumn}
+              contentContainerStyle={styles.panelContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.panelTopRow}>{settingsButton}</View>
+              {greetingBlock}
+              <ExplorerParty size="hero" baseSize={120} speechLine={partyLine} />
+              {questCard}
+              {streakRow}
+              {secondaryActions}
+            </ScrollView>
+          </View>
+        ) : (
+          // ── Phones / folded / iPad portrait: one centered column ──
+          <ScrollView
+            contentContainerStyle={[
+              styles.oneColContent,
+              sidePadding,
+              { paddingBottom: insets.bottom + 24 },
+            ]}
+            showsVerticalScrollIndicator={false}
           >
-            <Text style={styles.ageSelectorButtonText}>👧 I'm {currentAgeBand} years old</Text>
-          </TouchableOpacity>
-        </ScrollView>
+            <View style={[styles.oneColInner, { maxWidth: layout.contentMaxWidth }]}>
+              <View style={styles.topRow}>{settingsButton}</View>
+              {greetingBlock}
+              <ExplorerParty size="compact" speechLine={partyLine} />
+              {map()}
+              {questCard}
+              {streakRow}
+              {secondaryActions}
+            </View>
+          </ScrollView>
+        )}
       </Animated.View>
 
-      {/* Age selector modal */}
+      {/* Age selector */}
       {showAgeSelector && (
         <TouchableOpacity
           style={styles.ageModalOverlay}
           activeOpacity={1}
           onPress={() => setShowAgeSelector(false)}
         >
-          <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.ageModalContent}>
-              <Text style={styles.ageModalTitle}>How old are you?</Text>
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+            style={styles.ageModalTouch}
+          >
+            <View style={[styles.ageModalContent, { maxWidth: s(420), padding: s(28) }]}>
+              <Text style={[styles.ageModalTitle, { fontSize: s(30) }]}>How old are you?</Text>
               <ScrollView contentContainerStyle={styles.ageOptionsContainer}>
                 {(['3-4', '5-6', '7-8', '9-10'] as AgeBand[]).map((band) => (
                   <TouchableOpacity
@@ -317,11 +389,12 @@ export default function HomeScreen() {
                     onPress={() => handleAgeBandChange(band)}
                     style={[
                       styles.ageOption,
+                      { paddingVertical: s(16) },
                       currentAgeBand === band ? styles.ageOptionActive : styles.ageOptionInactive,
                     ]}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.ageOptionText}>{band} years</Text>
+                    <Text style={[styles.ageOptionText, { fontSize: s(22) }]}>{band} years</Text>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -329,6 +402,15 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </TouchableOpacity>
       )}
+
+      <ParentGate
+        visible={gateVisible}
+        onCancel={() => setGateVisible(false)}
+        onPass={() => {
+          setGateVisible(false);
+          setParentCornerVisible(true);
+        }}
+      />
 
       <ParentCornerModal
         visible={parentCornerVisible}
@@ -342,197 +424,89 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFF9E6',
-  },
-  topSection: {
-    paddingTop: 8,
-    paddingRight: 16,
-    paddingBottom: 8,
-  },
+  container: { flex: 1, backgroundColor: '#FFF9E6' },
+  center: { justifyContent: 'center', alignItems: 'center' },
+  loadingText: { color: '#888', marginTop: 12 },
+
+  // One column
+  oneColContent: { alignItems: 'center', paddingTop: 8 },
+  oneColInner: { width: '100%', alignItems: 'center', gap: 14 },
+  topRow: { width: '100%', flexDirection: 'row', justifyContent: 'flex-end' },
+
+  // Two columns
+  twoCol: { flex: 1, flexDirection: 'row', gap: 28, paddingTop: 16 },
+  mapColumn: { flex: 1.35, justifyContent: 'center' },
+  panelColumn: { flex: 1 },
+  panelContent: { alignItems: 'center', gap: 16, paddingBottom: 16 },
+  panelTopRow: { width: '100%', flexDirection: 'row', justifyContent: 'flex-end' },
+
   settingsButton: {
-    padding: 12,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-  },
-  mainContent: { flex: 1 },
-  mainContentScroll: {
-    paddingHorizontal: 24,
-    paddingVertical: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  heroTitle: {
-    fontSize: 34,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  heroSubtitle: {
-    fontSize: 15,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  todayQuestCard: {
+  greetingBlock: { alignItems: 'center' },
+  heroTitle: { fontWeight: '900', color: '#1a1a1a', textAlign: 'center', marginBottom: 4 },
+  heroSubtitle: { color: '#666', textAlign: 'center' },
+
+  questCard: {
     width: '100%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    padding: 16,
-    marginTop: 16,
     alignItems: 'center',
     borderWidth: 2,
     borderColor: '#E0F2FE',
-  },
-  todayQuestTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#0284C7',
-    letterSpacing: 0.5,
-  },
-  todayQuestName: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  todayQuestHint: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  activityCard: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    padding: 20,
-    alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 10,
-    marginBottom: 20,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
   },
-  activityBadge: {
-    backgroundColor: '#E0F2FE',
-    borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#7DD3FC',
+  questLabel: { fontWeight: '800', color: '#0284C7', letterSpacing: 0.8 },
+  questName: { fontWeight: '900', color: '#1a1a1a', marginTop: 6, textAlign: 'center' },
+  questHint: { color: '#666', marginTop: 6, textAlign: 'center' },
+  questActions: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  activityBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0284C7',
-    letterSpacing: 0.4,
-  },
-  iconContainer: {
-    marginBottom: 16,
-    padding: 24,
-    backgroundColor: '#FFF7D6',
-    borderRadius: 28,
-  },
-  activityName: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    textAlign: 'center',
-    letterSpacing: -0.5,
-  },
-  activityHint: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  tapIndicator: {
-    marginTop: 16,
+  playButton: {
     backgroundColor: '#FFD93D',
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderRadius: 20,
+    shadowColor: '#F59E0B',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
   },
-  tapIndicatorText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#1a1a1a',
-  },
-  tapIndicatorCompleted: {
-    marginTop: 12,
-  },
-  tapIndicatorCompletedText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#888',
-  },
-  voiceRow: {
-    marginTop: 12,
+  playButtonDone: { backgroundColor: '#E0F2FE', shadowOpacity: 0 },
+  playButtonText: { fontWeight: '900', color: '#1a1a1a', textAlign: 'center' },
+
+  streakRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    backgroundColor: '#FEF08A',
+    borderRadius: 20,
   },
-  voiceRowText: { fontSize: 12, color: '#666', fontWeight: '600' },
-  completedContainer: {
-    backgroundColor: '#A8E6CF',
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 24,
-    borderWidth: 3,
-    borderColor: '#5FD3B0',
-    marginBottom: 16,
-  },
-  completedText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#2d6a4f',
-    textAlign: 'center',
-  },
-  playgroundButton: {
+  stonePath: { flexDirection: 'row', gap: 4 },
+  pathStone: { backgroundColor: '#92400E', opacity: 0.7 },
+  streakLabel: { fontWeight: '800', color: '#92400E' },
+
+  secondaryActions: { width: '100%', alignItems: 'center', gap: 12 },
+  freePlayButton: {
     backgroundColor: '#3B82F6',
-    paddingVertical: 18,
-    paddingHorizontal: 32,
-    borderRadius: 30,
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
-    marginBottom: 8,
-    minWidth: 280,
+    width: '100%',
+    maxWidth: 420,
   },
-  playgroundButtonText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: 'white',
-    textAlign: 'center',
-  },
-  descriptionText: {
-    fontSize: 14,
-    color: '#888',
-    textAlign: 'center',
-    marginTop: 20,
-  },
+  freePlayText: { color: '#fff', fontWeight: '800', textAlign: 'center' },
   ageSelectorButton: {
-    marginTop: 24,
-    paddingVertical: 12,
     paddingHorizontal: 20,
     backgroundColor: '#E0F2FE',
-    borderRadius: 20,
     borderWidth: 2,
     borderColor: '#0284C7',
   },
-  ageSelectorButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0284C7',
-    textAlign: 'center',
-  },
+  ageSelectorButtonText: { fontWeight: '700', color: '#0284C7', textAlign: 'center' },
+
   ageModalOverlay: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
@@ -540,23 +514,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 24,
   },
+  ageModalTouch: { width: '100%', alignItems: 'center' },
   ageModalContent: {
     backgroundColor: 'white',
     borderRadius: 32,
-    padding: 32,
     width: '100%',
     maxHeight: '80%',
   },
-  ageModalTitle: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  ageOptionsContainer: { gap: 14, paddingBottom: 8 },
+  ageModalTitle: { fontWeight: '900', color: '#1a1a1a', marginBottom: 20, textAlign: 'center' },
+  ageOptionsContainer: { gap: 12, paddingBottom: 8 },
   ageOption: {
-    paddingVertical: 18,
     paddingHorizontal: 24,
     borderRadius: 20,
     borderWidth: 3,
@@ -565,5 +532,5 @@ const styles = StyleSheet.create({
   },
   ageOptionActive: { backgroundColor: '#FFD93D', borderColor: '#F59E0B' },
   ageOptionInactive: { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
-  ageOptionText: { fontSize: 24, fontWeight: '800', color: '#1a1a1a' },
+  ageOptionText: { fontWeight: '800', color: '#1a1a1a' },
 });

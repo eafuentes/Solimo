@@ -10,15 +10,15 @@ export interface IslandDefinition {
   questHint: string;
 }
 
-/** Normalized 0–1 positions on the explorer map canvas */
+/** Normalized 0–1 island *centers* on the explorer map, arranged in a ring (clockwise) */
 export const ISLANDS: IslandDefinition[] = [
   {
     id: 'colors',
     islandName: 'Rainbow Meadow',
     emoji: '🌈',
     accentColor: '#FF6B6B',
-    mapX: 0.18,
-    mapY: 0.28,
+    mapX: 0.2,
+    mapY: 0.2,
     questHint: 'Paint the meadow with colors!',
   },
   {
@@ -26,8 +26,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Shape Mountains',
     emoji: '⛰️',
     accentColor: '#4D96FF',
-    mapX: 0.42,
-    mapY: 0.18,
+    mapX: 0.5,
+    mapY: 0.13,
     questHint: 'Find shapes in the peaks!',
   },
   {
@@ -35,8 +35,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Number Bridge',
     emoji: '🌉',
     accentColor: '#FFD93D',
-    mapX: 0.68,
-    mapY: 0.26,
+    mapX: 0.8,
+    mapY: 0.2,
     questHint: 'Collect numbers for the bridge!',
   },
   {
@@ -44,8 +44,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Stepping Stones',
     emoji: '🪨',
     accentColor: '#9B59B6',
-    mapX: 0.82,
-    mapY: 0.48,
+    mapX: 0.86,
+    mapY: 0.5,
     questHint: 'Place the next stone!',
   },
   {
@@ -53,8 +53,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Treasure Forest',
     emoji: '🌲',
     accentColor: '#A8E6CF',
-    mapX: 0.72,
-    mapY: 0.72,
+    mapX: 0.78,
+    mapY: 0.8,
     questHint: 'Match treasure chests!',
   },
   {
@@ -62,8 +62,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Sorting Shore',
     emoji: '🏖️',
     accentColor: '#FF8C42',
-    mapX: 0.48,
-    mapY: 0.78,
+    mapX: 0.5,
+    mapY: 0.86,
     questHint: 'Sort into the right bags!',
   },
   {
@@ -72,7 +72,7 @@ export const ISLANDS: IslandDefinition[] = [
     emoji: '🔭',
     accentColor: '#5FD3B0',
     mapX: 0.22,
-    mapY: 0.68,
+    mapY: 0.8,
     questHint: 'Solve clues on the hill!',
   },
   {
@@ -80,8 +80,8 @@ export const ISLANDS: IslandDefinition[] = [
     islandName: 'Letter Trail',
     emoji: '✏️',
     accentColor: '#F472B6',
-    mapX: 0.08,
-    mapY: 0.48,
+    mapX: 0.14,
+    mapY: 0.5,
     questHint: 'Trace letters with Buddy!',
   },
 ];

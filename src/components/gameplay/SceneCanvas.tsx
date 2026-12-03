@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle } from 'react-native';
+import { useLayout } from '@/lib/layout';
 
 interface SceneCanvasProps {
   title?: string;
@@ -15,15 +16,16 @@ export function SceneCanvas({
   children,
   style,
 }: SceneCanvasProps) {
+  const { s } = useLayout();
   return (
     <View style={[styles.outerFrame, style]}>
       {title ? (
         <View style={styles.hudBar}>
-          <Text style={styles.hudLabel}>QUEST</Text>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.hudLabel, { fontSize: s(10) }]}>QUEST</Text>
+          <Text style={[styles.title, { fontSize: s(14) }]}>{title}</Text>
         </View>
       ) : null}
-      <View style={[styles.scene, { backgroundColor }]}>
+      <View style={[styles.scene, { backgroundColor, minHeight: s(160), padding: s(16) }]}>
         <View style={styles.gridOverlay} pointerEvents="none" />
         <View style={styles.content}>{children}</View>
       </View>

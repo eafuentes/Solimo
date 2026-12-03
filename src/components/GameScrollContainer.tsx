@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, View, StyleSheet, useWindowDimensions } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
+import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Props {
@@ -12,14 +13,14 @@ interface Props {
  *
  * Fixes iPad layout issues:
  * - ScrollView prevents content cropping when it overflows (iPad, split-view)
- * - maxWidth constrains layout so buttons/text don't stretch on wide screens
+ * - maxWidth (from useLayout) keeps content readable on iPad, while the
+ *   shared game pieces scale up so it still fills the screen
  * - Centers content when it fits, scrolls when it doesn't
  * - Handles bottom safe area (top is handled by activity.tsx)
  */
 export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: Props) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const isWide = width > 600;
+  const { gutter, contentMaxWidth } = useLayout();
 
   return (
     <View style={[styles.gameShell, { backgroundColor }]}>
@@ -28,14 +29,17 @@ export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: P
         style={styles.scroll}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 24 },
-          isWide && styles.contentWide,
+          {
+            paddingBottom: insets.bottom + 24,
+            paddingLeft: Math.max(gutter, insets.left),
+            paddingRight: Math.max(gutter, insets.right),
+          },
         ]}
         bounces={false}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.inner, isWide && styles.innerWide]}>{children}</View>
+        <View style={[styles.inner, { maxWidth: contentMaxWidth }]}>{children}</View>
       </ScrollView>
     </View>
   );
@@ -58,14 +62,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 16,
   },
-  contentWide: {
-    paddingHorizontal: 32,
-  },
   inner: {
     width: '100%',
     alignItems: 'center',
-  },
-  innerWide: {
-    maxWidth: 500,
   },
 });

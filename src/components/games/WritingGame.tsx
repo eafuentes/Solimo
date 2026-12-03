@@ -5,8 +5,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
-  useWindowDimensions,
 } from 'react-native';
+import { useLayout } from '@/lib/layout';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AgeBand } from '../../types';
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
@@ -65,7 +65,7 @@ export function WritingGame({
   onCorrect,
   onWrong,
 }: WritingGameProps) {
-  const { width: screenWidth } = useWindowDimensions();
+  const layout = useLayout();
   const {
     scaleAnim,
     contentOpacity,
@@ -187,8 +187,11 @@ export function WritingGame({
   const passingScore = getPassingScore(difficulty);
   const hintThreshold = getHintThreshold(difficulty);
 
-  // Canvas size: use most of screen width, max 400pt
-  const canvasSize = Math.min(screenWidth - 48, 400);
+  // Canvas: most of the width, but leave vertical room for the toolbar
+  // (matters on landscape iPads). Bigger on iPad for easier finger tracing.
+  const canvasSize = Math.round(
+    Math.min(layout.width - layout.gutter * 2, layout.height * 0.5, 600)
+  );
 
   // ── Speak question on mount / question change ─────────────────
 
@@ -525,7 +528,7 @@ export function WritingGame({
             </View>
 
             {/* Toolbar */}
-            <View style={styles.toolbar}>
+            <View style={[styles.toolbar, { maxWidth: Math.max(400, canvasSize) }]}>
               {feedback && (
                 <View
                   style={[

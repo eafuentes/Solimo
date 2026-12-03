@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
@@ -536,6 +538,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
+  const { s: scaled } = useLayout();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
 
@@ -582,14 +585,14 @@ export const LogicGame: React.FC<LogicGameProps> = ({
   return (
     <GameScrollContainer backgroundColor="#E3F2FD">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%' }}>
         <SceneCanvas title="Lookout Hill">
           <ExplorerParty size="compact" speechLine={q.instruction} />
-          <Text style={styles.sceneHint}>Tap a clue in the scene!</Text>
+          <Text style={[styles.sceneHint, { fontSize: scaled(14) }]}>Tap a clue in the scene!</Text>
         </SceneCanvas>
         <View style={styles.optionsContainer}>
           {q.options.map((option) => (
@@ -599,12 +602,13 @@ export const LogicGame: React.FC<LogicGameProps> = ({
                 disabled={selectedId !== null}
                 style={[
                   styles.sceneClue,
+                  { paddingVertical: scaled(20), minHeight: scaled(72) },
                   selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
                   selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
                 ]}
               >
-                <Text style={styles.optionEmoji}>{option.emoji}</Text>
-                <Text style={styles.optionLabel}>{option.label}</Text>
+                <Text style={[styles.optionEmoji, { fontSize: scaled(40) }]}>{option.emoji}</Text>
+                <Text style={[styles.optionLabel, { fontSize: scaled(20) }]}>{option.label}</Text>
               </Pressable>
             </Animated.View>
           ))}

@@ -5,14 +5,15 @@ import {
   TouchableOpacity,
   StyleSheet,
   Animated,
-  useWindowDimensions,
-  Image,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { setAgeBand, setOnboardingDone } from '../src/lib/storage';
 import { AgeBand } from '../src/types';
+import { useLayout } from '@/lib/layout';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import * as Speech from 'expo-speech';
+import { speak as speakText } from '@/lib/speech';
 
 /**
  * Onboarding — shown once on first launch
@@ -55,7 +56,8 @@ const STEPS = [
 export default function OnboardingScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const layout = useLayout();
+  const { s } = layout;
   const [step, setStep] = useState(0);
   const [selectedAge, setSelectedAge] = useState<AgeBand | null>(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -89,7 +91,7 @@ export default function OnboardingScreen() {
 
     // Voice narration for each step
     const timeout = setTimeout(() => {
-      Speech.speak(STEPS[step].voiceText, {
+      speakText(STEPS[step].voiceText, {
         language: 'en',
         pitch: 1.18,
         rate: 0.92,
@@ -123,6 +125,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }]}>
+      <View style={[styles.inner, { maxWidth: layout.contentMaxWidth }]}>
       {/* Progress dots */}
       <View style={styles.dotsRow}>
         {STEPS.map((_, i) => (
@@ -144,16 +147,14 @@ export default function OnboardingScreen() {
         ]}
       >
         {step === 0 ? (
-          <Image
-            source={require('../assets/characters/explorer-party.png')}
-            style={styles.heroImage}
-            accessibilityLabel="Explorer and Little Buddy"
-          />
+          <View style={{ marginBottom: s(12) }}>
+            <ExplorerParty size="hero" baseSize={200} />
+          </View>
         ) : (
-          <Text style={styles.emoji}>{currentStep.emoji}</Text>
+          <Text style={[styles.emoji, { fontSize: s(80) }]}>{currentStep.emoji}</Text>
         )}
-        <Text style={styles.title}>{currentStep.title}</Text>
-        <Text style={styles.subtitle}>{currentStep.subtitle}</Text>
+        <Text style={[styles.title, { fontSize: s(32) }]}>{currentStep.title}</Text>
+        <Text style={[styles.subtitle, { fontSize: s(18), lineHeight: s(26) }]}>{currentStep.subtitle}</Text>
 
         {/* Step 1: Age picker */}
         {step === 1 && (
@@ -165,16 +166,17 @@ export default function OnboardingScreen() {
                 activeOpacity={0.7}
                 style={[
                   styles.ageButton,
-                  { minWidth: Math.min(width - 80, 300) },
+                  { width: Math.min(layout.width - 48, s(320)), paddingVertical: s(18) },
                   selectedAge === band ? styles.ageButtonSelected : styles.ageButtonUnselected,
                 ]}
               >
-                <Text style={styles.ageEmoji}>
+                <Text style={[styles.ageEmoji, { fontSize: s(32) }]}>
                   {band === '3-4' ? '🧒' : band === '5-6' ? '👧' : band === '7-8' ? '🧑' : '🧑‍🎓'}
                 </Text>
                 <Text
                   style={[
                     styles.ageText,
+                    { fontSize: s(22) },
                     selectedAge === band && styles.ageTextSelected,
                   ]}
                 >
@@ -195,7 +197,7 @@ export default function OnboardingScreen() {
             style={styles.primaryButton}
             activeOpacity={0.8}
           >
-            <Text style={styles.primaryButtonText}>Let's Go! 🎉</Text>
+            <Text style={[styles.primaryButtonText, { fontSize: s(22) }]}>Let's Go! 🎉</Text>
           </TouchableOpacity>
         )}
 
@@ -206,7 +208,7 @@ export default function OnboardingScreen() {
             activeOpacity={0.8}
             disabled={!selectedAge}
           >
-            <Text style={styles.primaryButtonText}>
+            <Text style={[styles.primaryButtonText, { fontSize: s(22) }]}>
               {selectedAge ? 'Next →' : 'Pick your age'}
             </Text>
           </TouchableOpacity>
@@ -218,9 +220,10 @@ export default function OnboardingScreen() {
             style={[styles.primaryButton, styles.finishButton]}
             activeOpacity={0.8}
           >
-            <Text style={styles.primaryButtonText}>Start My Adventure! 🚀</Text>
+            <Text style={[styles.primaryButtonText, { fontSize: s(22) }]}>Start My Adventure! 🚀</Text>
           </TouchableOpacity>
         )}
+      </View>
       </View>
     </View>
   );
@@ -233,6 +236,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
+  },
+  inner: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   dotsRow: {
     flexDirection: 'row',
@@ -257,12 +266,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
-  },
-  heroImage: {
-    width: 220,
-    height: 220,
-    borderRadius: 24,
-    marginBottom: 12,
   },
   emoji: {
     fontSize: 80,

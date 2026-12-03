@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated } from 'react-native';
+import { useLayout } from '@/lib/layout';
 
 interface ProgressStarsProps {
   /** Number of stars earned (correct answers) */
@@ -16,6 +17,7 @@ interface ProgressStarsProps {
  */
 export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const { s } = useLayout();
 
   useEffect(() => {
     if (current > 0) {
@@ -42,13 +44,19 @@ export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) 
               i === current - 1 ? { transform: [{ scale: scaleAnim }] } : undefined,
             ]}
           >
-            <Text style={[styles.star, i < current ? styles.starFilled : styles.starEmpty]}>
+            <Text
+              style={[
+                styles.star,
+                i < current ? styles.starFilled : styles.starEmpty,
+                { fontSize: i < current ? s(28) : s(24) },
+              ]}
+            >
               {i < current ? '🧭' : '○'}
             </Text>
           </Animated.View>
         ))}
       </View>
-      <Text style={styles.label}>
+      <Text style={[styles.label, { fontSize: s(11) }]}>
         {current} of {total} treasures
       </Text>
     </View>

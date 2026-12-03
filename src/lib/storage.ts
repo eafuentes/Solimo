@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ActivityId, AgeBand, Difficulty } from '../types';
+import { setVoiceEnabledCache } from './speech';
 
 const KEYS = {
   AGE_BAND: 'solimo_ageBand',
   SOUND_ENABLED: 'solimo_soundEnabled',
+  VOICE_ENABLED: 'solimo_voiceEnabled',
   COMPLETED_DATE: 'solimo_completedDate',
   ACTIVITY_LEVELS: 'solimo_activityLevels',
   STREAK_COUNT: 'solimo_streakCount',
@@ -51,6 +53,22 @@ export async function isSoundEnabled(): Promise<boolean> {
 
 export async function setSoundEnabled(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(KEYS.SOUND_ENABLED, enabled.toString());
+}
+
+/**
+ * Voice narration (spoken questions, praise, hints). Default: on.
+ * Separate from sound effects so a parent can keep one without the other.
+ */
+export async function isVoiceEnabled(): Promise<boolean> {
+  const value = await AsyncStorage.getItem(KEYS.VOICE_ENABLED);
+  const enabled = value === null ? true : value === 'true';
+  setVoiceEnabledCache(enabled);
+  return enabled;
+}
+
+export async function setVoiceEnabled(enabled: boolean): Promise<void> {
+  setVoiceEnabledCache(enabled);
+  await AsyncStorage.setItem(KEYS.VOICE_ENABLED, enabled.toString());
 }
 
 /**
@@ -134,11 +152,16 @@ export async function setDifficultyLevel(
  * Reset all progress (used in parent corner)
  */
 export async function resetProgress(): Promise<void> {
-  await AsyncStorage.removeItem(KEYS.COMPLETED_DATE);
-  await AsyncStorage.removeItem(KEYS.ACTIVITY_LEVELS);
-  await AsyncStorage.removeItem(KEYS.STREAK_COUNT);
-  await AsyncStorage.removeItem(KEYS.STREAK_LAST_DATE);
-  await AsyncStorage.removeItem(KEYS.ISLAND_FLAGS);
+  // Settings (age, sound, voice, onboarding) are kept; all progress is cleared.
+  await AsyncStorage.multiRemove([
+    KEYS.COMPLETED_DATE,
+    KEYS.ACTIVITY_LEVELS,
+    KEYS.STREAK_COUNT,
+    KEYS.STREAK_LAST_DATE,
+    KEYS.ISLAND_FLAGS,
+    KEYS.BEST_RESULTS,
+    KEYS.SESSION_COUNTERS,
+  ]);
 }
 
 /**

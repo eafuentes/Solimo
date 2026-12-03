@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle } from '../../lib/gameUtils';
@@ -306,7 +307,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   return (
     <GameScrollContainer backgroundColor="#FFFDE7">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={spokenText} style={styles.voiceButton} />
       </View>
 
@@ -332,7 +333,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <Pressable onPress={() => !busy && !selectedId && setPendingNumberId(option.id)}>
                 <DraggableItem
-                  item={{ id: option.id, label: option.label, emoji: '🔢' }}
+                  item={{ id: option.id, label: option.label }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}

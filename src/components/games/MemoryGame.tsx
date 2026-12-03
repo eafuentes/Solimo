@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { shuffleArray } from '../../lib/gameUtils';
@@ -94,6 +96,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   onWrong,
 }) => {
   const { speak, speakQuestion, handleGenericCorrect, handleGenericWrong } = useGameFeedback();
+  const { scale } = useLayout();
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
@@ -235,13 +238,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   );
 
   // Determine grid columns and card size based on card count & age
-  const cardSize = cards.length <= 6 ? 84 : cards.length <= 8 ? 76 : cards.length <= 10 ? 68 : 62;
+  const baseCardSize = cards.length <= 6 ? 84 : cards.length <= 8 ? 76 : cards.length <= 10 ? 68 : 62;
+  const cardSize = Math.round(baseCardSize * scale);
   const numColumns = cards.length <= 6 ? 3 : cards.length <= 8 ? 4 : cards.length <= 10 ? 5 : 4;
 
   return (
     <GameScrollContainer backgroundColor="#E8F5E9">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>🌲 Treasure Forest — match the chests!</Text>
+        <QuestionText style={styles.questionText}>🌲 Treasure Forest — match the chests!</QuestionText>
         <VoiceButton text="Match the treasure chests!" style={styles.voiceButton} />
       </View>
 
@@ -274,7 +278,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     { transform: [{ rotateY: frontInterpolate }] },
                   ]}
                 >
-                  <Text style={styles.cardBackText}>🧳</Text>
+                  <Text style={[styles.cardBackText, { fontSize: Math.round(cardSize * 0.38) }]}>🧳</Text>
                 </Animated.View>
 
                 <Animated.View

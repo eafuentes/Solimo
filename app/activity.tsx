@@ -30,9 +30,11 @@ import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import { CelebrationBurst } from '@/components/gameplay/CelebrationBurst';
 import { celebrationTickAtom } from '@/atoms/characterMood';
 import { useAtomValue } from 'jotai';
+import { useLayout } from '@/lib/layout';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
 import * as Speech from 'expo-speech';
+import { speak as speakText } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
 import { ColorsGame } from '../src/components/games/ColorsGame';
 import { ShapesGame } from '../src/components/games/ShapesGame';
@@ -92,6 +94,8 @@ export default function ActivityScreen() {
   const celebrationTick = useAtomValue(celebrationTickAtom);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const { s } = layout;
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
   const [difficulty, setDifficulty] = useState(1);
@@ -269,7 +273,7 @@ export default function ActivityScreen() {
       const message = timedOut
         ? TIMEOUT_MESSAGES[Math.floor(Math.random() * TIMEOUT_MESSAGES.length)]
         : CELEBRATION_MESSAGES[Math.floor(Math.random() * CELEBRATION_MESSAGES.length)];
-      Speech.speak(message, {
+      speakText(message, {
         language: 'en',
         pitch: 1.65,
         rate: 0.95,
@@ -416,6 +420,9 @@ export default function ActivityScreen() {
   };
 
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);
+  // Landscape tablets/unfolded phones are short: move the explorer into the
+  // top bar so the game gets the vertical space.
+  const compactParty = layout.isLandscape && layout.sizeClass !== 'compact';
 
   const GameComponent = {
     colors: ColorsGame,
@@ -439,15 +446,24 @@ export default function ActivityScreen() {
 
   return (
     <View style={[styles.gameContainer, { paddingTop: insets.top }]}>
-      {/* Top bar: back + progress */}
-      <View style={styles.topBar}>
+      {/* Top bar: back + progress (+ explorer on landscape tablets) */}
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingLeft: Math.max(16, insets.left),
+            paddingRight: Math.max(16, insets.right),
+          },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          style={[styles.backButton, { width: s(48), height: s(48), borderRadius: s(14) }]}
           activeOpacity={0.6}
-          accessibilityLabel="Go back"
+          accessibilityRole="button"
+          accessibilityLabel="Back to the map"
         >
-          <Text style={styles.backArrow}>←</Text>
+          <Text style={[styles.backArrow, { fontSize: s(22) }]}>←</Text>
         </TouchableOpacity>
         <View style={styles.centerStatus}>
           <ProgressStars current={correctCount} total={requiredCorrect} />
@@ -462,21 +478,27 @@ export default function ActivityScreen() {
                     : styles.timerNormal,
               ]}
             >
-              <Text
-                style={[
-                  styles.timerText,
-                  timeRemaining <= 10 && styles.timerTextUrgent,
-                ]}
-              >
+              <Text style={[styles.timerText, { fontSize: s(14) }, timeRemaining <= 10 && styles.timerTextUrgent]}>
                 🌅 {timeRemaining}s
               </Text>
             </View>
           )}
         </View>
-        <View style={styles.backButton} />
+        {compactParty ? (
+          <View style={{ width: s(48), alignItems: 'center' }}>
+            <ExplorerParty size="compact" baseSize={44} />
+          </View>
+        ) : (
+          <View style={{ width: s(48) }} />
+        )}
       </View>
-      <View style={styles.partyBar}>
-        <ExplorerParty size="compact" speechLine={`Quest: ${islandName}`} />
+      {!compactParty && (
+        <View style={styles.partyBar}>
+          <ExplorerParty size="compact" baseSize={72} speechLine={`Quest: ${islandName}`} />
+        </View>
+      )}
+      {/* Zero-height anchor so the burst sits just below the bar, not under the notch */}
+      <View style={styles.burstAnchor} pointerEvents="none">
         <CelebrationBurst trigger={celebrationTick} />
       </View>
       <GameComponent {...gameProps} />
@@ -552,6 +574,11 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '900',
     color: '#FFFFFF',
+  },
+  burstAnchor: {
+    height: 0,
+    zIndex: 20,
+    alignItems: 'center',
   },
   partyBar: {
     alignItems: 'center',

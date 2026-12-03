@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { TouchableOpacity, Text, StyleSheet, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { speak as speakText, useVoiceEnabled } from '@/lib/speech';
+import { useLayout } from '@/lib/layout';
 import { setAudioModeAsync } from 'expo-audio';
 
 interface VoiceButtonProps {
@@ -31,6 +33,9 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
     setupAudioMode();
   }, []);
 
+  const { s: scaled } = useLayout();
+  const voiceEnabled = useVoiceEnabled();
+
   const handleSpeak = async () => {
     try {
       // Different voice settings for different contexts
@@ -57,7 +62,7 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
           await Speech.stop();
         }
 
-        Speech.speak(text, {
+        speakText(text, {
           language: 'en',
           pitch: settings.pitch,
           rate: settings.rate,
@@ -70,9 +75,18 @@ export const VoiceButton: React.FC<VoiceButtonProps> = ({
 
   const styles = voiceButtonStyles;
 
+  // Parent turned voice off: hide the button rather than show one that does nothing.
+  if (!voiceEnabled) return null;
+
   return (
-    <TouchableOpacity onPress={handleSpeak} style={[styles.button, style]} activeOpacity={0.7}>
-      <Text style={styles.text}>🔊</Text>
+    <TouchableOpacity
+      onPress={handleSpeak}
+      style={[styles.button, style, { minWidth: scaled(52), minHeight: scaled(52) }]}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel="Hear it again"
+    >
+      <Text style={[styles.text, { fontSize: scaled(24) }]}>🔊</Text>
     </TouchableOpacity>
   );
 };

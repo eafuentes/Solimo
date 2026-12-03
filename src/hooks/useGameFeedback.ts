@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
+import { speak as speakText } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
 import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
@@ -127,7 +128,7 @@ export function useGameFeedback() {
       const settings = VOICE_PRESETS[preset];
       return new Promise((resolve) => {
         try {
-          Speech.speak(text, {
+          speakText(text, {
             language: 'en',
             pitch: settings.pitch,
             rate: settings.rate,

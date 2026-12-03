@@ -8,6 +8,7 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated';
 import { DropZoneLayout } from './DropZone';
+import { useLayout } from '@/lib/layout';
 
 export interface DraggableItemModel {
   id: string;
@@ -67,8 +68,11 @@ export function DraggableItem({
   dropZones,
   onDrop,
   onTapSend,
-  size = 72,
+  size: baseSize = 72,
 }: DraggableItemProps) {
+  // Bigger touch targets on iPad / unfolded foldables
+  const { scale } = useLayout();
+  const size = Math.round(baseSize * scale);
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -134,8 +138,20 @@ export function DraggableItem({
           ]}
         >
           <View style={styles.shine} />
-          {item.emoji ? <Text style={styles.emoji}>{item.emoji}</Text> : null}
-          <Text style={styles.label} numberOfLines={1}>
+          {item.emoji ? (
+            <Text style={[styles.emoji, { fontSize: Math.round(size * 0.36) }]}>{item.emoji}</Text>
+          ) : null}
+          <Text
+            style={[
+              styles.label,
+              item.emoji
+                ? { fontSize: Math.max(10, Math.round(size * 0.13)) }
+                : styles.labelOnly,
+              !item.emoji && { fontSize: Math.round(size * 0.46) },
+            ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {item.label}
           </Text>
         </Pressable>
@@ -170,6 +186,11 @@ const styles = StyleSheet.create({
   },
   emoji: {
     fontSize: 28,
+  },
+  /** Label is the whole item (e.g. a numeral): big and centered */
+  labelOnly: {
+    marginTop: 0,
+    textTransform: 'none',
   },
   label: {
     fontSize: 10,
