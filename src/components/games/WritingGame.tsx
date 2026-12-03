@@ -12,6 +12,8 @@ import { AgeBand } from '../../types';
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
 import { VoiceButton } from '../VoiceButton';
+import { useQuestionQueue } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { TracingCanvas, CRAYON_COLORS } from './writing/TracingCanvas';
 import { StrokeGuide } from './writing/StrokeGuide';
 import {
@@ -34,9 +36,14 @@ interface WritingGameProps {
   ageBand: AgeBand;
   difficulty: 1 | 2 | 3;
   sessionRound?: number;
+  /** Letters and words missed on earlier days, asked first */
+  reviews?: unknown[];
   onCorrect: () => void;
   onWrong: () => void;
 }
+
+/** A tracing character counts as missed once the child needs this many retries */
+const MISSES_BEFORE_REVIEW = 2;
 
 const TOTAL_QUESTIONS = 5;
 
@@ -62,6 +69,7 @@ export function WritingGame({
   ageBand,
   difficulty,
   sessionRound = 1,
+  reviews,
   onCorrect,
   onWrong,
 }: WritingGameProps) {
@@ -176,7 +184,21 @@ export function WritingGame({
 
   // ── Derived values ────────────────────────────────────────────
 
-  const currentQ = gameQuestions[questionOrder[currentQuestion] ?? 0];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => gameQuestions[i]).filter(Boolean),
+    [questionOrder, gameQuestions],
+  );
+
+  // Spaced repetition: letters that were hard come back today and on later days
+  const { current: currentQ, kind: questionKind, reportAnswer } = useQuestionQueue<GameQuestion>({
+    activity: 'writing',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => (q.kind === 'spelling' ? `writing:word:${q.challenge.word}` : `writing:char:${q.char.id}`),
+    labelOf: (q) => (q.kind === 'spelling' ? q.challenge.word : q.char.label),
+  });
   const spellingActive = currentQ?.kind === 'spelling';
   const currentChar: CharacterData | undefined =
     currentQ?.kind === 'single' ? currentQ.char : undefined;
@@ -257,6 +279,8 @@ export function WritingGame({
 
         const nextStroke = activeStroke + 1;
         if (nextStroke >= currentChar.strokes.length) {
+          // Clean first try → counts as known (a single wobble counts as neither)
+          if (wrongAttempts === 0) reportAnswer(true);
           handleGenericCorrect(onCorrect, () => {
             fadeToNextQuestion(() => {
               setCurrentQuestion((q) => q + 1);
@@ -271,6 +295,7 @@ export function WritingGame({
         const newWrong = wrongAttempts + 1;
         setWrongAttempts(newWrong);
         onWrong();
+        if (newWrong >= MISSES_BEFORE_REVIEW) reportAnswer(false);
 
         if (newWrong >= hintThreshold && currentChar.hint) {
           speakHint(currentChar.hint);
@@ -293,6 +318,7 @@ export function WritingGame({
       hintThreshold,
       onCorrect,
       onWrong,
+      reportAnswer,
     ],
   );
 
@@ -331,6 +357,7 @@ export function WritingGame({
       // Check if all slots are filled
       if (newSlots.every((s) => s !== null)) {
         const built = newSlots.map((si) => tileLetters[si!]).join('');
+        reportAnswer(built === word);
         if (built === word) {
           // Correct!
           setFeedback({ text: `You spelled "${word}"!`, emoji: '🎉', passed: true });
@@ -360,7 +387,7 @@ export function WritingGame({
         }
       }
     },
-    [currentQ, answerSlots, tileLetters, scrambleWrong, onCorrect, onWrong, shakeAnim],
+    [currentQ, answerSlots, tileLetters, scrambleWrong, onCorrect, onWrong, shakeAnim, reportAnswer],
   );
 
   /** Tap an answer slot → remove letter, send it back to the pool */
@@ -395,6 +422,7 @@ export function WritingGame({
       <Animated.View
         style={[styles.content, { opacity: contentOpacity, transform: [{ scale: scaleAnim }] }]}
       >
+        <ReviewChip kind={questionKind} />
         {/* ─── SCRAMBLE PUZZLE (spelling) ─── */}
         {spellingActive && currentQ.kind === 'spelling' ? (
           <>

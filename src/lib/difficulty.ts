@@ -66,3 +66,21 @@ export class DifficultyManager {
     this.wrongCount = 0;
   }
 }
+
+/**
+ * Memory board size: the age band sets the base number of pairs and the
+ * level adds or removes one, so a struggling child gets a smaller board and
+ * a confident one a bigger board. Fixed for the whole board, which is why
+ * the activity uses the level at the start of the session.
+ */
+export function memoryPairCount(ageBand: string, level: number): number {
+  const base: Record<string, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 6 };
+  return Math.max(2, Math.min(7, (base[ageBand] ?? 4) + (level - 2)));
+}
+
+/** How long Memory shows every card face-up before the game starts (ms) */
+export function memoryPeekMs(ageBand: string, level: number): number {
+  if (level <= 1) return 3000;
+  if (level === 2 && (ageBand === '3-4' || ageBand === '5-6')) return 2000;
+  return 0;
+}

@@ -8,6 +8,7 @@ import Svg, { Circle, Rect, Polygon, Ellipse } from 'react-native-svg';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
+import { generateShapeQuestions } from '@/lib/questionGen/shapes';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -677,13 +678,15 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
 
+  // Hand-written questions plus generated "What shape is a 🍕?" ones
+  const bank = useMemo(() => [...QUESTIONS[ageBand], ...generateShapeQuestions(ageBand)], [ageBand]);
   const questionOrder = useMemo(
-    () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
-    [ageBand, sessionRound]
+    () => getSessionQuestionOrder(bank.length, sessionRound),
+    [bank, sessionRound]
   );
   const orderedQuestions = useMemo(
-    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
-    [questionOrder, ageBand]
+    () => questionOrder.map((i) => bank[i]),
+    [questionOrder, bank]
   );
   // Spaced repetition: due reviews first, missed questions come back later
   const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
@@ -703,7 +706,10 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     ];
     return {
       ...qBase,
-      text: promptStyles[(sessionRound + currentQuestion) % promptStyles.length],
+      // Generated "What shape is…?" questions already read as a full question
+      text: (qBase as { picture?: string }).picture
+        ? qBase.text
+        : promptStyles[(sessionRound + currentQuestion) % promptStyles.length],
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 23),
     };
   }, [qBase, sessionRound, currentQuestion]);
@@ -754,6 +760,9 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     if (option) void buildCamp(option);
   };
 
+  // Generated "What shape is a 🍕?" questions show the thing, not the shape
+  const picture = (q as { picture?: string }).picture;
+
   return (
     <GameScrollContainer backgroundColor="#F0F8FF">
       <ReviewChip kind={questionKind} />
@@ -765,7 +774,13 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
         <SceneCanvas title="Shape Mountains — hunt the shape, then build camp!">
           <View style={styles.illustration}>
-            <ShapeIllustration shape={q.shape} />
+            {picture ? (
+              <Text style={styles.picture} accessibilityLabel={q.text}>
+                {picture}
+              </Text>
+            ) : (
+              <ShapeIllustration shape={q.shape} />
+            )}
           </View>
           <DropZone
             zoneId="camp"
@@ -803,6 +818,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 };
 
 const styles = StyleSheet.create({
+  picture: { fontSize: 96, lineHeight: 116, textAlign: 'center' },
   headerSection: {
     flexDirection: 'row',
     alignItems: 'center',

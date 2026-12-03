@@ -8,6 +8,7 @@ import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { generateColorQuestions } from '@/lib/questionGen/colors';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
 import { DraggableItem } from '@/components/gameplay/DraggableItem';
@@ -539,13 +540,15 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
 
+  // Hand-written questions plus generated "What color is a 🍓?" ones
+  const bank = useMemo(() => [...QUESTIONS[ageBand], ...generateColorQuestions(ageBand)], [ageBand]);
   const questionOrder = useMemo(
-    () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
-    [ageBand, sessionRound]
+    () => getSessionQuestionOrder(bank.length, sessionRound),
+    [bank, sessionRound]
   );
   const orderedQuestions = useMemo(
-    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
-    [questionOrder, ageBand]
+    () => questionOrder.map((i) => bank[i]),
+    [questionOrder, bank]
   );
   // Spaced repetition: due reviews first, missed questions come back later
   const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({

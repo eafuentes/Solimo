@@ -148,6 +148,7 @@ export function DraggableItem({
                 ? { fontSize: Math.max(10, Math.round(size * 0.13)) }
                 : styles.labelOnly,
               !item.emoji && { fontSize: Math.round(size * 0.46) },
+              isDark(item.color) && { color: '#FFFFFF' },
             ]}
             numberOfLines={1}
             adjustsFontSizeToFit
@@ -158,6 +159,15 @@ export function DraggableItem({
       </Animated.View>
     </GestureDetector>
   );
+}
+
+/** True for dark backgrounds (e.g. a blue or black paint pot) so the label can be white */
+function isDark(hex?: string): boolean {
+  const m = hex && /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
 }
 
 const styles = StyleSheet.create({

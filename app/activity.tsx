@@ -23,7 +23,7 @@ import {
   saveLocalGameResult,
   LocalBestResult,
 } from '../src/lib/storage';
-import { DifficultyManager } from '../src/lib/difficulty';
+import { DifficultyManager, memoryPairCount } from '../src/lib/difficulty';
 import { getActivityName } from '../src/lib/schedule';
 import { ProgressStars } from '../src/components/ProgressStars';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
@@ -55,11 +55,8 @@ import { WritingGame } from '../src/components/games/WritingGame';
  * the requirement at the number of pairs available.
  * All other games cycle questions via modulo, so 5 is always reachable.
  */
-function getRequiredCorrect(activity: string, age: AgeBand): number {
-  if (activity === 'memory') {
-    const pairCounts: Record<AgeBand, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 6 };
-    return pairCounts[age];
-  }
+function getRequiredCorrect(activity: string, age: AgeBand, boardLevel: number): number {
+  if (activity === 'memory') return memoryPairCount(age, boardLevel);
   return 5;
 }
 
@@ -103,6 +100,8 @@ export default function ActivityScreen() {
   const { activityId } = useLocalSearchParams<{ activityId: string }>();
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
   const [difficulty, setDifficulty] = useState(1);
+  // Level when the session started: fixes the Memory board size for the session
+  const [boardLevel, setBoardLevel] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [difficultyManager, setDifficultyManager] = useState<DifficultyManager | null>(null);
   const [sessionComplete, setSessionComplete] = useState(false);
@@ -140,6 +139,7 @@ export default function ActivityScreen() {
       ]);
       setReviews(due.map((r) => r.payload));
       setDifficulty(userDifficulty);
+      setBoardLevel(userDifficulty);
       setDifficultyManager(new DifficultyManager(userDifficulty));
       setSessionRound(nextRound);
       setBestResult(storedBest);
@@ -153,7 +153,7 @@ export default function ActivityScreen() {
   // Writing should never be timed — it contradicts fine motor development
   const isTimedMode = activityId !== 'writing' && (ageBand === '7-8' || ageBand === '9-10');
   const timerSeconds = ageBand === '9-10' ? TIMER_SECONDS_9_10 : TIMER_SECONDS_7_8;
-  const requiredCorrect = getRequiredCorrect(activityId ?? '', ageBand);
+  const requiredCorrect = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
 
   const difficultyManagerRef = useRef<DifficultyManager | null>(null);
   difficultyManagerRef.current = difficultyManager;
@@ -366,6 +366,7 @@ export default function ActivityScreen() {
         getDueReviews(activityId as ActivityId, ageBand),
       ]);
       setReviews(due.map((r) => r.payload));
+      setBoardLevel(difficulty);
       setSessionRound(nextRound);
     };
 
