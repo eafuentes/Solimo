@@ -23,6 +23,8 @@ import {
   clearTodaysCompletion,
 } from '../lib/storage';
 import { useLayout } from '@/lib/layout';
+import { getPracticeItems, ReviewItem } from '@/lib/review';
+import { getIslandByActivityId } from '@/lib/islandMeta';
 
 interface ParentCornerModalProps {
   visible: boolean;
@@ -40,6 +42,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   const [ageBand, setAgeBandLocal] = useState<AgeBand>('3-4');
   const [soundEnabled, setSoundEnabledLocal] = useState(true);
   const [voiceEnabled, setVoiceEnabledLocal] = useState(true);
+  const [practice, setPractice] = useState<ReviewItem[]>([]);
 
   useEffect(() => {
     if (visible) {
@@ -48,6 +51,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
         setSoundEnabledLocal(sound);
         setVoiceEnabledLocal(voice);
       });
+      getPracticeItems().then(setPractice);
     }
     Animated.timing(slideAnim, {
       toValue: visible ? 0 : 1,
@@ -164,6 +168,33 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
               />
             </View>
 
+            {/* What the child is practicing (spaced repetition queue) */}
+            <View style={styles.practiceSection}>
+              <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Practicing now</Text>
+              <Text style={[styles.switchHint, { fontSize: s(13), marginBottom: 10 }]}>
+                {practice.length === 0
+                  ? 'Nothing yet. Questions your child misses will show up here and come back 1, 3 and 7 days later until mastered.'
+                  : 'Missed questions come back 1, 3 and 7 days later. Dots show progress toward mastery.'}
+              </Text>
+              {practice.slice(0, 8).map((item) => {
+                const island = getIslandByActivityId(item.activity);
+                return (
+                  <View key={`${item.ageBand}:${item.key}`} style={styles.practiceRow}>
+                    <Text style={{ fontSize: s(18) }}>{island.emoji}</Text>
+                    <Text style={[styles.practiceLabel, { fontSize: s(14) }]} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                    <Text style={[styles.practiceDots, { fontSize: s(12) }]}>
+                      {[1, 2, 3].map((b) => (b < item.box ? '●' : '○')).join(' ')}
+                    </Text>
+                  </View>
+                );
+              })}
+              {practice.length > 8 && (
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>+{practice.length - 8} more</Text>
+              )}
+            </View>
+
             <TouchableOpacity
               onPress={handleResetToday}
               style={[styles.button, styles.buttonAmber, { paddingVertical: s(14) }]}
@@ -231,6 +262,19 @@ const styles = StyleSheet.create({
     borderTopColor: '#F1F5F9',
   },
   switchHint: { color: '#64748B' },
+  practiceSection: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  practiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 6,
+  },
+  practiceLabel: { flex: 1, color: '#1a1a1a', fontWeight: '600' },
+  practiceDots: { color: '#8B5CF6', letterSpacing: 1 },
   button: { borderRadius: 14, marginTop: 12 },
   buttonAmber: { backgroundColor: '#F59E0B' },
   buttonRed: { backgroundColor: '#EF4444' },

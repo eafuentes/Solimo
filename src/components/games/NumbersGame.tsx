@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
@@ -23,6 +25,8 @@ interface NumbersGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 interface NumberQuestion {
@@ -197,6 +201,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion, speakHint } = useGameFeedback();
@@ -213,7 +218,20 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     () => getSessionQuestionOrder(questions.length, sessionRound),
     [questions.length, sessionRound]
   );
-  const q = questions[questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => questions[i]),
+    [questionOrder, questions]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: q, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'numbers',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.visual ? `counting ${correctOptionText(q)}` : q.text.replace(/^What is /, '').replace(/\?$/, ''),
+  });
   // Adaptive: fewer choices at difficulty 1 (locked per question)
   const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
   const options = useMemo(
@@ -239,6 +257,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       setBusy(true);
       setSelectedId(option.id);
       setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
       setPendingNumberId(null);
 
       if (option.correct) {
@@ -296,6 +315,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       onCorrect,
       onWrong,
       fadeToNextQuestion,
+      reportAnswer,
     ]
   );
 
@@ -313,6 +333,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#FFFDE7">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={spokenText} style={styles.voiceButton} />

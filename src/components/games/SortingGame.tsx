@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
@@ -22,6 +24,8 @@ interface SortingGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /**
@@ -566,6 +570,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
@@ -579,7 +584,20 @@ export const SortingGame: React.FC<SortingGameProps> = ({
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
     [ageBand, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
+    [questionOrder, ageBand]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'sorting',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => `${correctOptionText(q)} (${q.text})`,
+  });
   const q = useMemo(() => {
     const prompts = [qBase.text, `New challenge: ${qBase.text}`, `Let's sort! ${qBase.text}`];
     return {
@@ -609,6 +627,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
       setBusy(true);
       setSelectedId(item.id);
       setAnswerResult(item.correct ? 'correct' : 'wrong');
+      reportAnswer(item.correct);
       setPendingItemId(null);
 
       if (item.correct) {
@@ -629,7 +648,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, q.instruction]
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, q.instruction, reportAnswer]
   );
 
   const handleTapItem = (item: SortingItem & { correct: boolean }) => {
@@ -656,6 +675,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#FFF3E0">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />

@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
@@ -24,6 +26,8 @@ interface ColorsGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /** Static question bank — defined at module scope to avoid re-creation on every render */
@@ -524,6 +528,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
@@ -538,7 +543,20 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
     [ageBand, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
+    [questionOrder, ageBand]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'colors',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.target,
+  });
   const q = useMemo(() => {
     const promptStyles = [
       qBase.text,
@@ -577,6 +595,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       setSelectedId(option.id);
       setPaintedColor(option.color);
       setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
       setPendingColorId(null);
 
       if (option.correct) {
@@ -598,7 +617,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text]
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text, reportAnswer]
   );
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
@@ -620,6 +639,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#FFF9E6">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.text} style={styles.voiceButton} />

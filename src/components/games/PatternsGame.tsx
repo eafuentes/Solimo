@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, StyleSheet, Animated, Pressable } from 'react-native';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
@@ -22,6 +24,8 @@ interface PatternsGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 interface PatternQuestion {
@@ -196,6 +200,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleGenericCorrect, handleGenericWrong, fadeToNextQuestion } = useGameFeedback();
@@ -211,7 +216,20 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
     () => getSessionQuestionOrder(questions.length, sessionRound),
     [questions.length, sessionRound]
   );
-  const q = questions[questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => questions[i]),
+    [questionOrder, questions]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: q, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'patterns',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => `${q.pattern} → ${correctOptionText(q)}`,
+  });
   // Adaptive: fewer choices at difficulty 1 (locked per question)
   const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
   const options = useMemo(
@@ -233,6 +251,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
       setBusy(true);
       setSelectedId(option.id);
       setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
       setPendingOptionId(null);
 
       if (option.correct) {
@@ -254,7 +273,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
         }, 200);
       }
     },
-    [busy, selectedId, handleGenericCorrect, handleGenericWrong, onCorrect, onWrong, fadeToNextQuestion]
+    [busy, selectedId, handleGenericCorrect, handleGenericWrong, onCorrect, onWrong, fadeToNextQuestion, reportAnswer]
   );
 
   const handleDrop = (itemId: string, zoneId: string | null) => {
@@ -265,6 +284,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#F3E5F5">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.text} style={styles.voiceButton} />

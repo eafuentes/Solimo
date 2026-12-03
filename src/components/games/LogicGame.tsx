@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
 import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
@@ -23,6 +25,8 @@ interface LogicGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /**
@@ -535,6 +539,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
@@ -546,7 +551,20 @@ export const LogicGame: React.FC<LogicGameProps> = ({
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
     [ageBand, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
+    [questionOrder, ageBand]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'logic',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.instruction,
+  });
   const q = useMemo(() => {
     const prompts = [qBase.text, `Think about this: ${qBase.text}`, `Brain boost: ${qBase.text}`];
     return {
@@ -570,6 +588,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
     if (selectedId) return;
     setSelectedId(option.id);
     setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
 
     if (option.correct) {
       await handleCorrectAnswer(option.label, onCorrect, () => {
@@ -590,6 +609,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#E3F2FD">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />

@@ -32,6 +32,7 @@ import { celebrationTickAtom } from '@/atoms/characterMood';
 import { useAtomValue } from 'jotai';
 import { useLayout } from '@/lib/layout';
 import { awardSticker, StickerAward } from '@/lib/stickers';
+import { getDueReviews } from '@/lib/review';
 import { StickerReveal } from '@/components/StickerReveal';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
@@ -116,6 +117,8 @@ export default function ActivityScreen() {
   const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
   const comboRef = useRef(0);
   const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
+  // Spaced repetition: questions missed on earlier days, asked first
+  const [reviews, setReviews] = useState<unknown[]>([]);
   const comboAnim = useRef(new Animated.Value(0)).current;
 
   // Celebration animations
@@ -128,11 +131,13 @@ export default function ActivityScreen() {
       if (!activityId) return;
       const userAgeBand = await getAgeBand();
       setAgeBand(userAgeBand);
-      const [userDifficulty, nextRound, storedBest] = await Promise.all([
+      const [userDifficulty, nextRound, storedBest, due] = await Promise.all([
         getDifficultyLevel(activityId, userAgeBand),
         getNextSessionRound(activityId, userAgeBand),
         getLocalBestResult(activityId, userAgeBand),
+        getDueReviews(activityId as ActivityId, userAgeBand),
       ]);
+      setReviews(due.map((r) => r.payload));
       setDifficulty(userDifficulty);
       setDifficultyManager(new DifficultyManager(userDifficulty));
       setSessionRound(nextRound);
@@ -355,7 +360,11 @@ export default function ActivityScreen() {
       scaleAnim.setValue(0);
       fadeAnim.setValue(0);
       confettiAnim.setValue(0);
-      const nextRound = await getNextSessionRound(activityId, ageBand);
+      const [nextRound, due] = await Promise.all([
+        getNextSessionRound(activityId, ageBand),
+        getDueReviews(activityId as ActivityId, ageBand),
+      ]);
+      setReviews(due.map((r) => r.payload));
       setSessionRound(nextRound);
     };
 
@@ -451,6 +460,7 @@ export default function ActivityScreen() {
     sessionRound,
     onCorrect: handleCorrect,
     onWrong: handleWrong,
+    reviews,
   };
 
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);

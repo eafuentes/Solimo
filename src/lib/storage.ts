@@ -204,6 +204,7 @@ export async function resetProgress(): Promise<void> {
     KEYS.SESSION_COUNTERS,
     KEYS.PLAY_DAYS,
     'solimo_stickers', // sticker collection (src/lib/stickers.ts)
+    'solimo_review', // spaced-repetition queue (src/lib/review.ts)
   ]);
 }
 
