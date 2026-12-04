@@ -52,13 +52,24 @@ export function toSpeakable(text: string): string {
 
 // ── Choosing a nicer voice ──────────────────────────────────────
 
-/** Natural-sounding English voices, best first (iOS names; others match by quality) */
-const PREFERRED_NAMES = ['Ava', 'Zoe', 'Samantha', 'Allison', 'Nicky', 'Susan', 'Joelle', 'Karen', 'Moira', 'Serena'];
+/**
+ * The narrator is Kaiten, a 5-year-old boy: male voices, best first, lifted in
+ * pitch so they sound young (no system voice is a child's). iOS names first,
+ * then common Android/web ones.
+ */
+const BOY_NAMES = ['Evan', 'Nathan', 'Tom', 'Aaron', 'Alex', 'Oliver', 'Arthur', 'Daniel', 'Gordon', 'Rishi', 'Lee'];
+const MALE_HINT = /\bmale\b|david|mark|guy|george|ryan|james/i;
 /** Novelty / robotic system voices a child should never hear */
 const NOVELTY = /bubbles|bells|boing|whisper|zarvox|trinoids|albert|bad news|good news|jester|organ|superstar|wobble|cellos|deranged|hysterical|bahh|fred|junior|ralph|kathy|rocko|grandma|grandpa|eddy|flo|reed|sandy|shelley/i;
 
 let chosenVoice: string | undefined;
 let chosenVoiceIsNice = false;
+/** A man's voice lifted this much sounds like a young boy; a woman's voice is left as it is */
+let pitchLift = 1;
+
+function isBoyVoice(v: Speech.Voice): boolean {
+  return BOY_NAMES.some((n) => v.name.startsWith(n)) || (MALE_HINT.test(v.name) && !/female/i.test(v.name));
+}
 
 function scoreVoice(v: Speech.Voice): number {
   if (!v.language?.toLowerCase().startsWith('en') || NOVELTY.test(v.name)) return -1;
@@ -66,8 +77,10 @@ function scoreVoice(v: Speech.Voice): number {
   let score = 0;
   if (id.includes('premium')) score += 30;
   if (id.includes('enhanced') || v.quality === Speech.VoiceQuality.Enhanced) score += 20;
-  const nameIndex = PREFERRED_NAMES.findIndex((n) => v.name.startsWith(n));
-  if (nameIndex >= 0) score += 10 - nameIndex;
+  const nameIndex = BOY_NAMES.findIndex((n) => v.name.startsWith(n));
+  // A boy's voice matters more than polish: Kaiten must never sound like a girl
+  if (nameIndex >= 0) score += 50 - nameIndex;
+  else if (isBoyVoice(v)) score += 40;
   if (v.language === 'en-US') score += 3;
   return score;
 }
@@ -95,7 +108,9 @@ export async function initVoice(): Promise<void> {
       .filter((x) => x.score >= 0)
       .sort((a, b) => b.score - a.score)[0];
     chosenVoice = best?.v.identifier;
-    chosenVoiceIsNice = !!best && best.score >= 20;
+    const id = best?.v.identifier.toLowerCase() ?? '';
+    chosenVoiceIsNice = !!best && isBoyVoice(best.v) && (id.includes('premium') || id.includes('enhanced') || best.v.quality === Speech.VoiceQuality.Enhanced);
+    pitchLift = best && isBoyVoice(best.v) ? 1.22 : 1;
   } catch {
     chosenVoice = undefined;
   }
@@ -150,27 +165,10 @@ let queuedEpoch = 0;
 let lastEndedAt = 0;
 let quietWaiters: Array<() => void> = [];
 
-/** Who's listening for the voice starting and stopping (the explorers' moving mouths) */
-const talkListeners = new Set<(talking: boolean) => void>();
-let talking = false;
-function setTalking(v: boolean) {
-  if (talking === v) return;
-  talking = v;
-  talkListeners.forEach((l) => l(v));
-}
-/** Called with true when the voice starts making sound, false when it stops */
-export function onTalkingChange(listener: (talking: boolean) => void): () => void {
-  talkListeners.add(listener);
-  return () => {
-    talkListeners.delete(listener);
-  };
-}
-
 function endUtterance(id: number) {
   if (!current || current.id !== id) return;
   const c = current;
   current = null;
-  setTalking(false);
   lastEndedAt = Date.now();
   c.done();
   const waiters = quietWaiters;
@@ -238,7 +236,8 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
     return;
   }
 
-  const { pitch, rate } = MOODS[mood];
+  const { pitch: moodPitch, rate } = MOODS[mood];
+  const pitch = Math.min(2, moodPitch * pitchLift);
   current.speaking = true;
   let started = false;
   let retried = false;
@@ -266,7 +265,6 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
       rate,
       onStart: () => {
         started = true;
-        if (current?.id === id) setTalking(true);
       },
       onDone: end,
       onStopped: () => {
@@ -289,8 +287,6 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
       // assume dropped
     }
     if (!busy && !started && current?.id === id) retry();
-    // Playing, but the engine never told us it started: move the mouth anyway
-    else if (busy && current?.id === id) setTalking(true);
   }, START_WATCHDOG_MS);
   try {
     speakNow();

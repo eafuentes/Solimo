@@ -150,7 +150,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
                 </Text>
                 {voiceEnabled && Platform.OS === 'ios' && !hasNiceVoice() && (
                   <Text style={[styles.switchHint, styles.voiceTip, { fontSize: s(12) }]}>
-                    💡 For a warmer, more natural voice, download “Ava (Premium)” or “Zoe (Premium)” in
+                    💡 For Kaiten's best voice, download “Evan (Enhanced)” or “Nathan (Enhanced)” in
                     Settings → Accessibility → Spoken Content → Voices → English, then reopen Solimo.
                   </Text>
                 )}

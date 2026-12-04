@@ -14,7 +14,6 @@ import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say } from '@/lib/speech';
-import { LivingFace, type FaceExpression } from './LivingFace';
 
 /** Source art is portrait (571×1024). Show a square window over both faces. */
 const ART_ASPECT = 571 / 1024;
@@ -82,14 +81,6 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   const streak = useRef(0);
   const [bursts, setBursts] = useState<Array<{ key: number; emojis: string[] }>>([]);
   const breathe = useSharedValue(1);
-  // Face over the painting: a big smile for a right answer, "ooh?" for a mistake
-  const [expression, setExpression] = useState<FaceExpression>('none');
-  const faceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showFace = (e: FaceExpression, ms: number) => {
-    setExpression(e);
-    if (faceTimer.current) clearTimeout(faceTimer.current);
-    faceTimer.current = setTimeout(() => setExpression('none'), ms);
-  };
 
   /** Hearts, stars or sparkles float up out of the portrait */
   const burst = (emojis: string[]) => {
@@ -109,7 +100,6 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
     breathe.value = withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 4, stiffness: 220 }));
     hop(s(speechLine ? 14 : 5));
     tilt.value = withSequence(withTiming(6, { duration: 90 }), withTiming(-6, { duration: 90 }), withTiming(0, { duration: 90 }));
-    showFace('happy', 900);
     burst(line[0] === '👶' ? ['💕', '🍼', '💕'] : ['❤️', '⭐', '💛']);
     showReaction(line, 2000);
     // Talk back, but never over a question or praise
@@ -129,7 +119,6 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
 
   useEffect(() => () => {
     if (hideTimer.current) clearTimeout(hideTimer.current);
-    if (faceTimer.current) clearTimeout(faceTimer.current);
   }, []);
 
   // Stuck for a while? One calm reminder; the clock restarts on every answer
@@ -174,7 +163,6 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
           withTiming(0, { duration: 110 })
         );
       }
-      showFace('happy', special ? 1800 : 1200);
       burst(special ? ['🔥', '⭐', '🎉', '⭐', '🔥'] : ['⭐', '✨', '⭐']);
       if (reactive) showReaction(special ?? CHEERS[celebrationTick % CHEERS.length], special ? 2200 : 1400);
     }
@@ -186,13 +174,11 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
         withTiming(0, { duration: 90 })
       );
       tilt.value = withSequence(withTiming(-10, { duration: 160 }), withTiming(-10, { duration: 500 }), withTiming(0, { duration: 220 }));
-      showFace('wonder', 1000);
       if (reactive) showReaction(NUDGES[nudgeCount.current++ % NUDGES.length], 1600);
     }
     if (mood === 'hint') {
       // Lean toward the answers and whisper a clue
       tilt.value = withSequence(withTiming(8, { duration: 200 }), withTiming(8, { duration: 900 }), withTiming(0, { duration: 250 }));
-      showFace('wonder', 1200);
       if (reactive) showReaction(['👀', 'Psst… try the glowing one!'], 2600);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -235,7 +221,6 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
             resizeMode="cover"
             accessibilityLabel="Explorer and Little Buddy"
           />
-          <LivingFace width={frame} height={artHeight} top={-artHeight * CROP_TOP} expression={expression} />
         </View>
         </Pressable>
         {bursts.map((b) => (
