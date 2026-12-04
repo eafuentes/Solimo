@@ -96,9 +96,6 @@ export async function initVoice(): Promise<void> {
       .sort((a, b) => b.score - a.score)[0];
     chosenVoice = best?.v.identifier;
     chosenVoiceIsNice = !!best && best.score >= 20;
-    // The first utterance after launch is noticeably late on iOS: wake the
-    // synthesizer with a silent word so the welcome line starts on time.
-    Speech.speak('hi', { voice: chosenVoice, volume: 0, rate: 1.5 });
   } catch {
     chosenVoice = undefined;
   }
@@ -130,17 +127,26 @@ const MOODS: Record<VoiceMood, { pitch: number; rate: number }> = {
   chat: { pitch: 1.1, rate: 0.93 },
 };
 
-/** iOS can drop an utterance queued in the same instant as stop() */
-const STOP_GAP_MS = 70;
+/**
+ * iOS finishes a stop() asynchronously: a line queued right after it can be
+ * swallowed (heard as "the voice went mute"). Only stop when something is
+ * actually playing, and always leave this gap afterwards.
+ */
+const STOP_GAP_MS = 150;
+/** A line that hasn't started by now was dropped by the engine: say it again */
+const START_WATCHDOG_MS = 1200;
 /** Pause between one line ending and the next starting */
 const BREATH_MS = 220;
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-let current: { id: number; done: () => void } | null = null;
+/** The line that owns the voice right now (it may still be in its stop gap) */
+let current: { id: number; done: () => void; speaking: boolean } | null = null;
 let utteranceId = 0;
-/** Bumped by every request: older lines still waiting their turn give up */
-let latestRequest = 0;
+/** Bumped by interrupting lines and stopSpeaking(): everything older gives up */
+let interruptEpoch = 0;
+/** Bumped by waiting lines: only the newest waiting line is spoken */
+let queuedEpoch = 0;
 let lastEndedAt = 0;
 let quietWaiters: Array<() => void> = [];
 
@@ -181,54 +187,97 @@ export interface SayOptions {
 export async function say(text: string, mood: VoiceMood = 'chat', options: SayOptions = {}): Promise<void> {
   const line = toSpeakable(text);
   if (!voiceEnabled || !line) return;
-  const request = ++latestRequest;
-  const stale = () => request !== latestRequest || !!options.isCancelled?.();
+  const interrupt = options.interrupt !== false;
+  const myInterrupt = interrupt ? ++interruptEpoch : interruptEpoch;
+  const myQueued = interrupt ? queuedEpoch : ++queuedEpoch;
+  const stale = () =>
+    myInterrupt !== interruptEpoch || (!interrupt && myQueued !== queuedEpoch) || !!options.isCancelled?.();
 
-  if (options.interrupt === false) {
-    await untilQuiet();
-    if (stale()) return;
-    const sinceLast = Date.now() - lastEndedAt;
-    if (sinceLast < BREATH_MS) await sleep(BREATH_MS - sinceLast);
+  const id = ++utteranceId;
+  let resolveDone!: () => void;
+  const finished = new Promise<void>((r) => (resolveDone = r));
+
+  if (interrupt) {
+    // Take the voice now, so waiting lines keep waiting through the stop gap
+    const prev = current;
+    if (prev) endUtterance(prev.id);
+    current = { id, done: resolveDone, speaking: false };
+    if (prev?.speaking) Speech.stop();
+    if (prev) await sleep(STOP_GAP_MS);
   } else {
-    const wasTalking = !!current || Date.now() - lastEndedAt < 300;
-    if (current) endUtterance(current.id);
-    Speech.stop();
-    if (wasTalking) await sleep(STOP_GAP_MS);
+    for (;;) {
+      await untilQuiet();
+      if (stale()) return;
+      const sinceLast = Date.now() - lastEndedAt;
+      if (sinceLast < BREATH_MS) await sleep(BREATH_MS - sinceLast);
+      if (stale()) return;
+      if (!current) break; // our turn
+    }
+    current = { id, done: resolveDone, speaking: false };
   }
-  if (stale() || !voiceEnabled) return;
-  // Something else started while we waited for our breath: wait our turn
-  if (current) {
-    if (options.interrupt === false) return say(text, mood, options);
-    endUtterance(current.id);
-    Speech.stop();
-    await sleep(STOP_GAP_MS);
-    if (stale()) return;
+  if (current?.id !== id) return; // someone interrupted us before we began
+  if (stale() || !voiceEnabled) {
+    endUtterance(id);
+    return;
   }
 
   const { pitch, rate } = MOODS[mood];
-  const id = ++utteranceId;
-  await new Promise<void>((resolve) => {
-    current = { id, done: resolve };
-    // Some platforms occasionally never call back: never leave the game hanging
-    const fallback = setTimeout(() => endUtterance(id), estimateSpeechMs(line, rate) + 1500);
-    const end = () => {
-      clearTimeout(fallback);
-      endUtterance(id);
-    };
+  current.speaking = true;
+  let started = false;
+  let retried = false;
+  // Some platforms occasionally never call back: never leave the game hanging
+  let fallback = setTimeout(() => endUtterance(id), estimateSpeechMs(line, rate) + START_WATCHDOG_MS + 1500);
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const end = () => {
+    clearTimeout(fallback);
+    clearTimeout(watchdog);
+    endUtterance(id);
+  };
+  const retry = () => {
+    retried = true;
+    clearTimeout(fallback);
+    fallback = setTimeout(() => endUtterance(id), estimateSpeechMs(line, rate) + 1500);
+    setTimeout(() => {
+      if (current?.id === id) speakNow();
+    }, STOP_GAP_MS);
+  };
+  const speakNow = () =>
+    Speech.speak(line, {
+      language: 'en',
+      voice: chosenVoice,
+      pitch,
+      rate,
+      onStart: () => {
+        started = true;
+      },
+      onDone: end,
+      onStopped: () => {
+        // Swallowed before it began, and nobody asked for it to stop: retry once
+        if (!started && !retried && current?.id === id) {
+          retry();
+          return;
+        }
+        end();
+      },
+      onError: end,
+    });
+  watchdog = setTimeout(async () => {
+    if (started || retried || current?.id !== id) return;
+    // Not started yet: if the engine is silent, the line was dropped
+    let busy = false;
     try {
-      Speech.speak(line, {
-        language: 'en',
-        voice: chosenVoice,
-        pitch,
-        rate,
-        onDone: end,
-        onStopped: end,
-        onError: end,
-      });
+      busy = await Speech.isSpeakingAsync();
     } catch {
-      end();
+      // assume dropped
     }
-  });
+    if (!busy && !started && current?.id === id) retry();
+  }, START_WATCHDOG_MS);
+  try {
+    speakNow();
+  } catch {
+    end();
+  }
+  await finished;
 }
 
 /**
@@ -250,7 +299,10 @@ export async function waitForSilence(maxMs = 4000): Promise<void> {
 
 /** Silence now, and drop any line still waiting its turn */
 export function stopSpeaking(): void {
-  latestRequest++;
-  if (current) endUtterance(current.id);
-  Speech.stop();
+  interruptEpoch++;
+  queuedEpoch++;
+  const c = current;
+  if (!c) return; // nothing playing: a needless stop() can swallow the next line
+  endUtterance(c.id);
+  if (c.speaking) Speech.stop();
 }

@@ -62,7 +62,18 @@ const GENERIC_SUCCESS = [
  * item landing, the balloon painting, the sparkles) is seen even with the
  * voice off.
  */
-const MIN_CELEBRATION_MS = 1200;
+const MIN_CELEBRATION_MS = 1000;
+/**
+ * Move on after this long even if the praise is still being said: the next
+ * question appears while the voice finishes, and its own line waits for the
+ * praise to end (so nothing is cut off, and nobody sits waiting).
+ */
+const MAX_WAIT_FOR_PRAISE_MS = 1300;
+/** Same for "try again" lines: the child can try again while they're spoken */
+const MAX_WAIT_FOR_NUDGE_MS = 700;
+
+const upTo = (p: Promise<void>, ms: number) =>
+  Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))]);
 
 /** The chime is ~0.2s: start speaking just after it so the first word isn't masked */
 const afterChime = () => new Promise<void>((r) => setTimeout(r, 200));
@@ -139,7 +150,7 @@ export function useGameFeedback() {
    * the last answer to finish (never cuts it off), takes a breath, then asks.
    * Returns a cleanup that withdraws the line if the question changes first.
    */
-  const speakQuestion = useCallback((text: string, delay = 350) => {
+  const speakQuestion = useCallback((text: string, delay = 250) => {
     let cancelled = false;
     const timeout = setTimeout(() => {
       void say(text, 'question', { interrupt: false, isCancelled: () => cancelled });
@@ -226,12 +237,10 @@ export function useGameFeedback() {
       const started = Date.now();
       rewardNow(); // the instant they answer
       await afterChime();
-      await say(pickRandom(SUCCESS_MESSAGES)(formatLabel(label)), 'praise');
+      await upTo(say(pickRandom(SUCCESS_MESSAGES)(formatLabel(label)), 'praise'), MAX_WAIT_FOR_PRAISE_MS);
       await enjoyTheMoment(started);
-      setTimeout(() => {
-        onCorrect();
-        onAdvance?.();
-      }, 150);
+      onCorrect();
+      onAdvance?.();
     },
     [rewardNow]
   );
@@ -251,8 +260,8 @@ export function useGameFeedback() {
       const message = retryPrompt
         ? `That's ${label}. ${retryPrompt}`
         : `${formatLabel(label)}. ${pickRandom(GENERIC_ENCOURAGEMENT)}`;
-      await say(message, 'gentle');
-      setTimeout(onWrong, 150);
+      await upTo(say(message, 'gentle'), MAX_WAIT_FOR_NUDGE_MS);
+      onWrong();
     },
     [nudgeNow]
   );
@@ -263,12 +272,10 @@ export function useGameFeedback() {
       const started = Date.now();
       rewardNow();
       await afterChime();
-      await say(pickRandom(GENERIC_SUCCESS), 'praise');
+      await upTo(say(pickRandom(GENERIC_SUCCESS), 'praise'), MAX_WAIT_FOR_PRAISE_MS);
       await enjoyTheMoment(started);
-      setTimeout(() => {
-        onCorrect();
-        onAdvance?.();
-      }, 150);
+      onCorrect();
+      onAdvance?.();
     },
     [rewardNow]
   );
@@ -278,8 +285,8 @@ export function useGameFeedback() {
     async (onWrong: () => void) => {
       nudgeNow();
       await afterChime();
-      await say(pickRandom(GENERIC_ENCOURAGEMENT), 'gentle');
-      setTimeout(onWrong, 150);
+      await upTo(say(pickRandom(GENERIC_ENCOURAGEMENT), 'gentle'), MAX_WAIT_FOR_NUDGE_MS);
+      onWrong();
     },
     [nudgeNow]
   );
