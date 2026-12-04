@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, LayoutChangeEvent } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Easing, LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Ellipse, Path, G } from 'react-native-svg';
 import { ActivityId } from '@/types';
@@ -8,6 +8,11 @@ import { growthLevel, islandDecorations } from '@/lib/islandGrowth';
 import { MapPrizes } from './MapPrizes';
 import { MapKaiten } from './MapKaiten';
 import { MapLife } from './MapLife';
+import { playEffect } from '@/lib/sfx';
+
+/** How long the dive into an island takes before its game opens */
+const DIVE_MS = 620;
+const DIVE_SCALE = 2.6;
 
 /** Map artwork coordinate space. The map always keeps this shape. */
 const VB_W = 400;
@@ -47,6 +52,10 @@ export function ExplorerMap({
 }: ExplorerMapProps) {
   const [boxWidth, setBoxWidth] = useState(0);
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  // Diving into an island: the map zooms toward it and its color fills the frame
+  const dive = useRef(new Animated.Value(0)).current;
+  const [diveAt, setDiveAt] = useState<{ x: number; y: number; color: string } | null>(null);
+  const diving = useRef(false);
 
   useEffect(() => {
     const loop = Animated.loop(
@@ -76,6 +85,41 @@ export function ExplorerMap({
   const labelHeight = showLabels ? Math.round(islandSize * 0.32) : 0;
   const routePath = buildRoutePath();
 
+  const diveInto = (id: ActivityId, x: number, y: number, color: string) => {
+    if (diving.current) return;
+    diving.current = true;
+    setDiveAt({ x, y, color });
+    dive.setValue(0);
+    void playEffect('whoosh', 0.55);
+    Animated.timing(dive, {
+      toValue: 1,
+      duration: DIVE_MS,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      onIslandPress(id);
+      // Put the map back once the game screen has covered it
+      setTimeout(() => {
+        dive.setValue(0);
+        setDiveAt(null);
+        diving.current = false;
+      }, 700);
+    });
+  };
+
+  // Zoom so the tapped island ends up in the middle of the frame
+  const zoomStyle = diveAt
+    ? {
+        transform: [
+          { translateX: dive.interpolate({ inputRange: [0, 1], outputRange: [0, (mapW / 2 - diveAt.x) * DIVE_SCALE] }) },
+          { translateY: dive.interpolate({ inputRange: [0, 1], outputRange: [0, (mapH / 2 - diveAt.y) * DIVE_SCALE] }) },
+          { scale: dive.interpolate({ inputRange: [0, 1], outputRange: [1, DIVE_SCALE] }) },
+        ],
+      }
+    : null;
+  // In map units: at full zoom this still covers the whole frame
+  const ringSize = (Math.hypot(mapW, mapH) * 2) / DIVE_SCALE;
+
   return (
     <View style={styles.wrapper} onLayout={onLayout}>
       {mapW > 0 && (
@@ -84,6 +128,7 @@ export function ExplorerMap({
           accessibilityRole="image"
           accessibilityLabel="Explorer map with eight learning islands"
         >
+          <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
           <Svg width={mapW} height={mapH} viewBox={`0 0 ${VB_W} ${VB_H}`}>
             <Defs>
               <LinearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
@@ -184,7 +229,7 @@ export function ExplorerMap({
 
             const button = (
               <TouchableOpacity
-                onPress={() => onIslandPress(island.id)}
+                onPress={() => diveInto(island.id, cx, cy, island.accentColor)}
                 activeOpacity={0.85}
                 accessibilityRole="button"
                 accessibilityLabel={`${island.islandName} island${isToday ? ", today's quest" : ''}${
@@ -248,6 +293,26 @@ export function ExplorerMap({
             );
           })}
           <MapKaiten todaysActivityId={todaysActivityId} mapW={mapW} mapH={mapH} islandSize={islandSize} />
+            {diveAt && (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.diveRing,
+                  {
+                    width: ringSize,
+                    height: ringSize,
+                    borderRadius: ringSize / 2,
+                    left: diveAt.x - ringSize / 2,
+                    top: diveAt.y - ringSize / 2,
+                    backgroundColor: diveAt.color,
+                    opacity: dive.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.5, 1] }),
+                    // Starts as a glow the size of the island and spreads over the whole map
+                    transform: [{ scale: dive.interpolate({ inputRange: [0, 1], outputRange: [islandSize / ringSize, 1] }) }],
+                  },
+                ]}
+              />
+            )}
+          </Animated.View>
         </View>
       )}
     </View>
@@ -281,6 +346,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#7DD3FC',
     borderWidth: 4,
     borderColor: '#FFFFFF',
+  },
+  diveRing: {
+    position: 'absolute',
+    zIndex: 20,
   },
   islandWrap: {
     position: 'absolute',
