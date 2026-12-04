@@ -36,6 +36,7 @@ import { getDueReviews } from '@/lib/review';
 import { newGrowth, nextGrowthIn } from '@/lib/islandGrowth';
 import { StickerReveal } from '@/components/StickerReveal';
 import { TicketReward } from '@/components/rewards/TicketReward';
+import { rememberTouch } from '@/lib/touch';
 import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
@@ -540,7 +541,14 @@ export default function ActivityScreen() {
   }
 
   return (
-    <View style={[styles.gameContainer, { paddingTop: insets.top }]}>
+    <View
+      style={[styles.gameContainer, { paddingTop: insets.top }]}
+      // Note where each answer is tapped (never takes the touch): the treasure flies from there
+      onStartShouldSetResponderCapture={(e) => {
+        rememberTouch(e.nativeEvent.pageX, e.nativeEvent.pageY);
+        return false;
+      }}
+    >
       {/* Top bar: back + progress (+ explorer on landscape tablets) */}
       <View
         style={[

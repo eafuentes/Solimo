@@ -150,10 +150,27 @@ let queuedEpoch = 0;
 let lastEndedAt = 0;
 let quietWaiters: Array<() => void> = [];
 
+/** Who's listening for the voice starting and stopping (the explorers' moving mouths) */
+const talkListeners = new Set<(talking: boolean) => void>();
+let talking = false;
+function setTalking(v: boolean) {
+  if (talking === v) return;
+  talking = v;
+  talkListeners.forEach((l) => l(v));
+}
+/** Called with true when the voice starts making sound, false when it stops */
+export function onTalkingChange(listener: (talking: boolean) => void): () => void {
+  talkListeners.add(listener);
+  return () => {
+    talkListeners.delete(listener);
+  };
+}
+
 function endUtterance(id: number) {
   if (!current || current.id !== id) return;
   const c = current;
   current = null;
+  setTalking(false);
   lastEndedAt = Date.now();
   c.done();
   const waiters = quietWaiters;
@@ -249,6 +266,7 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
       rate,
       onStart: () => {
         started = true;
+        if (current?.id === id) setTalking(true);
       },
       onDone: end,
       onStopped: () => {
@@ -271,6 +289,8 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
       // assume dropped
     }
     if (!busy && !started && current?.id === id) retry();
+    // Playing, but the engine never told us it started: move the mouth anyway
+    else if (busy && current?.id === id) setTalking(true);
   }, START_WATCHDOG_MS);
   try {
     speakNow();

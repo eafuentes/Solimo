@@ -43,3 +43,28 @@ export async function playWrongSfx(): Promise<void> {
   }
   await play(wrongPlayer);
 }
+
+/** Little effect sounds for things that move: a ticket landing in the jar, a star popping in */
+const EFFECTS = {
+  clink: () => require('../../assets/sfx/clink.wav'),
+  pop: () => require('../../assets/sfx/pop.wav'),
+  whoosh: () => require('../../assets/sfx/whoosh.wav'),
+};
+export type Effect = keyof typeof EFFECTS;
+const effectPlayers: Partial<Record<Effect, ReturnType<typeof createAudioPlayer>>> = {};
+
+export async function playEffect(effect: Effect, volume = 0.7): Promise<void> {
+  try {
+    if (!(await isSoundEnabled())) return;
+    await ensureAudioMode();
+    let player = effectPlayers[effect];
+    if (!player) {
+      player = createAudioPlayer(EFFECTS[effect]());
+      effectPlayers[effect] = player;
+    }
+    player.volume = volume;
+    await play(player);
+  } catch {
+    // a missing sound never breaks the game
+  }
+}
