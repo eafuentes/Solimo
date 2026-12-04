@@ -695,7 +695,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <SceneCanvas title="Sorting Shore — drag or tap, then drop in Explorer's bag!">
+        <SceneCanvas title="Sorting Shore — help pack Explorer's bag!">
           <View style={styles.zoneRow}>
             <DropZone
               zoneId="explorer"
@@ -717,23 +717,23 @@ export const SortingGame: React.FC<SortingGameProps> = ({
         </SceneCanvas>
 
         <Text style={styles.tapHint}>
-          {pendingItemId ? '👆 Now tap Explorer\'s bag!' : '👆 Tap an item, or drag it to the bag'}
+          👆 Tap the one that belongs in the bag!
         </Text>
 
         <View style={styles.itemsContainer}>
           {items.map((item) => (
             <Animated.View key={item.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <Pressable onPress={() => handleTapItem(item)}>
+              <View>
                 <DraggableItem
                   item={{ id: item.id, label: item.label, emoji: item.emoji }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
-                  onTapSend={() => handleTapItem(item)}
+                  tapTarget="explorer"
                   hint={answerHint.showHint && item.correct}
                   size={88}
                 />
-              </Pressable>
+              </View>
               {pendingItemId === item.id && <Text style={styles.selectedTag}>Selected</Text>}
               {selectedId === item.id && answerResult === 'correct' && (
                 <Text style={styles.resultTag}>✅</Text>

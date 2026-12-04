@@ -811,17 +811,17 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
         <View style={styles.optionsContainer}>
           {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <Pressable onPress={() => !busy && !selectedId && setPendingShapeId(option.id)}>
+              <View>
                 <DraggableItem
                   item={{ id: option.id, label: option.name, emoji: option.emoji }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
-                  onTapSend={() => setPendingShapeId(option.id)}
+                  tapTarget="camp"
                   size={80}
                   hint={answerHint.showHint && option.correct}
                 />
-              </Pressable>
+              </View>
             </Animated.View>
           ))}
         </View>

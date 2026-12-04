@@ -40,7 +40,7 @@ import { addIslandFlag } from '../src/lib/storage';
 import * as Speech from 'expo-speech';
 import { speak as speakText } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
-import { ColorsGame } from '../src/components/games/ColorsGame';
+import { ColoringGame } from '../src/components/games/ColoringGame';
 import { ShapesGame } from '../src/components/games/ShapesGame';
 import { NumbersGame } from '../src/components/games/NumbersGame';
 import { PatternsGame } from '../src/components/games/PatternsGame';
@@ -491,7 +491,7 @@ export default function ActivityScreen() {
   const compactParty = (layout.isLandscape && layout.sizeClass !== 'compact') || layout.height < 720;
 
   const GameComponent = {
-    colors: ColorsGame,
+    colors: ColoringGame,
     shapes: ShapesGame,
     numbers: NumbersGame,
     patterns: PatternsGame,

@@ -36,6 +36,11 @@ interface DraggableItemProps {
   size?: number;
   /** Gentle hint: glow and bob so the child notices this one */
   hint?: boolean;
+  /**
+   * One-tap answering: tapping the item answers by sending it to this zone
+   * (it flies there by itself). Young kids don't need to know how to drag.
+   */
+  tapTarget?: string;
 }
 
 /**
@@ -56,6 +61,7 @@ export function DraggableItem({
   onTapSend,
   size: baseSize = 72,
   hint = false,
+  tapTarget,
 }: DraggableItemProps) {
   // Bigger touch targets on iPad / unfolded foldables
   const { scale } = useLayout();
@@ -162,6 +168,13 @@ export function DraggableItem({
   // Tap-to-answer: remember this item; when a zone is tapped it flies there
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
   const handleTap = () => {
+    if (tapTarget) {
+      const result = onDrop(item.id, tapTarget);
+      viewRef.current?.measureInWindow((x, y, w, h) => {
+        land(tapTarget, result, x + w / 2, y + h / 2);
+      });
+      return;
+    }
     remeasureZones();
     armItem(item.id, (zoneId, result) => {
       viewRef.current?.measureInWindow((x, y, w, h) => {
@@ -219,7 +232,7 @@ export function DraggableItem({
         <Pressable
           ref={viewRef}
           onPress={handleTap}
-          disabled={disabled || !onTapSend}
+          disabled={disabled || (!onTapSend && !tapTarget)}
           style={[
             styles.item,
             {

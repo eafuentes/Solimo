@@ -367,23 +367,23 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         </SceneCanvas>
 
         <Text style={styles.collectHint}>
-          {pendingNumberId ? '👆 Tap the basket!' : 'Drag the right number into the basket'}
+          👆 Tap the right number!
         </Text>
 
         <View style={styles.optionsContainer}>
           {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <Pressable onPress={() => !busy && !selectedId && setPendingNumberId(option.id)}>
+              <View>
                 <DraggableItem
                   item={{ id: option.id, label: option.label }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
-                  onTapSend={() => setPendingNumberId(option.id)}
+                  tapTarget="basket"
                   size={84}
                   hint={answerHint.showHint && option.correct}
                 />
-              </Pressable>
+              </View>
             </Animated.View>
           ))}
         </View>

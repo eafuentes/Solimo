@@ -97,7 +97,7 @@ export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress, c
           hover && styles.zoneHover,
         ]}
       >
-        <Text style={[styles.emoji, { fontSize: s(36) }]}>{emoji}</Text>
+        <Text style={[styles.emoji, { fontSize: s(54), lineHeight: s(64) }]}>{emoji}</Text>
         {/* Sparkles burst out of the zone on a correct answer */}
         {(['-1,-1', '1,-1', '-1,1', '1,1'] as const).map((d) => {
           const [dx, dy] = d.split(',').map(Number);
@@ -159,14 +159,14 @@ const styles = StyleSheet.create({
   pressable: {
     flex: 1,
   },
+  // A friendly "place" (a big basket, camp, bag) rather than a dashed form box
   zone: {
     flex: 1,
     minHeight: 110,
-    borderRadius: 16,
-    borderWidth: 4,
-    borderStyle: 'dashed',
-    borderColor: '#64748B',
-    backgroundColor: 'rgba(15, 23, 42, 0.06)',
+    borderRadius: 28,
+    borderWidth: 3,
+    borderColor: 'rgba(148, 163, 184, 0.35)',
+    backgroundColor: 'rgba(255, 255, 255, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: 8,

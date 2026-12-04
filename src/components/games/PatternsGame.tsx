@@ -323,17 +323,17 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
         <View style={styles.optionsContainer}>
           {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <Pressable onPress={() => !busy && !selectedId && setPendingOptionId(option.id)}>
+              <View>
                 <DraggableItem
                   item={{ id: option.id, label: option.label, emoji: '🪨' }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
-                  onTapSend={() => setPendingOptionId(option.id)}
+                  tapTarget="stone"
                   hint={answerHint.showHint && option.correct}
                   size={76}
                 />
-              </Pressable>
+              </View>
             </Animated.View>
           ))}
         </View>

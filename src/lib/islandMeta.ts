@@ -19,7 +19,7 @@ export const ISLANDS: IslandDefinition[] = [
     accentColor: '#FF6B6B',
     mapX: 0.2,
     mapY: 0.2,
-    questHint: 'Paint the meadow with colors!',
+    questHint: 'Color a picture with crayons!',
   },
   {
     id: 'shapes',
