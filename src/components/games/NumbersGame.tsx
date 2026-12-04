@@ -3,7 +3,8 @@ import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
-import { CountingRow } from '@/components/gameplay/CountingRow';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
+import { CountingRow, splitEmoji } from '@/components/gameplay/CountingRow';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
@@ -210,6 +211,10 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const answerHint = useAnswerHint(currentQuestion);
+  // Treasures collected in the basket this quest
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
   const [hintGiven, setHintGiven] = useState(false);
   const [pendingNumberId, setPendingNumberId] = useState<string | null>(null);
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
@@ -264,6 +269,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
       if (option.correct) {
         setWrongAttempts(0);
+        setCollected((c) => [...c, (q.visual && splitEmoji(q.visual)[0]) || '💎']);
         await handleCorrectAnswer(option.label, onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -275,6 +281,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       } else {
         const newAttempts = wrongAttempts + 1;
         setWrongAttempts(newAttempts);
+        answerHint.noteMiss();
         await handleWrongAnswer(option.label, onWrong, spokenText);
 
         if (!hintGiven && newAttempts >= getHintThreshold(difficulty)) {
@@ -355,6 +362,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
             highlight={pendingNumberId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
             onPress={handleTapBasket}
+            collected={collected}
           />
         </SceneCanvas>
 
@@ -373,6 +381,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                   onDrop={handleDrop}
                   onTapSend={() => setPendingNumberId(option.id)}
                   size={84}
+                  hint={answerHint.showHint && option.correct}
                 />
               </Pressable>
             </Animated.View>

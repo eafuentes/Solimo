@@ -10,6 +10,7 @@ import Animated, {
   withTiming,
   withDelay,
   withSequence,
+  withRepeat,
   Easing,
   runOnJS,
 } from 'react-native-reanimated';
@@ -33,6 +34,8 @@ interface DraggableItemProps {
   onDrop: (itemId: string, zoneId: string | null) => DropResult;
   onTapSend?: (itemId: string) => void;
   size?: number;
+  /** Gentle hint: glow and bob so the child notices this one */
+  hint?: boolean;
 }
 
 /**
@@ -52,6 +55,7 @@ export function DraggableItem({
   onDrop,
   onTapSend,
   size: baseSize = 72,
+  hint = false,
 }: DraggableItemProps) {
   // Bigger touch targets on iPad / unfolded foldables
   const { scale } = useLayout();
@@ -63,6 +67,14 @@ export function DraggableItem({
   const isDragging = useSharedValue(0);
   const absorb = useSharedValue(0); // 0 = normal, 1 = swallowed by the zone
   const wobble = useSharedValue(0);
+  const glow = useSharedValue(0);
+
+  useEffect(() => {
+    glow.value = hint
+      ? withRepeat(withSequence(withTiming(1, { duration: 650 }), withTiming(0.25, { duration: 650 })), -1, false)
+      : withTiming(0, { duration: 200 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hint]);
 
   // A new question (or the item becoming playable again) brings it back home
   useEffect(() => {
@@ -187,13 +199,16 @@ export function DraggableItem({
     return {
       transform: [
         { translateX: translateX.value },
-        { translateY: translateY.value },
-        { scale: (1 + lift * 0.14) * (1 - absorb.value * 0.85) },
+        { translateY: translateY.value - glow.value * 6 },
+        { scale: (1 + lift * 0.14 + glow.value * 0.07) * (1 - absorb.value * 0.85) },
         { rotate: `${lift * -3 + wobble.value}deg` },
       ],
       opacity: 1 - absorb.value,
       zIndex: lift > 0.05 ? 20 : 1,
-      shadowOpacity: 0.12 + lift * 0.28,
+      // Hint: bob, pulse and a golden glow
+      shadowColor: glow.value > 0.01 ? '#F59E0B' : '#000',
+      shadowRadius: 8 + glow.value * 10,
+      shadowOpacity: Math.max(0.12 + lift * 0.28, glow.value * 0.9),
       elevation: 3 + lift * 8,
     };
   });
@@ -212,6 +227,7 @@ export function DraggableItem({
               height: size,
               backgroundColor: item.color ?? '#FFFFFF',
             },
+            hint && styles.itemHint,
           ]}
         >
           <View style={styles.shine} />
@@ -248,7 +264,13 @@ function isDark(hex?: string): boolean {
 }
 
 const styles = StyleSheet.create({
+  itemHint: {
+    borderColor: '#F59E0B',
+    borderWidth: 5,
+  },
   wrap: {
+    // Same rounding as the card, so its shadow/glow follows the card's shape
+    borderRadius: 18,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
     shadowRadius: 8,

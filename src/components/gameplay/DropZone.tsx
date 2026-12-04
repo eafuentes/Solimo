@@ -20,9 +20,11 @@ interface DropZoneProps {
   zoneId: string;
   /** Tap-to-answer: return the result so the tapped item flies in too */
   onPress?: () => DropResult;
+  /** What the child has collected here this quest: the zone fills up as they play */
+  collected?: string[];
 }
 
-export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress }: DropZoneProps) {
+export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress, collected }: DropZoneProps) {
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
   const { s, width, height } = useLayout();
   const [hover, setHover] = useState(false);
@@ -120,6 +122,13 @@ export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress }:
           );
         })}
         <Text style={[styles.label, { fontSize: s(13) }]}>{label}</Text>
+        {collected && collected.length > 0 ? (
+          <View style={[styles.collected, { marginTop: s(4) }]}>
+            {collected.slice(-8).map((c, i) => (
+              <CollectedItem key={`${i}-${c}`} emoji={c} size={s(18)} />
+            ))}
+          </View>
+        ) : null}
         {highlight || hover ? (
           <Text style={[styles.dropHint, { fontSize: s(10) }]}>{hover ? 'LET GO!' : 'DROP HERE'}</Text>
         ) : null}
@@ -128,7 +137,25 @@ export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress }:
   );
 }
 
+/** A collected treasure pops in when it arrives */
+function CollectedItem({ emoji, size }: { emoji: string; size: number }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+  }, [pop]);
+  return (
+    <Animated.Text style={{ fontSize: size, transform: [{ scale: pop }] }}>{emoji}</Animated.Text>
+  );
+}
+
 const styles = StyleSheet.create({
+  collected: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 2,
+    maxWidth: 200,
+  },
   pressable: {
     flex: 1,
   },

@@ -9,6 +9,8 @@ import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
+import { Balloon } from '@/components/gameplay/Balloon';
 import { generateColorQuestions } from '@/lib/questionGen/colors';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
@@ -538,6 +540,10 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
   const [pendingColorId, setPendingColorId] = useState<string | null>(null);
   const [paintedColor, setPaintedColor] = useState('#D1D5DB');
+  const [balloonParty, setBalloonParty] = useState(0);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
 
@@ -603,6 +609,8 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
       setPendingColorId(null);
 
       if (option.correct) {
+        setBalloonParty((n) => n + 1);
+        setCollected((c) => [...c, option.emoji]);
         await handleCorrectAnswer(option.name, onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -612,6 +620,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
           });
         });
       } else {
+        answerHint.noteMiss();
         await handleWrongAnswer(option.name, onWrong, qBase.text);
         setTimeout(() => {
           setSelectedId(null);
@@ -656,13 +665,14 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
         <SceneCanvas title="Paint Buddy's balloon in Rainbow Meadow!">
           <DropZone
             zoneId="balloon"
-            label="Buddy's balloon"
-            emoji="🎈"
+            label="Paint the balloon"
+            emoji="🖌️"
             highlight={pendingColorId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, balloon: layout }))}
             onPress={handleTapBalloon}
+            collected={collected}
           />
-          <Text style={[styles.balloonPreview, { color: paintedColor }]}>🎈</Text>
+          <Balloon color={paintedColor} size={84} celebrate={balloonParty} />
         </SceneCanvas>
 
         <Text style={styles.paintHint}>
@@ -685,6 +695,7 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
                   onDrop={handleDrop}
                   onTapSend={() => handleTapColor(option)}
                   size={80}
+                  hint={answerHint.showHint && option.correct}
                 />
               </Pressable>
             </Animated.View>
@@ -712,10 +723,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  balloonPreview: {
-    fontSize: 56,
-    marginTop: 8,
-  },
   paintHint: {
     fontSize: 14,
     fontWeight: '700',

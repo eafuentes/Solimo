@@ -3,6 +3,7 @@ import { View, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-n
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
@@ -580,6 +581,9 @@ export const SortingGame: React.FC<SortingGameProps> = ({
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
 
   const questionOrder = useMemo(
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
@@ -632,6 +636,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
       setPendingItemId(null);
 
       if (item.correct) {
+        setCollected((c) => [...c, item.emoji]);
         await handleCorrectAnswer(item.label, onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -641,6 +646,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
           });
         });
       } else {
+        answerHint.noteMiss();
         await handleWrongAnswer(item.label, onWrong, q.instruction);
         setTimeout(() => {
           setSelectedId(null);
@@ -698,7 +704,8 @@ export const SortingGame: React.FC<SortingGameProps> = ({
               highlight={pendingItemId !== null}
               onLayout={(layout) => setZoneLayouts((z) => ({ ...z, explorer: layout }))}
               onPress={handleTapExplorerZone}
-            />
+              collected={collected}
+              />
             <DropZone
               zoneId="shore"
               label="Shore pile"
@@ -723,6 +730,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   onTapSend={() => handleTapItem(item)}
+                  hint={answerHint.showHint && item.correct}
                   size={88}
                 />
               </Pressable>

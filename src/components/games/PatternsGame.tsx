@@ -3,6 +3,7 @@ import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
@@ -210,6 +211,9 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   const [pendingOptionId, setPendingOptionId] = useState<string | null>(null);
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
   const [stepCount, setStepCount] = useState(0);
   const questions = useMemo(() => buildPatternQuestions(ageBand, sessionRound), [ageBand, sessionRound]);
 
@@ -257,6 +261,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
 
       if (option.correct) {
         setStepCount((s) => s + 1);
+        setCollected((c) => [...c, option.label]);
         await handleGenericCorrect(onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -266,6 +271,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
           });
         });
       } else {
+        answerHint.noteMiss();
         await handleGenericWrong(onWrong);
         setTimeout(() => {
           setSelectedId(null);
@@ -310,6 +316,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
               void placeStone(option);
               return option.correct ? 'correct' : 'wrong';
             }}
+            collected={collected}
           />
         </SceneCanvas>
 
@@ -323,6 +330,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   onTapSend={() => setPendingOptionId(option.id)}
+                  hint={answerHint.showHint && option.correct}
                   size={76}
                 />
               </Pressable>

@@ -9,6 +9,7 @@ import Svg, { Circle, Rect, Polygon, Ellipse } from 'react-native-svg';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { generateShapeQuestions } from '@/lib/questionGen/shapes';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
@@ -678,6 +679,9 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   const [pendingShapeId, setPendingShapeId] = useState<string | null>(null);
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
 
   // Hand-written questions plus generated "What shape is a 🍕?" ones
   const bank = useMemo(() => [...QUESTIONS[ageBand], ...generateShapeQuestions(ageBand)], [ageBand]);
@@ -735,6 +739,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
       setPendingShapeId(null);
 
       if (option.correct) {
+        setCollected((c) => [...c, option.emoji]);
         await handleCorrectAnswer(option.name, onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -744,6 +749,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
           });
         });
       } else {
+        answerHint.noteMiss();
         await handleWrongAnswer(option.name, onWrong, qBase.text);
         setTimeout(() => {
           setSelectedId(null);
@@ -798,6 +804,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
               void buildCamp(option);
               return option.correct ? 'correct' : 'wrong';
             }}
+            collected={collected}
           />
         </SceneCanvas>
 
@@ -812,6 +819,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
                   onDrop={handleDrop}
                   onTapSend={() => setPendingShapeId(option.id)}
                   size={80}
+                  hint={answerHint.showHint && option.correct}
                 />
               </Pressable>
             </Animated.View>

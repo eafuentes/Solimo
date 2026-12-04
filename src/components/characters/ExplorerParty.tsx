@@ -112,6 +112,11 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
       tilt.value = withSequence(withTiming(-10, { duration: 160 }), withTiming(-10, { duration: 500 }), withTiming(0, { duration: 220 }));
       if (reactive) showReaction(NUDGES[nudgeCount.current++ % NUDGES.length], 1600);
     }
+    if (mood === 'hint') {
+      // Lean toward the answers and whisper a clue
+      tilt.value = withSequence(withTiming(8, { duration: 200 }), withTiming(8, { duration: 900 }), withTiming(0, { duration: 250 }));
+      if (reactive) showReaction(['👀', 'Psst… try the glowing one!'], 2600);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mood, celebrationTick]);
 

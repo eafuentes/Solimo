@@ -58,6 +58,18 @@ const GENERIC_SUCCESS = [
   'Fantastic! Keep going!',
 ];
 
+/**
+ * Minimum time on a correct answer before moving on, so the payoff (the
+ * item landing, the balloon painting, the sparkles) is seen even with the
+ * voice off.
+ */
+const MIN_CELEBRATION_MS = 1200;
+
+async function enjoyTheMoment(startedAt: number): Promise<void> {
+  const left = MIN_CELEBRATION_MS - (Date.now() - startedAt);
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
+}
+
 function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
@@ -252,9 +264,11 @@ export function useGameFeedback() {
    */
   const handleCorrectAnswer = useCallback(
     async (label: string, onCorrect: () => void, onAdvance?: () => void) => {
+      const started = Date.now();
       await stopAndPause(); // stop question speech + let iOS settle
       rewardNow();
       await speakWithTimeout(pickRandom(SUCCESS_MESSAGES)(formatLabel(label)), 'success');
+      await enjoyTheMoment(started);
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
@@ -289,9 +303,11 @@ export function useGameFeedback() {
   /** Handle correct with generic (no label) message */
   const handleGenericCorrect = useCallback(
     async (onCorrect: () => void, onAdvance?: () => void) => {
+      const started = Date.now();
       await stopAndPause();
       rewardNow();
       await speakWithTimeout(pickRandom(GENERIC_SUCCESS), 'success');
+      await enjoyTheMoment(started);
       setTimeout(() => {
         onCorrect();
         onAdvance?.();
