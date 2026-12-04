@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, Image, StyleSheet, Pressable, Animated as RNAnimated, Easing, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/Text';
 import Animated, {
   useAnimatedStyle,
@@ -12,6 +13,7 @@ import Animated, {
 import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
 import { useLayout } from '@/lib/layout';
+import { isSpeaking, say } from '@/lib/speech';
 
 /** Source art is portrait (571×1024). Show a square window over both faces. */
 const ART_ASPECT = 571 / 1024;
@@ -30,6 +32,26 @@ const NUDGES: Array<[string, string]> = [
   ['💪', 'You can do it!'],
   ['🧭', 'Almost! Look again.'],
 ];
+/** Tap the explorers: they play back. Some lines are Little Buddy's. */
+const TAP_LINES: Array<[string, string]> = [
+  ['😆', 'Hehe, that tickles!'],
+  ['👶', 'Goo goo! Little Buddy says hi!'],
+  ['🙌', 'High five, explorer!'],
+  ['🧭', "Let's find treasure!"],
+  ['🤸', 'Boing boing!'],
+  ['👶', 'Ba-ba! Little Buddy wants to play!'],
+  ['🎒', 'My backpack is full of snacks!'],
+  ['🐸', 'Ribbit! Just kidding, I am not a frog.'],
+  ['⭐', 'You are my favorite explorer!'],
+  ['👶', 'Hee hee! Do it again!'],
+];
+/** Answers in a row: the explorers get more and more excited */
+const STREAK_LINES: Record<number, [string, string]> = {
+  3: ['🔥', "Three in a row! You're on fire!"],
+  5: ['🤩', 'Five in a row! Super explorer!'],
+  8: ['🏆', 'Eight in a row! Unstoppable!'],
+};
+
 /** No answer for a while: a calm, no-pressure reminder (once per question) */
 const IDLE_MS = 15000;
 const IDLE_LINE: [string, string] = ['🐢', 'Take your time!'];
@@ -55,6 +77,34 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   // Current reaction: [badge emoji, line]; shown briefly, then back to the speech line
   const [reaction, setReaction] = useState<[string, string] | null>(null);
   const nudgeCount = useRef(0);
+  const tapCount = useRef(0);
+  const streak = useRef(0);
+  const [bursts, setBursts] = useState<Array<{ key: number; emojis: string[] }>>([]);
+  const breathe = useSharedValue(1);
+
+  /** Hearts, stars or sparkles float up out of the portrait */
+  const burst = (emojis: string[]) => {
+    const key = Date.now() + Math.random();
+    setBursts((b) => [...b.slice(-2), { key, emojis }]);
+    setTimeout(() => setBursts((b) => b.filter((x) => x.key !== key)), 1300);
+  };
+
+  const hop = (height: number) => {
+    cheerY.value = withSequence(withSpring(-height, { damping: 5 }), withSpring(0, { damping: 8 }));
+  };
+
+  const onTap = () => {
+    const line = TAP_LINES[tapCount.current++ % TAP_LINES.length];
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // Boing: squash, then stretch up
+    breathe.value = withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 4, stiffness: 220 }));
+    hop(s(speechLine ? 14 : 5));
+    tilt.value = withSequence(withTiming(6, { duration: 90 }), withTiming(-6, { duration: 90 }), withTiming(0, { duration: 90 }));
+    burst(line[0] === '👶' ? ['💕', '🍼', '💕'] : ['❤️', '⭐', '💛']);
+    showReaction(line, 2000);
+    // Talk back, but never over a question or praise
+    if (!isSpeaking()) void say(line[1], 'chat');
+  };
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showReaction = (r: [string, string], ms: number) => {
@@ -79,6 +129,15 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reactive, mood, celebrationTick]);
 
+  // Alive: gentle breathing, and every few seconds a little wiggle
+  useEffect(() => {
+    breathe.value = withRepeat(withSequence(withTiming(1.03, { duration: 1400 }), withTiming(1, { duration: 1400 })), -1, true);
+    const wiggle = setInterval(() => {
+      tilt.value = withSequence(withTiming(-5, { duration: 140 }), withTiming(5, { duration: 140 }), withTiming(0, { duration: 140 }));
+    }, 7000 + Math.random() * 3000);
+    return () => clearInterval(wiggle);
+  }, [breathe, tilt]);
+
   useEffect(() => {
     bob.value = withRepeat(
       withSequence(withTiming(-4, { duration: 700 }), withTiming(0, { duration: 700 })),
@@ -89,21 +148,26 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
 
   useEffect(() => {
     if (mood === 'cheer') {
-      // A happy hop with a little wiggle
-      cheerY.value = withSequence(
-        // Smaller hop when tucked into the top bar (no bubble), so it stays on screen
-        withSpring(-s(speechLine ? 18 : 6), { damping: 5 }),
-        withSpring(0, { damping: 8 })
-      );
-      tilt.value = withSequence(
-        withTiming(-8, { duration: 110 }),
-        withTiming(8, { duration: 110 }),
-        withTiming(-4, { duration: 110 }),
-        withTiming(0, { duration: 110 })
-      );
-      if (reactive) showReaction(CHEERS[celebrationTick % CHEERS.length], 1400);
+      streak.current += 1;
+      const special = STREAK_LINES[streak.current];
+      // A happy hop (smaller when tucked into the top bar, so it stays on screen)
+      hop(s((speechLine ? 18 : 6) * (special ? 1.5 : 1)));
+      if (streak.current >= 5 && special) {
+        // A full spin for a big streak
+        tilt.value = withSequence(withTiming(360, { duration: 600, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 0 }));
+      } else {
+        tilt.value = withSequence(
+          withTiming(-8, { duration: 110 }),
+          withTiming(8, { duration: 110 }),
+          withTiming(-4, { duration: 110 }),
+          withTiming(0, { duration: 110 })
+        );
+      }
+      burst(special ? ['🔥', '⭐', '🎉', '⭐', '🔥'] : ['⭐', '✨', '⭐']);
+      if (reactive) showReaction(special ?? CHEERS[celebrationTick % CHEERS.length], special ? 2200 : 1400);
     }
     if (mood === 'nudge') {
+      streak.current = 0;
       // A thoughtful head tilt, not a "no" shake
       nudgeX.value = withSequence(
         withTiming(-4, { duration: 90 }),
@@ -125,7 +189,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
       { translateY: bob.value + cheerY.value },
       { translateX: nudgeX.value },
       { rotate: `${tilt.value}deg` },
-      { scale: mood === 'think' ? 0.96 : 1 },
+      { scale: (mood === 'think' ? 0.96 : 1) * breathe.value },
     ],
   }));
   const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: badgeScale.value }] }));
@@ -144,6 +208,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
         </View>
       ) : null}
       <Animated.View style={animatedStyle}>
+        <Pressable onPress={onTap} hitSlop={8} accessibilityRole="button" accessibilityLabel="Play with Explorer and Little Buddy">
         <View
           style={[
             styles.frame,
@@ -157,6 +222,17 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
             accessibilityLabel="Explorer and Little Buddy"
           />
         </View>
+        </Pressable>
+        {bursts.map((b) => (
+          <Burst
+            key={b.key}
+            emojis={b.emojis}
+            size={Math.max(16, frame * 0.28)}
+            spread={frame}
+            // Under a speech bubble: fan out to the sides. In the top bar: fall down and left, onto the screen.
+            down={!speechLine}
+          />
+        ))}
         {reactive && (
           <Animated.View
             pointerEvents="none"
@@ -178,6 +254,44 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
           </Animated.View>
         )}
       </Animated.View>
+    </View>
+  );
+}
+
+/** A little fountain of emoji rising out of the portrait */
+function Burst({ emojis, size, spread, down }: { emojis: string[]; size: number; spread: number; down: boolean }) {
+  const t = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    RNAnimated.timing(t, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [t]);
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {emojis.map((e, i) => {
+        // Fan around the portrait: from one side, over the shoulders, to the other
+        const n = Math.max(emojis.length - 1, 1);
+        const angle = down ? Math.PI * (0.55 + (0.4 * i) / n) : Math.PI * (1.05 + (0.9 * i) / n);
+        const x = Math.cos(angle) * spread * (down ? 1.1 : 0.95);
+        const y = Math.sin(angle) * spread * (down ? 0.9 : 0.35);
+        return (
+          <RNAnimated.Text
+            key={i}
+            style={{
+              position: 'absolute',
+              alignSelf: 'center',
+              top: '30%',
+              fontSize: size,
+              opacity: t.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+              transform: [
+                { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
+                { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, y] }) },
+                { scale: t.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.4, 1.15, 0.9] }) },
+              ],
+            }}
+          >
+            {e}
+          </RNAnimated.Text>
+        );
+      })}
     </View>
   );
 }

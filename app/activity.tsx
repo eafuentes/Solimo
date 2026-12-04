@@ -608,6 +608,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E3A8A',
     borderBottomWidth: 4,
     borderBottomColor: '#FCD34D',
+    // The explorers' hearts and stars fall out of the bar over the game
+    zIndex: 30,
+    elevation: 30,
   },
   centerStatus: {
     alignItems: 'center',
@@ -701,6 +704,7 @@ const styles = StyleSheet.create({
   partyBar: {
     alignItems: 'center',
     paddingBottom: 4,
+    zIndex: 25,
   },
   completionScroll: {
     flex: 1,
