@@ -486,7 +486,9 @@ export default function ActivityScreen() {
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);
   // Landscape tablets/unfolded phones are short: move the explorer into the
   // top bar so the game gets the vertical space.
-  const compactParty = layout.isLandscape && layout.sizeClass !== 'compact';
+  // Tuck the explorers into the top bar when vertical space is tight (landscape
+  // tablets, small phones like iPhone SE) so the answers stay on screen
+  const compactParty = (layout.isLandscape && layout.sizeClass !== 'compact') || layout.height < 720;
 
   const GameComponent = {
     colors: ColorsGame,

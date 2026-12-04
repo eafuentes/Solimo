@@ -12,7 +12,7 @@ import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { generateColorQuestions } from '@/lib/questionGen/colors';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
-import { DraggableItem } from '@/components/gameplay/DraggableItem';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface ColorOption {
   id: string;
@@ -624,10 +624,12 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text, reportAnswer]
   );
 
-  const handleDrop = (itemId: string, zoneId: string | null) => {
-    if (zoneId !== 'balloon') return;
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'balloon' || busy || selectedId) return null;
     const option = options.find((o) => o.id === itemId);
-    if (option) void applyColor(option);
+    if (!option) return null;
+    void applyColor(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   const handleTapColor = (option: ColorOption) => {
@@ -635,10 +637,12 @@ export const ColorsGame: React.FC<ColorsGameProps> = ({
     setPendingColorId(option.id);
   };
 
-  const handleTapBalloon = () => {
-    if (!pendingColorId || busy || selectedId) return;
+  const handleTapBalloon = (): DropResult => {
+    if (!pendingColorId || busy || selectedId) return null;
     const option = options.find((o) => o.id === pendingColorId);
-    if (option) void applyColor(option);
+    if (!option) return null;
+    void applyColor(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   return (

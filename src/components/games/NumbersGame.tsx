@@ -11,7 +11,7 @@ import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, tri
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
-import { DraggableItem } from '@/components/gameplay/DraggableItem';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface NumberOption {
   id: string;
@@ -320,16 +320,20 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     ]
   );
 
-  const handleDrop = (itemId: string, zoneId: string | null) => {
-    if (zoneId !== 'basket') return;
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'basket' || busy || selectedId) return null;
     const option = options.find((o) => o.id === itemId);
-    if (option) void submitNumber(option);
+    if (!option) return null;
+    void submitNumber(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
-  const handleTapBasket = () => {
-    if (!pendingNumberId || busy || selectedId) return;
+  const handleTapBasket = (): DropResult => {
+    if (!pendingNumberId || busy || selectedId) return null;
     const option = options.find((o) => o.id === pendingNumberId);
-    if (option) void submitNumber(option);
+    if (!option) return null;
+    void submitNumber(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   return (

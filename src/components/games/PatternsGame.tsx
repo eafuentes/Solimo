@@ -11,7 +11,7 @@ import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, tri
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
-import { DraggableItem } from '@/components/gameplay/DraggableItem';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface PatternOption {
   id: string;
@@ -277,10 +277,12 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
     [busy, selectedId, handleGenericCorrect, handleGenericWrong, onCorrect, onWrong, fadeToNextQuestion, reportAnswer]
   );
 
-  const handleDrop = (itemId: string, zoneId: string | null) => {
-    if (zoneId !== 'stone') return;
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'stone' || busy || selectedId) return null;
     const option = options.find((o) => o.id === itemId);
-    if (option) void placeStone(option);
+    if (!option) return null;
+    void placeStone(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   return (
@@ -301,10 +303,12 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
             emoji="🪨"
             highlight={pendingOptionId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, stone: layout }))}
-            onPress={() => {
-              if (!pendingOptionId) return;
+            onPress={(): DropResult => {
+              if (!pendingOptionId || busy || selectedId) return null;
               const option = options.find((o) => o.id === pendingOptionId);
-              if (option) void placeStone(option);
+              if (!option) return null;
+              void placeStone(option);
+              return option.correct ? 'correct' : 'wrong';
             }}
           />
         </SceneCanvas>

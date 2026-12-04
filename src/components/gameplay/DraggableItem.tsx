@@ -1,13 +1,19 @@
-import React from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, StyleSheet, Pressable, Platform } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Text } from '@/components/Text';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  withTiming,
+  withDelay,
+  withSequence,
+  Easing,
   runOnJS,
 } from 'react-native-reanimated';
+import { armItem, celebrateZone, disarmItem, remeasureZones, setHoverZone, zoneAt, zoneCenter } from './dropRegistry';
 import { DropZoneLayout } from './DropZone';
 import { useLayout } from '@/lib/layout';
 
@@ -23,45 +29,21 @@ interface DraggableItemProps {
   item: DraggableItemModel;
   disabled?: boolean;
   dropZones: Record<string, DropZoneLayout | undefined>;
-  onDrop: (itemId: string, zoneId: string | null) => void;
+  /** Return the result so the item can land in the zone or float back */
+  onDrop: (itemId: string, zoneId: string | null) => DropResult;
   onTapSend?: (itemId: string) => void;
   size?: number;
 }
 
-function pointInZone(x: number, y: number, zone: DropZoneLayout): boolean {
-  return x >= zone.x && x <= zone.x + zone.width && y >= zone.y && y <= zone.y + zone.height;
-}
+/**
+ * What the game decided about a drop:
+ * - 'correct': the item flies into the zone and is absorbed
+ * - 'wrong': it wobbles and floats back home
+ * - null / undefined: not an answer (missed the zone, or the game is busy)
+ */
+export type DropResult = 'correct' | 'wrong' | null | undefined | void;
 
-function findDropZone(
-  absX: number,
-  absY: number,
-  dropZones: Record<string, DropZoneLayout | undefined>
-): string | null {
-  if (!Number.isFinite(absX) || !Number.isFinite(absY)) {
-    return null;
-  }
-
-  for (const [zoneId, layout] of Object.entries(dropZones)) {
-    if (layout && pointInZone(absX, absY, layout)) {
-      return zoneId;
-    }
-  }
-
-  // For web / imprecise coords: snap to nearest zone center within range
-  let nearestId: string | null = null;
-  let nearestDistance = 96;
-  for (const [zoneId, layout] of Object.entries(dropZones)) {
-    if (!layout) continue;
-    const centerX = layout.x + layout.width / 2;
-    const centerY = layout.y + layout.height / 2;
-    const distance = Math.hypot(absX - centerX, absY - centerY);
-    if (distance < nearestDistance) {
-      nearestDistance = distance;
-      nearestId = zoneId;
-    }
-  }
-  return nearestId;
-}
+const HOME = { damping: 14, stiffness: 180 };
 
 export function DraggableItem({
   item,
@@ -79,10 +61,102 @@ export function DraggableItem({
   const startX = useSharedValue(0);
   const startY = useSharedValue(0);
   const isDragging = useSharedValue(0);
+  const absorb = useSharedValue(0); // 0 = normal, 1 = swallowed by the zone
+  const wobble = useSharedValue(0);
+
+  // A new question (or the item becoming playable again) brings it back home
+  useEffect(() => {
+    if (disabled) return;
+    if (absorb.value > 0) {
+      // It was swallowed by the zone: reappear at home (no flying back out)
+      translateX.value = 0;
+      translateY.value = 0;
+      absorb.value = withTiming(0, { duration: 220 });
+    } else {
+      translateX.value = withSpring(0, HOME);
+      translateY.value = withSpring(0, HOME);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled, item.id, item.label, item.emoji, item.color]);
+
+  const lastHoverAt = useRef(0);
+  const hoverAt = (absX: number, absY: number) => {
+    // ~30 checks a second is plenty for a highlight
+    const now = Date.now();
+    if (now - lastHoverAt.current < 33) return;
+    lastHoverAt.current = now;
+    const entered = setHoverZone(zoneAt(absX, absY, dropZones));
+    if (entered && Platform.OS !== 'web') void Haptics.selectionAsync();
+  };
+
+  const startDrag = () => {
+    remeasureZones();
+    if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  /** Move the item so the point (fromX, fromY) lands on the zone, then respond */
+  const land = (zoneId: string | null, result: DropResult, fromX: number, fromY: number) => {
+    const center = zoneId ? zoneCenter(zoneId) : null;
+    if (result === 'correct' && center && zoneId) {
+      // Glide into the middle of the zone, then pop in, and the zone gulps it
+      translateX.value = withSpring(translateX.value + (center.x - fromX), { damping: 16, stiffness: 160 });
+      translateY.value = withSpring(translateY.value + (center.y - fromY), { damping: 16, stiffness: 160 });
+      absorb.value = withDelay(180, withTiming(1, { duration: 320, easing: Easing.in(Easing.back(2)) }));
+      setTimeout(() => celebrateZone(zoneId), 420);
+      return;
+    }
+    if (result === 'wrong' && center && (translateX.value === 0 && translateY.value === 0)) {
+      // Tapped, not dragged: hop toward the zone, wobble, and come back
+      translateX.value = withSequence(
+        withTiming((center.x - fromX) * 0.35, { duration: 180 }),
+        withDelay(260, withSpring(0, HOME))
+      );
+      translateY.value = withSequence(
+        withTiming((center.y - fromY) * 0.35, { duration: 180 }),
+        withDelay(260, withSpring(0, HOME))
+      );
+      wobble.value = withDelay(
+        180,
+        withSequence(
+          withTiming(-10, { duration: 70 }),
+          withTiming(10, { duration: 70 }),
+          withTiming(0, { duration: 70 })
+        )
+      );
+      return;
+    }
+    if (result === 'wrong') {
+      wobble.value = withSequence(
+        withTiming(-10, { duration: 70 }),
+        withTiming(10, { duration: 70 }),
+        withTiming(-6, { duration: 70 }),
+        withTiming(0, { duration: 70 })
+      );
+      translateX.value = withDelay(260, withSpring(0, HOME));
+      translateY.value = withDelay(260, withSpring(0, HOME));
+      return;
+    }
+    translateX.value = withSpring(0, HOME);
+    translateY.value = withSpring(0, HOME);
+  };
 
   const finishDrop = (absX: number, absY: number) => {
-    const matched = findDropZone(absX, absY, dropZones);
-    onDrop(item.id, matched);
+    setHoverZone(null);
+    disarmItem(item.id);
+    const zoneId = zoneAt(absX, absY, dropZones);
+    land(zoneId, onDrop(item.id, zoneId), absX, absY);
+  };
+
+  // Tap-to-answer: remember this item; when a zone is tapped it flies there
+  const viewRef = useRef<React.ComponentRef<typeof View>>(null);
+  const handleTap = () => {
+    remeasureZones();
+    armItem(item.id, (zoneId, result) => {
+      viewRef.current?.measureInWindow((x, y, w, h) => {
+        land(zoneId, result, x + w / 2, y + h / 2);
+      });
+    });
+    onTapSend?.(item.id);
   };
 
   const pan = Gesture.Pan()
@@ -93,16 +167,16 @@ export function DraggableItem({
     .onStart(() => {
       startX.value = translateX.value;
       startY.value = translateY.value;
+      runOnJS(startDrag)();
     })
     .onUpdate((e) => {
       translateX.value = startX.value + e.translationX;
       translateY.value = startY.value + e.translationY;
+      runOnJS(hoverAt)(e.absoluteX, e.absoluteY);
     })
     .onEnd((e) => {
       isDragging.value = withSpring(0);
       runOnJS(finishDrop)(e.absoluteX, e.absoluteY);
-      translateX.value = withSpring(0, { damping: 14, stiffness: 180 });
-      translateY.value = withSpring(0, { damping: 14, stiffness: 180 });
     })
     .onFinalize(() => {
       isDragging.value = withSpring(0);
@@ -114,9 +188,10 @@ export function DraggableItem({
       transform: [
         { translateX: translateX.value },
         { translateY: translateY.value },
-        { scale: 1 + lift * 0.14 },
-        { rotate: `${lift * -3}deg` },
+        { scale: (1 + lift * 0.14) * (1 - absorb.value * 0.85) },
+        { rotate: `${lift * -3 + wobble.value}deg` },
       ],
+      opacity: 1 - absorb.value,
       zIndex: lift > 0.05 ? 20 : 1,
       shadowOpacity: 0.12 + lift * 0.28,
       elevation: 3 + lift * 8,
@@ -127,7 +202,8 @@ export function DraggableItem({
     <GestureDetector gesture={pan}>
       <Animated.View style={[styles.wrap, animatedStyle]}>
         <Pressable
-          onPress={() => onTapSend?.(item.id)}
+          ref={viewRef}
+          onPress={handleTap}
           disabled={disabled || !onTapSend}
           style={[
             styles.item,

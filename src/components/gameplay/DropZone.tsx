@@ -1,5 +1,7 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, StyleSheet, Pressable, Animated } from 'react-native';
+import { fireArmed, registerZone, registerZoneCelebration, updateZoneLayout } from './dropRegistry';
+import type { DropResult } from './DraggableItem';
 import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
 
@@ -16,20 +18,61 @@ interface DropZoneProps {
   highlight?: boolean;
   onLayout?: (layout: DropZoneLayout) => void;
   zoneId: string;
-  onPress?: () => void;
+  /** Tap-to-answer: return the result so the tapped item flies in too */
+  onPress?: () => DropResult;
 }
 
 export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress }: DropZoneProps) {
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
   const { s, width, height } = useLayout();
+  const [hover, setHover] = useState(false);
+  const grow = useRef(new Animated.Value(1)).current;
+  // Latest onLayout without re-registering the zone on every render
+  const onLayoutRef = useRef(onLayout);
+  onLayoutRef.current = onLayout;
 
   const measureZone = useCallback(() => {
     viewRef.current?.measureInWindow((x, y, width, height) => {
       if (width > 0 && height > 0) {
-        onLayout?.({ x, y, width, height });
+        updateZoneLayout(zoneId, { x, y, width, height });
+        onLayoutRef.current?.({ x, y, width, height });
       }
     });
-  }, [onLayout]);
+  }, [zoneId]);
+
+  useEffect(() => registerZone(zoneId, { measure: measureZone, setHover }), [zoneId, measureZone]);
+
+  // Gulp + sparkle when it receives a correct answer
+  const gulp = useRef(new Animated.Value(1)).current;
+  const sparkle = useRef(new Animated.Value(0)).current;
+  useEffect(
+    () =>
+      registerZoneCelebration(zoneId, () => {
+        gulp.setValue(1);
+        sparkle.setValue(0);
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(gulp, { toValue: 1.18, duration: 120, useNativeDriver: true }),
+            Animated.spring(gulp, { toValue: 1, friction: 3, tension: 120, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(sparkle, { toValue: 1, duration: 450, useNativeDriver: true }),
+            Animated.timing(sparkle, { toValue: 0, duration: 0, useNativeDriver: true }),
+          ]),
+        ]).start();
+      }),
+    [zoneId, gulp, sparkle]
+  );
+
+  const handlePress = () => {
+    const result = onPress?.();
+    if (result === 'correct' || result === 'wrong') fireArmed(zoneId, result);
+  };
+
+  // "Bring it here!" — the zone opens up while an item hovers over it
+  useEffect(() => {
+    Animated.spring(grow, { toValue: hover ? 1.08 : 1, friction: 5, useNativeDriver: true }).start();
+  }, [hover, grow]);
 
   // Rotation / fold / Split View can move the zone without resizing it, which
   // would not fire onLayout. Re-measure once the new layout has settled.
@@ -39,22 +82,48 @@ export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress }:
   }, [width, height, measureZone]);
 
   return (
-    <Pressable onPress={onPress} style={styles.pressable} onPressIn={measureZone}>
-      <View
+    <Pressable onPress={handlePress} style={styles.pressable} onPressIn={measureZone}>
+      <Animated.View
         ref={viewRef}
         onLayout={measureZone}
         nativeID={zoneId}
         style={[
           styles.zone,
-          { minHeight: s(110) },
-          highlight && styles.zoneHighlight,
-          highlight && styles.zonePulse,
+          { minHeight: s(110), transform: [{ scale: Animated.multiply(grow, gulp) }] },
+          (highlight || hover) && styles.zoneHighlight,
+          (highlight || hover) && styles.zonePulse,
+          hover && styles.zoneHover,
         ]}
       >
         <Text style={[styles.emoji, { fontSize: s(36) }]}>{emoji}</Text>
+        {/* Sparkles burst out of the zone on a correct answer */}
+        {(['-1,-1', '1,-1', '-1,1', '1,1'] as const).map((d) => {
+          const [dx, dy] = d.split(',').map(Number);
+          return (
+            <Animated.Text
+              key={d}
+              pointerEvents="none"
+              style={[
+                styles.sparkle,
+                {
+                  fontSize: s(22),
+                  opacity: sparkle.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
+                  transform: [
+                    { translateX: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, dx * s(70)] }) },
+                    { translateY: sparkle.interpolate({ inputRange: [0, 1], outputRange: [0, dy * s(50)] }) },
+                  ],
+                },
+              ]}
+            >
+              ✨
+            </Animated.Text>
+          );
+        })}
         <Text style={[styles.label, { fontSize: s(13) }]}>{label}</Text>
-        {highlight ? <Text style={[styles.dropHint, { fontSize: s(10) }]}>DROP HERE</Text> : null}
-      </View>
+        {highlight || hover ? (
+          <Text style={[styles.dropHint, { fontSize: s(10) }]}>{hover ? 'LET GO!' : 'DROP HERE'}</Text>
+        ) : null}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -79,6 +148,15 @@ const styles = StyleSheet.create({
     borderColor: '#FCD34D',
     backgroundColor: 'rgba(252, 211, 77, 0.2)',
     borderStyle: 'solid',
+  },
+  sparkle: {
+    position: 'absolute',
+    alignSelf: 'center',
+    top: '35%',
+  },
+  zoneHover: {
+    backgroundColor: 'rgba(252, 211, 77, 0.38)',
+    borderColor: '#F59E0B',
   },
   zonePulse: {
     shadowColor: '#FCD34D',

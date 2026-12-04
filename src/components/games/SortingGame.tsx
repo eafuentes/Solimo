@@ -11,7 +11,7 @@ import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQu
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
-import { DraggableItem } from '@/components/gameplay/DraggableItem';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface SortingItem {
   id: string;
@@ -661,17 +661,23 @@ export const SortingGame: React.FC<SortingGameProps> = ({
     setPendingItemId(item.id);
   };
 
-  const handleTapExplorerZone = () => {
-    if (!pendingItemId || busy || selectedId) return;
+  const handleTapExplorerZone = (): DropResult => {
+    if (!pendingItemId || busy || selectedId) return null;
     const item = items.find((i) => i.id === pendingItemId);
-    if (item) void resolveSort(item, true);
+    if (!item) return null;
+    void resolveSort(item, true);
+    return item.correct ? 'correct' : 'wrong';
   };
 
-  const handleDrop = (itemId: string, zoneId: string | null) => {
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
     const item = items.find((i) => i.id === itemId);
-    if (!item) return;
-    if (zoneId === 'explorer') void resolveSort(item, true);
-    else setPendingItemId(itemId);
+    if (!item || busy || selectedId) return null;
+    if (zoneId === 'explorer') {
+      void resolveSort(item, true);
+      return item.correct ? 'correct' : 'wrong';
+    }
+    setPendingItemId(itemId);
+    return null;
   };
 
   return (

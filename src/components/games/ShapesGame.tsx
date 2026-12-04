@@ -13,7 +13,7 @@ import { generateShapeQuestions } from '@/lib/questionGen/shapes';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
-import { DraggableItem } from '@/components/gameplay/DraggableItem';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface ShapeOption {
   id: string;
@@ -755,10 +755,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text, reportAnswer]
   );
 
-  const handleDrop = (itemId: string, zoneId: string | null) => {
-    if (zoneId !== 'camp') return;
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'camp' || busy || selectedId) return null;
     const option = options.find((o) => o.id === itemId);
-    if (option) void buildCamp(option);
+    if (!option) return null;
+    void buildCamp(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   // Generated "What shape is a 🍕?" questions show the thing, not the shape
@@ -789,10 +791,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
             emoji="⛺"
             highlight={pendingShapeId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, camp: layout }))}
-            onPress={() => {
-              if (!pendingShapeId) return;
+            onPress={(): DropResult => {
+              if (!pendingShapeId || busy || selectedId) return null;
               const option = options.find((o) => o.id === pendingShapeId);
-              if (option) void buildCamp(option);
+              if (!option) return null;
+              void buildCamp(option);
+              return option.correct ? 'correct' : 'wrong';
             }}
           />
         </SceneCanvas>
