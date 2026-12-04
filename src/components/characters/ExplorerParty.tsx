@@ -9,6 +9,7 @@ import Animated, {
   withSequence,
   withTiming,
   withSpring,
+  Easing as ReEasing,
 } from 'react-native-reanimated';
 import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
@@ -169,7 +170,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   // Entrance: hop in from the side
   useEffect(() => {
     enterX.value = -frameRef.current * 1.2;
-    enterX.value = withTiming(0, { duration: 700, easing: Easing.out(Easing.quad) });
+    enterX.value = withTiming(0, { duration: 700, easing: ReEasing.out(ReEasing.quad) });
     cheerY.value = withSequence(
       withTiming(-frameRef.current * 0.12, { duration: 175 }),
       withTiming(0, { duration: 175 }),
@@ -196,7 +197,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
       hop(s((speechLine ? 18 : 6) * (special ? 1.5 : 1)));
       if (streak.current >= 5 && special) {
         // A full spin for a big streak
-        tilt.value = withSequence(withTiming(360, { duration: 600, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 0 }));
+        tilt.value = withSequence(withTiming(360, { duration: 600, easing: ReEasing.out(ReEasing.quad) }), withTiming(0, { duration: 0 }));
       } else {
         tilt.value = withSequence(
           withTiming(-8, { duration: 110 }),
