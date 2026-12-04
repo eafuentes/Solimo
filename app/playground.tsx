@@ -140,6 +140,21 @@ export default function PlaygroundScreen() {
         ]}
         showsVerticalScrollIndicator={false}
       >
+        <TouchableOpacity
+          onPress={() => router.push('/studio')}
+          accessibilityRole="button"
+          accessibilityLabel="Coloring studio"
+          activeOpacity={0.8}
+          style={[styles.studioBanner, { width: gridWidth, padding: s(16), borderRadius: s(24), marginBottom: gap }]}
+        >
+          <Text style={{ fontSize: s(40) }}>🖍️</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.activityName, { fontSize: s(20), textAlign: 'left', color: '#fff' }]}>Coloring Studio</Text>
+            <Text style={{ fontSize: s(13), color: '#FFE4F1', fontWeight: '700' }}>Color any picture, your way!</Text>
+          </View>
+          <Text style={{ fontSize: s(26), color: '#fff' }}>→</Text>
+        </TouchableOpacity>
+
         <View style={[styles.gridContainer, { width: gridWidth, gap }]}>
           {activities.map((activity) => {
             const IconComponent = activity.icon;
@@ -227,6 +242,14 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     alignItems: 'center',
+  },
+  studioBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    backgroundColor: '#EC4899',
+    borderBottomWidth: 4,
+    borderBottomColor: '#BE185D',
   },
   gridContainer: {
     flexDirection: 'row',

@@ -1,6 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, Pressable, Animated, Easing } from 'react-native';
-import Svg, { Path, Rect, Polygon, G } from 'react-native-svg';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, StyleSheet, Animated } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
@@ -12,6 +11,7 @@ import { seededShuffle } from '../../lib/gameUtils';
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
+import { Crayon, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
 
 interface ColoringGameProps {
   ageBand: AgeBand;
@@ -22,9 +22,6 @@ interface ColoringGameProps {
   reviews?: unknown[];
 }
 
-const BLANK = '#FFFFFF';
-const OUTLINE = '#1F2937';
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** Crayons too alike for a young child to be offered as the "wrong" choice */
 const TOO_CLOSE: Array<[ColorName, ColorName]> = [
@@ -110,23 +107,8 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
 
   // Canvas size: as big as fits
   const canvasW = Math.round(Math.min(layout.width - layout.gutter * 2 - 8, layout.height * 0.62, 640));
-  const canvasH = Math.round((canvasW * 240) / 300);
 
-  const glow = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (!glowTarget) {
-      glow.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-        Animated.timing(glow, { toValue: 0.2, duration: 600, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [glowTarget, glow, step]);
+  const glow = useGlow(glowTarget, step);
 
   const sparkle = useCallback((r: Region) => {
     setSparkleAt({ x: r.c[0], y: r.c[1], key: Date.now() });
@@ -196,33 +178,15 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <View style={[styles.paper, { width: canvasW + 12, padding: 6, borderRadius: s(20) }]}>
-          <Svg width={canvasW} height={canvasH} viewBox="0 0 300 240">
-            <G>
-              {picture.regions.map((r) => (
-                <Path
-                  key={r.id}
-                  d={r.d}
-                  fill={fills[r.id] ?? BLANK}
-                  stroke={OUTLINE}
-                  strokeWidth={2.5}
-                  strokeLinejoin="round"
-                  onPress={() => void tapRegion(r)}
-                />
-              ))}
-              {glowTarget && (
-                <AnimatedPath
-                  d={target.d}
-                  fill="none"
-                  stroke="#F59E0B"
-                  strokeWidth={6}
-                  strokeLinejoin="round"
-                  strokeOpacity={glow as unknown as number}
-                  pointerEvents="none"
-                />
-              )}
-            </G>
-          </Svg>
+        <View style={[coloringStyles.paper, { width: canvasW + 12, padding: 6, borderRadius: s(20) }]}>
+          <PictureArt
+            picture={picture}
+            fills={fills}
+            width={canvasW}
+            onTapRegion={(r) => void tapRegion(r)}
+            glowRegion={glowTarget ? target : null}
+            glow={glow}
+          />
           {sparkleAt && (
             <Sparkle key={sparkleAt.key} x={6 + sparkleAt.x * sx} y={6 + sparkleAt.y * sx} size={s(30)} />
           )}
@@ -235,11 +199,12 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
           {crayon ? `👆 Now tap ${target.name.toLowerCase()}!` : '👇 Pick a crayon'}
         </Text>
 
-        <View style={[styles.crayonBox, { gap: s(10), paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
+        <View style={[coloringStyles.crayonBox, { gap: s(10), paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
           {crayons.map((c) => (
             <Crayon
               key={c}
-              color={c}
+              fill={CRAYONS[c]}
+              label={c}
               selected={crayon === c}
               hint={answerHint.showHint && c === targetColor}
               size={s(crayons.length > 5 ? 36 : 44)}
@@ -249,97 +214,6 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
         </View>
       </Animated.View>
     </GameScrollContainer>
-  );
-}
-
-/** A crayon you can pick up: lifts when selected, glows when it's the hint */
-function Crayon({
-  color,
-  selected,
-  hint,
-  size,
-  onPress,
-}: {
-  color: ColorName;
-  selected: boolean;
-  hint: boolean;
-  size: number;
-  onPress: () => void;
-}) {
-  const lift = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.spring(lift, { toValue: selected ? 1 : 0, friction: 5, useNativeDriver: true }).start();
-  }, [selected, lift]);
-
-  useEffect(() => {
-    if (!hint) {
-      pulse.setValue(0);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 550, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 550, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [hint, pulse]);
-
-  const fill = CRAYONS[color];
-  const w = size;
-  const h = size * 2.1;
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${color} crayon`} hitSlop={4}>
-      <Animated.View
-        style={{
-          alignItems: 'center',
-          transform: [
-            { translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.35] }) },
-            { scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-          ],
-        }}
-      >
-        <View style={[selected && styles.crayonSelected, hint && styles.crayonHint, { borderRadius: 10, padding: 2 }]}>
-          <Svg width={w} height={h} viewBox="0 0 40 84">
-            <Polygon points="20,0 8,22 32,22" fill={fill} stroke={OUTLINE} strokeWidth={1.5} />
-            <Rect x={8} y={22} width={24} height={60} rx={4} fill={fill} stroke={OUTLINE} strokeWidth={1.5} />
-            <Rect x={8} y={36} width={24} height={20} fill="rgba(255,255,255,0.35)" />
-          </Svg>
-        </View>
-        <Text style={[styles.crayonLabel, { fontSize: Math.max(10, size * 0.27) }, selected && styles.crayonLabelOn]}>
-          {color}
-        </Text>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-/** A burst of sparkles where a part was just colored */
-function Sparkle({ x, y, size }: { x: number; y: number; size: number }) {
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [t]);
-  return (
-    <Animated.Text
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: x - size / 2,
-        top: y - size / 2,
-        fontSize: size,
-        opacity: t.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
-        transform: [
-          { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.6] }) },
-          { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.6] }) },
-        ],
-      }}
-    >
-      ✨
-    </Animated.Text>
   );
 }
 
@@ -354,31 +228,8 @@ const styles = StyleSheet.create({
   },
   questionText: { fontSize: 26, fontWeight: '900', color: '#1a1a1a', textAlign: 'center', flex: 1 },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  paper: {
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
   pictureTitle: { marginTop: 4, color: '#64748B', fontWeight: '800' },
   stepHint: { marginTop: 14, marginBottom: 6, fontWeight: '900', color: '#1E293B', textAlign: 'center' },
-  crayonBox: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-    backgroundColor: '#FDE68A',
-    borderWidth: 3,
-    borderColor: '#F59E0B',
-    marginTop: 6,
-  },
-  crayonSelected: { backgroundColor: 'rgba(255,255,255,0.9)' },
-  crayonHint: { borderWidth: 3, borderColor: '#F59E0B', backgroundColor: 'rgba(255,255,255,0.7)' },
-  crayonLabel: { marginTop: 2, fontWeight: '800', color: '#78350F', textTransform: 'uppercase' },
-  crayonLabelOn: { color: '#1D4ED8' },
 });
 
 export default ColoringGame;

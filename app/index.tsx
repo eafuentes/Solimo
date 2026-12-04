@@ -312,6 +312,18 @@ export default function HomeScreen() {
       <TouchableOpacity
         onPress={() => {
           stopSpeaking();
+          router.push('/studio');
+        }}
+        style={[styles.studioButton, { paddingVertical: s(14), borderRadius: s(24) }]}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Coloring studio"
+      >
+        <Text style={[styles.freePlayText, { fontSize: s(18) }]}>🖍️ Coloring studio</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => {
+          stopSpeaking();
           router.push('/stickers');
         }}
         style={[styles.stickerButton, { paddingVertical: s(14), borderRadius: s(24) }]}
@@ -548,6 +560,11 @@ const styles = StyleSheet.create({
   secondaryActions: { width: '100%', alignItems: 'center', gap: 12 },
   freePlayButton: {
     backgroundColor: '#3B82F6',
+    width: '100%',
+    maxWidth: 420,
+  },
+  studioButton: {
+    backgroundColor: '#EC4899',
     width: '100%',
     maxWidth: 420,
   },
