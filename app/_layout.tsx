@@ -66,6 +66,7 @@ export default function RootLayout() {
           <Stack.Screen name="playground" options={{ title: 'Free Play' }} />
           <Stack.Screen name="stickers" options={{ title: 'Sticker Book' }} />
           <Stack.Screen name="studio" options={{ title: 'Coloring Studio' }} />
+          <Stack.Screen name="shop" options={{ title: 'Explorer Shop' }} />
         </Stack>
       </JotaiProvider>
     </GestureHandlerRootView>

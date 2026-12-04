@@ -20,6 +20,8 @@ interface ColoringGameProps {
   onCorrect: () => void;
   onWrong: () => void;
   reviews?: unknown[];
+  /** Parts to color this quest (shorter quests for little ones) */
+  questLength?: number;
 }
 
 
@@ -56,12 +58,17 @@ function promptFor(region: Region, ageBand: AgeBand): string {
  * Gentle by design: the part to color glows for 3–4 year olds (and after a
  * mix-up for everyone), and after two wrong colors the right crayon glows.
  */
-export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect, onWrong }: ColoringGameProps) {
+export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect, onWrong, questLength }: ColoringGameProps) {
   const layout = useLayout();
   const { s } = layout;
   const { contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, triggerNudge } = useGameFeedback();
 
-  const picture = PICTURES[(Math.max(sessionRound, 1) - 1) % PICTURES.length];
+  const fullPicture = PICTURES[(Math.max(sessionRound, 1) - 1) % PICTURES.length];
+  // A shorter quest asks for fewer parts; the rest are free to color for fun
+  const picture = useMemo(
+    () => ({ ...fullPicture, quest: fullPicture.quest.slice(0, Math.max(1, questLength ?? fullPicture.quest.length)) }),
+    [fullPicture, questLength]
+  );
   const regionsById = useMemo(() => Object.fromEntries(picture.regions.map((r) => [r.id, r])), [picture]);
 
   const [step, setStep] = useState(0);

@@ -26,6 +26,9 @@ import { ParentGate } from '../src/components/ParentGate';
 import { AgeBand, ActivityId } from '../src/types';
 import { VoiceButton } from '../src/components/VoiceButton';
 import { ExplorerMap } from '@/components/world/ExplorerMap';
+import { TicketJar } from '@/components/rewards/TicketJar';
+import { getTickets, type TicketState } from '@/lib/tickets';
+import { currentGoal } from '@/lib/prizes';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import { useLayout } from '@/lib/layout';
@@ -93,6 +96,7 @@ export default function HomeScreen() {
   const [visits, setVisits] = useState<Partial<Record<ActivityId, number>>>({});
   const [flaggedIslands, setFlaggedIslands] = useState<ActivityId[]>([]);
   const [twoColHeight, setTwoColHeight] = useState(0);
+  const [tickets, setTickets] = useState<TicketState | null>(null);
   const hasWelcomedRef = useRef(false);
   const fadeInAnim = useRef(new Animated.Value(0)).current;
 
@@ -113,14 +117,16 @@ export default function HomeScreen() {
       setActivityId(today);
       setActivityName(getActivityName(today));
 
-      const [completedToday, userAgeBand, voice, flags, week, stickers] = await Promise.all([
+      const [completedToday, userAgeBand, voice, flags, week, stickers, ticketState] = await Promise.all([
         isCompletedToday(),
         getAgeBand(),
         isVoiceEnabled(),
         getIslandFlags(),
         getWeekExploredDays(),
         getStickerCollection(),
+        getTickets(),
       ]);
+      setTickets(ticketState);
       setCompleted(completedToday);
       setCurrentAgeBand(userAgeBand);
       setVoiceEnabledState(voice);
@@ -235,6 +241,7 @@ export default function HomeScreen() {
         onIslandPress={openActivity}
         maxHeight={maxHeight}
         visits={visits}
+        prizes={tickets?.owned}
       />
     ) : null;
 
@@ -248,7 +255,7 @@ export default function HomeScreen() {
       </Text>
       <Text style={[styles.questHint, { fontSize: s(14) }]}>{getActivityHint(activityId)}</Text>
       {!completed && (
-        <Text style={[styles.questReward, { fontSize: s(13) }]}>🎁 Finish to win a sticker!</Text>
+        <Text style={[styles.questReward, { fontSize: s(13) }]}>🎁 Win a sticker and 🎟️ tickets!</Text>
       )}
 
       <View style={styles.questActions}>
@@ -305,6 +312,18 @@ export default function HomeScreen() {
           : `${exploredCount} campfire${exploredCount === 1 ? '' : 's'} this week`}
       </Text>
     </View>
+  );
+
+  // Right under today's quest: the goal they're playing toward
+  const ticketJar = tickets && (
+    <TicketJar
+      balance={tickets.balance}
+      goal={currentGoal(tickets)}
+      onPress={() => {
+        stopSpeaking();
+        router.push('/shop');
+      }}
+    />
   );
 
   const secondaryActions = (
@@ -394,6 +413,7 @@ export default function HomeScreen() {
               {greetingBlock}
               <ExplorerParty size="hero" baseSize={120} speechLine={partyLine} />
               {questCard}
+              {ticketJar}
               {weekRow}
               {secondaryActions}
             </ScrollView>
@@ -414,6 +434,7 @@ export default function HomeScreen() {
               <ExplorerParty size="compact" speechLine={partyLine} />
               {map()}
               {questCard}
+              {ticketJar}
               {weekRow}
               {secondaryActions}
             </View>

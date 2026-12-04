@@ -74,8 +74,9 @@ export class DifficultyManager {
  * the activity uses the level at the start of the session.
  */
 export function memoryPairCount(ageBand: string, level: number): number {
-  const base: Record<string, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 6 };
-  return Math.max(2, Math.min(7, (base[ageBand] ?? 4) + (level - 2)));
+  // Kept small: a big board takes long enough that kids drift off
+  const base: Record<string, number> = { '3-4': 3, '5-6': 3, '7-8': 4, '9-10': 5 };
+  return Math.max(2, Math.min(6, (base[ageBand] ?? 4) + (level - 2)));
 }
 
 /** How long Memory shows every card face-up before the game starts (ms) */

@@ -35,6 +35,8 @@ import { awardSticker, StickerAward } from '@/lib/stickers';
 import { getDueReviews } from '@/lib/review';
 import { newGrowth, nextGrowthIn } from '@/lib/islandGrowth';
 import { StickerReveal } from '@/components/StickerReveal';
+import { TicketReward } from '@/components/rewards/TicketReward';
+import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
 import { say, stopSpeaking } from '@/lib/speech';
@@ -54,9 +56,18 @@ import { WritingGame } from '../src/components/games/WritingGame';
  * the requirement at the number of pairs available.
  * All other games cycle questions via modulo, so 5 is always reachable.
  */
+/**
+ * Treasures per quest. Short enough to finish before attention runs out
+ * (little ones: 3), ending on a high so they want another island, and
+ * tickets reward trying a new one.
+ */
+const QUEST_LENGTH: Record<AgeBand, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 5 };
+
 function getRequiredCorrect(activity: string, age: AgeBand, boardLevel: number): number {
   if (activity === 'memory') return memoryPairCount(age, boardLevel);
-  return 5;
+  // Tracing letters is slow work: fewer of them
+  if (activity === 'writing') return Math.min(3, QUEST_LENGTH[age] ?? 4);
+  return QUEST_LENGTH[age] ?? 5;
 }
 
 const TIMER_SECONDS_7_8 = 90;
@@ -116,6 +127,7 @@ export default function ActivityScreen() {
   const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
   const comboRef = useRef(0);
   const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
+  const [ticketAward, setTicketAward] = useState<TicketAward | null>(null);
   // Spaced repetition: questions missed on earlier days, asked first
   const [reviews, setReviews] = useState<unknown[]>([]);
   const comboAnim = useRef(new Animated.Value(0)).current;
@@ -278,6 +290,12 @@ export default function ActivityScreen() {
         if (!cancelled) setStickerAward(award);
       })
       .catch((error) => console.warn('Sticker award error:', error));
+    // Tickets toward a prize in the Explorer Shop
+    awardTickets(activityId as ActivityId, { mistakes: wrongCount, bestCombo })
+      .then((award) => {
+        if (!cancelled) setTicketAward(award);
+      })
+      .catch((error) => console.warn('Ticket award error:', error));
     return () => {
       cancelled = true;
     };
@@ -353,6 +371,7 @@ export default function ActivityScreen() {
       setElapsedSeconds(0);
       setTimerExpired(false);
       setStickerAward(null);
+      setTicketAward(null);
       scaleAnim.setValue(0);
       fadeAnim.setValue(0);
       confettiAnim.setValue(0);
@@ -423,6 +442,19 @@ export default function ActivityScreen() {
             </Text>
           )}
 
+          {ticketAward && (
+            <View style={{ marginBottom: s(16), width: '100%' }}>
+              <TicketReward
+                key={sessionRound}
+                award={ticketAward}
+                onShop={() => {
+                  stopSpeaking();
+                  router.replace('/shop');
+                }}
+              />
+            </View>
+          )}
+
           <View style={{ marginBottom: s(16) }}>
             <StickerReveal key={sessionRound} award={stickerAward} islandName={islandName} />
           </View>
@@ -476,6 +508,8 @@ export default function ActivityScreen() {
     onCorrect: handleCorrect,
     onWrong: handleWrong,
     reviews,
+    /** How many treasures this quest needs (the coloring picture sizes itself to it) */
+    questLength: requiredCorrect,
   };
 
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);

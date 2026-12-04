@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, RadialGradient, Stop, Rect, Ellipse, Path, G
 import { ActivityId } from '@/types';
 import { ISLANDS } from '@/lib/islandMeta';
 import { growthLevel, islandDecorations } from '@/lib/islandGrowth';
+import { MapPrizes } from './MapPrizes';
 
 /** Map artwork coordinate space. The map always keeps this shape. */
 const VB_W = 400;
@@ -20,6 +21,8 @@ interface ExplorerMapProps {
   maxHeight?: number;
   /** Finished quests per island — islands grow with visits */
   visits?: Partial<Record<ActivityId, number>>;
+  /** Prizes from the Explorer Shop: they live (and move) on the map */
+  prizes?: string[];
 }
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -38,6 +41,7 @@ export function ExplorerMap({
   onIslandPress,
   maxHeight,
   visits = {},
+  prizes = [],
 }: ExplorerMapProps) {
   const [boxWidth, setBoxWidth] = useState(0);
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -174,6 +178,8 @@ export function ExplorerMap({
               </Text>
             ));
           })}
+
+          <MapPrizes owned={prizes} mapW={mapW} mapH={mapH} islandSize={islandSize} />
 
           {ISLANDS.map((island) => {
             const isToday = island.id === todaysActivityId;

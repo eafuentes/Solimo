@@ -206,6 +206,7 @@ export async function resetProgress(): Promise<void> {
     'solimo_stickers', // sticker collection (src/lib/stickers.ts)
     'solimo_review', // spaced-repetition queue (src/lib/review.ts)
     'solimo_studio', // Coloring Studio artwork (src/lib/studio.ts)
+    'solimo_tickets', // tickets and shop prizes (src/lib/tickets.ts)
   ]);
 }
 
