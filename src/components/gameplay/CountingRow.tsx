@@ -1,10 +1,9 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Animated, Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import * as Speech from 'expo-speech';
 import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
-import { speak } from '@/lib/speech';
+import { say } from '@/lib/speech';
 
 /** Split a string of emoji into whole pictures (handles ❤️, 👍🏽, 👨‍👩‍👧 and similar) */
 export function splitEmoji(text: string): string[] {
@@ -51,8 +50,7 @@ export function CountingRow({ visual }: { visual: string }) {
       Animated.spring(bounces[i], { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }),
     ]).start();
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Speech.stop();
-    speak(String(n), { language: 'en', rate: 0.95, pitch: 1.25 });
+    void say(String(n), 'count');
   };
 
   const size = s(items.length > 8 ? 40 : 48);

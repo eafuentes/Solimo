@@ -10,7 +10,7 @@ import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { seededShuffle } from '../../lib/gameUtils';
 import { useLayout } from '@/lib/layout';
-import { speak } from '@/lib/speech';
+import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
 
 interface ColoringGameProps {
@@ -132,7 +132,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     setSparkleAt({ x: r.c[0], y: r.c[1], key: Date.now() });
   }, []);
 
-  const say = (line: string) => speak(line, { language: 'en', pitch: 1.3, rate: 0.9 });
+  const say = (line: string) => void narrate(line, 'chat');
 
   const tapRegion = useCallback(
     async (r: Region) => {
@@ -182,7 +182,8 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const pickCrayon = (c: ColorName) => {
     if (busy) return;
     setCrayon(c);
-    say(c);
+    // Name the crayon, but never talk over the question being asked
+    if (!isSpeaking()) say(c);
   };
 
   const sx = canvasW / 300;

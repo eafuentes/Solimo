@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import * as Haptics from 'expo-haptics';
 import { StickerAward, STICKERS_PER_ISLAND } from '@/lib/stickers';
 import { useLayout } from '@/lib/layout';
-import { speak } from '@/lib/speech';
+import { say } from '@/lib/speech';
 
 interface StickerRevealProps {
   award: StickerAward | null;
@@ -60,7 +60,7 @@ export function StickerReveal({ award, islandName }: StickerRevealProps) {
       : isNew
         ? `You found a new sticker! A ${sticker.name}!`
         : `Another ${sticker.name}! Now you have ${count}!`;
-    setTimeout(() => speak(line, { language: 'en', pitch: 1.4, rate: 0.9 }), 250);
+    setTimeout(() => void say(line, 'praise'), 250);
   };
 
   const size = s(150);

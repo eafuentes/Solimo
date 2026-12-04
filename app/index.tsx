@@ -31,8 +31,7 @@ import { getIslandByActivityId } from '@/lib/islandMeta';
 import { useLayout } from '@/lib/layout';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
 import { allIslandVisits } from '@/lib/islandGrowth';
-import * as Speech from 'expo-speech';
-import { speak as speakText } from '@/lib/speech';
+import { say, stopSpeaking } from '@/lib/speech';
 
 /** Time-appropriate greeting — familiar routines matter for 3–8 year olds */
 function getTimeGreeting(): { text: string; emoji: string } {
@@ -143,7 +142,7 @@ export default function HomeScreen() {
     useCallback(() => {
       loadHome(false);
       return () => {
-        Speech.stop();
+        stopSpeaking();
       };
     }, [loadHome])
   );
@@ -167,11 +166,7 @@ export default function HomeScreen() {
     if (isLoading || !voiceEnabled || hasWelcomedRef.current || !activityName) return;
     hasWelcomedRef.current = true;
     const { text: greeting } = getTimeGreeting();
-    speakText(`${greeting}! Today's island is ${activityName}. Tap the glowing island to play!`, {
-      language: 'en',
-      pitch: 1.18,
-      rate: 0.92,
-    });
+    void say(`${greeting}! Today's island is ${activityName}. Tap the glowing island to play!`, 'chat');
   }, [isLoading, voiceEnabled, activityName]);
 
   // ── Handlers ──────────────────────────────────────────────────
@@ -179,12 +174,12 @@ export default function HomeScreen() {
   const todaysIsland = activityId ? getIslandByActivityId(activityId) : null;
 
   const openActivity = (id: string) => {
-    Speech.stop();
+    stopSpeaking();
     router.push({ pathname: '/activity', params: { activityId: id } });
   };
 
   const openPlayground = () => {
-    Speech.stop();
+    stopSpeaking();
     router.push('/playground');
   };
 
@@ -316,7 +311,7 @@ export default function HomeScreen() {
     <View style={styles.secondaryActions}>
       <TouchableOpacity
         onPress={() => {
-          Speech.stop();
+          stopSpeaking();
           router.push('/stickers');
         }}
         style={[styles.stickerButton, { paddingVertical: s(14), borderRadius: s(24) }]}

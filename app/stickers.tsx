@@ -3,7 +3,6 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, Pressable, Animated } f
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import * as Speech from 'expo-speech';
 import { ISLANDS } from '@/lib/islandMeta';
 import {
   STICKERS,
@@ -14,7 +13,7 @@ import {
   getStickerCollection,
 } from '@/lib/stickers';
 import { useLayout } from '@/lib/layout';
-import { speak } from '@/lib/speech';
+import { say, stopSpeaking } from '@/lib/speech';
 
 /**
  * Sticker Book — every island's set of six. Collected stickers are bright
@@ -31,7 +30,7 @@ export default function StickerBookScreen() {
   useFocusEffect(
     useCallback(() => {
       getStickerCollection().then(setCollection);
-      return () => Speech.stop();
+      return () => stopSpeaking();
     }, [])
   );
 
@@ -123,18 +122,14 @@ function StickerSlot({ sticker, count, size }: { sticker: Sticker; count: number
 
   const onPress = () => {
     if (!owned) {
-      speak(sticker.shiny ? 'A rare shiny sticker is hiding here!' : 'Keep exploring to find this one!', {
-        language: 'en',
-        pitch: 1.3,
-        rate: 0.9,
-      });
+      void say(sticker.shiny ? 'A rare shiny sticker is hiding here!' : 'Keep exploring to find this one!', 'gentle');
       return;
     }
     Animated.sequence([
       Animated.spring(bounce, { toValue: 1.2, friction: 3, useNativeDriver: true }),
       Animated.spring(bounce, { toValue: 1, friction: 4, useNativeDriver: true }),
     ]).start();
-    speak(sticker.name, { language: 'en', pitch: 1.3, rate: 0.9 });
+    void say(sticker.name, 'praise');
   };
 
   return (

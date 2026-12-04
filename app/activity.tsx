@@ -37,8 +37,7 @@ import { newGrowth, nextGrowthIn } from '@/lib/islandGrowth';
 import { StickerReveal } from '@/components/StickerReveal';
 import { getIslandDisplayName } from '@/lib/islandMeta';
 import { addIslandFlag } from '../src/lib/storage';
-import * as Speech from 'expo-speech';
-import { speak as speakText } from '@/lib/speech';
+import { say, stopSpeaking } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
 import { ColoringGame } from '../src/components/games/ColoringGame';
 import { ShapesGame } from '../src/components/games/ShapesGame';
@@ -199,7 +198,7 @@ export default function ActivityScreen() {
     }
 
     if (newCount >= requiredCorrect) {
-      Speech.stop();
+      stopSpeaking();
       await markCompletedToday();
       await incrementStreak();
       setSessionComplete(true);
@@ -223,7 +222,7 @@ export default function ActivityScreen() {
   // Stop speech when leaving
   useEffect(() => {
     return () => {
-      Speech.stop();
+      stopSpeaking();
     };
   }, []);
 
@@ -310,11 +309,7 @@ export default function ActivityScreen() {
     setTimeout(() => {
       const pool = wrongCount > 0 ? PERSISTENCE_MESSAGES : CELEBRATION_MESSAGES;
       const message = pool[Math.floor(Math.random() * pool.length)];
-      speakText(message, {
-        language: 'en',
-        pitch: 1.65,
-        rate: 0.95,
-      });
+      void say(message, 'praise');
     }, 500);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionComplete]);
@@ -347,7 +342,7 @@ export default function ActivityScreen() {
     if (beatClock) badges.push({ emoji: '⚡', label: 'Speedy explorer' });
 
     const resetForReplay = async () => {
-      Speech.stop();
+      stopSpeaking();
       setSessionComplete(false);
       correctCountRef.current = 0;
       comboRef.current = 0;

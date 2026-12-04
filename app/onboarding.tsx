@@ -12,8 +12,7 @@ import { setAgeBand, setOnboardingDone } from '../src/lib/storage';
 import { AgeBand } from '../src/types';
 import { useLayout } from '@/lib/layout';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
-import * as Speech from 'expo-speech';
-import { speak as speakText } from '@/lib/speech';
+import { say, stopSpeaking } from '@/lib/speech';
 
 /**
  * Onboarding — shown once on first launch
@@ -91,16 +90,12 @@ export default function OnboardingScreen() {
 
     // Voice narration for each step
     const timeout = setTimeout(() => {
-      speakText(STEPS[step].voiceText, {
-        language: 'en',
-        pitch: 1.18,
-        rate: 0.92,
-      });
+      void say(STEPS[step].voiceText, 'chat');
     }, 600);
 
     return () => {
       clearTimeout(timeout);
-      Speech.stop();
+      stopSpeaking();
     };
   }, [step, fadeAnim, slideAnim, bounceAnim]);
 
@@ -116,7 +111,7 @@ export default function OnboardingScreen() {
   };
 
   const handleFinish = async () => {
-    Speech.stop();
+    stopSpeaking();
     await setOnboardingDone();
     router.replace('/');
   };
