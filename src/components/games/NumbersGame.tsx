@@ -3,6 +3,7 @@ import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { CountingRow } from '@/components/gameplay/CountingRow';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
@@ -346,7 +347,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
         <SceneCanvas title="Number Bridge — collect the answer for Explorer's backpack!">
-          {q.visual && <Text style={styles.visualEmoji}>{q.visual}</Text>}
+          {q.visual && <CountingRow key={`${currentQuestion}-${q.visual}`} visual={q.visual} />}
           <DropZone
             zoneId="basket"
             label="Explorer's basket"
@@ -399,12 +400,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  visualEmoji: {
-    fontSize: 48,
-    letterSpacing: 8,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
   collectHint: {
     fontSize: 14,
     fontWeight: '700',
