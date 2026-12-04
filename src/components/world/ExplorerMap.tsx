@@ -6,6 +6,7 @@ import { ActivityId } from '@/types';
 import { ISLANDS } from '@/lib/islandMeta';
 import { growthLevel, islandDecorations } from '@/lib/islandGrowth';
 import { MapPrizes } from './MapPrizes';
+import { MapKaiten } from './MapKaiten';
 
 /** Map artwork coordinate space. The map always keeps this shape. */
 const VB_W = 400;
@@ -257,6 +258,7 @@ export function ExplorerMap({
               </View>
             );
           })}
+          <MapKaiten todaysActivityId={todaysActivityId} mapW={mapW} mapH={mapH} islandSize={islandSize} />
         </View>
       )}
     </View>

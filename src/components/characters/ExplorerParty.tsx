@@ -15,9 +15,13 @@ import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/c
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say } from '@/lib/speech';
 
-/** Source art is portrait (571×1024). Show a square window over both faces. */
-const ART_ASPECT = 571 / 1024;
-const CROP_TOP = 0.12; // fraction of the art's height hidden above the frame
+/** Kaiten and Little Buddy cut out of the painting, with a white sticker edge (357×800) */
+const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
+const CUTOUT_ASPECT = 357 / 800;
+/** Full body is this many times the old square portrait's height */
+const BODY_SCALE = 1.3;
+/** Below this size there is no room for the whole body: show head and shoulders */
+const BUST_BELOW = 60;
 
 /** What the explorers say and show when the child answers */
 const CHEERS: Array<[string, string]> = [
@@ -81,6 +85,11 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   const streak = useRef(0);
   const [bursts, setBursts] = useState<Array<{ key: number; emojis: string[] }>>([]);
   const breathe = useSharedValue(1);
+  const frameRef = useRef(88);
+  // Looking around: turns to face the other way now and then
+  const facing = useSharedValue(1);
+  // Hops in from the side when the screen opens
+  const enterX = useSharedValue(0);
 
   /** Hearts, stars or sparkles float up out of the portrait */
   const burst = (emojis: string[]) => {
@@ -132,11 +141,44 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   // Alive: gentle breathing, and every few seconds a little wiggle
   useEffect(() => {
     breathe.value = withRepeat(withSequence(withTiming(1.03, { duration: 1400 }), withTiming(1, { duration: 1400 })), -1, true);
-    const wiggle = setInterval(() => {
-      tilt.value = withSequence(withTiming(-5, { duration: 140 }), withTiming(5, { duration: 140 }), withTiming(0, { duration: 140 }));
-    }, 7000 + Math.random() * 3000);
-    return () => clearInterval(wiggle);
-  }, [breathe, tilt]);
+    // Every few seconds something small: a wiggle, a look the other way, a happy hop
+    let n = 0;
+    const idle = setInterval(() => {
+      const kind = n++ % 3;
+      if (kind === 0) {
+        tilt.value = withSequence(withTiming(-5, { duration: 140 }), withTiming(5, { duration: 140 }), withTiming(0, { duration: 140 }));
+      } else if (kind === 1) {
+        // Turn around (squash through the middle, like a paper puppet), look, turn back
+        facing.value = withSequence(
+          withTiming(-1, { duration: 260 }),
+          withTiming(-1, { duration: 1400 }),
+          withTiming(1, { duration: 260 })
+        );
+      } else {
+        cheerY.value = withSequence(
+          withTiming(-frameRef.current * 0.1, { duration: 160 }),
+          withSpring(0, { damping: 7 }),
+          withTiming(-frameRef.current * 0.06, { duration: 130 }),
+          withSpring(0, { damping: 8 })
+        );
+      }
+    }, 5000 + Math.random() * 2500);
+    return () => clearInterval(idle);
+  }, [breathe, tilt, facing, cheerY]);
+
+  // Entrance: hop in from the side
+  useEffect(() => {
+    enterX.value = -frameRef.current * 1.2;
+    enterX.value = withTiming(0, { duration: 700, easing: Easing.out(Easing.quad) });
+    cheerY.value = withSequence(
+      withTiming(-frameRef.current * 0.12, { duration: 175 }),
+      withTiming(0, { duration: 175 }),
+      withTiming(-frameRef.current * 0.1, { duration: 175 }),
+      withTiming(0, { duration: 175 }),
+      withSpring(0)
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     bob.value = withRepeat(
@@ -187,15 +229,32 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: bob.value + cheerY.value },
-      { translateX: nudgeX.value },
+      { translateX: nudgeX.value + enterX.value },
       { rotate: `${tilt.value}deg` },
-      { scale: (mood === 'think' ? 0.96 : 1) * breathe.value },
+      { scaleX: facing.value },
+      // Breathing stretches up a little more than out: stands, doesn't swell
+      { scaleY: (mood === 'think' ? 0.96 : 1) * breathe.value },
+      { scale: mood === 'think' ? 0.98 : 1 },
     ],
   }));
+  // The shadow on the ground shrinks as they jump
+  const shadowStyle = useAnimatedStyle(() => {
+    const up = Math.min(1, Math.max(0, -(bob.value + cheerY.value) / Math.max(frameRef.current * 0.3, 1)));
+    return {
+      opacity: 0.16 - up * 0.08,
+      transform: [{ translateX: enterX.value }, { scaleX: 1 - up * 0.45 }],
+    };
+  });
   const badgeStyle = useAnimatedStyle(() => ({ transform: [{ scale: badgeScale.value }] }));
 
   const frame = s(baseSize ?? (size === 'hero' ? 180 : 88));
-  const artHeight = frame / ART_ASPECT;
+  frameRef.current = frame;
+  const bust = frame < s(BUST_BELOW);
+  // Whole body standing free; in a tight spot, head and shoulders
+  const figH = bust ? frame : frame * BODY_SCALE;
+  const figW = bust ? frame : figH * CUTOUT_ASPECT;
+  const artW = bust ? frame * 1.25 : figW;
+  const artH = artW / CUTOUT_ASPECT;
 
   return (
     <View style={[styles.container, size === 'compact' && styles.compact]}>
@@ -207,19 +266,21 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
           <Text style={[styles.speechText, { fontSize: s(13) }]}>{reaction ? reaction[1] : speechLine}</Text>
         </View>
       ) : null}
-      <Animated.View style={animatedStyle}>
+      <View>
+      {!bust && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.shadow, { width: figW * 0.8, height: figW * 0.13, borderRadius: figW, left: figW * 0.1, bottom: -figW * 0.02 }, shadowStyle]}
+        />
+      )}
+      <Animated.View style={[animatedStyle, { transformOrigin: 'center bottom' }]}>
         <Pressable onPress={onTap} hitSlop={8} accessibilityRole="button" accessibilityLabel="Play with Explorer and Little Buddy">
-        <View
-          style={[
-            styles.frame,
-            { width: frame, height: frame, borderRadius: size === 'hero' ? s(28) : s(18) },
-          ]}
-        >
+        <View style={{ width: figW, height: figH, overflow: bust ? 'hidden' : 'visible', borderRadius: bust ? frame / 2 : 0 }}>
           <Image
-            source={require('../../../assets/characters/explorer-party.png')}
-            style={{ width: frame, height: artHeight, marginTop: -artHeight * CROP_TOP }}
-            resizeMode="cover"
-            accessibilityLabel="Explorer and Little Buddy"
+            source={CUTOUT}
+            style={{ width: artW, height: artH, marginLeft: (figW - artW) / 2, marginTop: bust ? -artH * 0.02 : 0 }}
+            resizeMode="contain"
+            accessibilityLabel="Kaiten and Little Buddy"
           />
         </View>
         </Pressable>
@@ -254,6 +315,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
           </Animated.View>
         )}
       </Animated.View>
+      </View>
     </View>
   );
 }
@@ -334,11 +396,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
-  frame: {
-    overflow: 'hidden',
-    borderWidth: 3,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#BFE3F5',
+  shadow: {
+    position: 'absolute',
+    backgroundColor: '#0F172A',
   },
   speechText: {
     fontSize: 13,
