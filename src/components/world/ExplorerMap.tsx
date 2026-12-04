@@ -7,6 +7,7 @@ import { ISLANDS } from '@/lib/islandMeta';
 import { growthLevel, islandDecorations } from '@/lib/islandGrowth';
 import { MapPrizes } from './MapPrizes';
 import { MapKaiten } from './MapKaiten';
+import { MapLife } from './MapLife';
 
 /** Map artwork coordinate space. The map always keeps this shape. */
 const VB_W = 400;
@@ -97,19 +98,6 @@ export function ExplorerMap({
 
             <Rect x="0" y="0" width={VB_W} height={VB_H} fill="url(#sea)" />
 
-            {/* Gentle waves */}
-            {WAVES.map(([x, y], i) => (
-              <Path
-                key={i}
-                d={`M ${x} ${y} q 6 -5 12 0 t 12 0`}
-                stroke="#FFFFFF"
-                strokeWidth="2"
-                strokeLinecap="round"
-                fill="none"
-                opacity={0.55}
-              />
-            ))}
-
             {/* Center lagoon with the compass rose */}
             <Ellipse cx="200" cy="190" rx="70" ry="54" fill="#C9F0FF" opacity={0.6} />
             <G opacity={0.55}>
@@ -180,6 +168,7 @@ export function ExplorerMap({
             ));
           })}
 
+          <MapLife mapW={mapW} mapH={mapH} />
           <MapPrizes owned={prizes} mapW={mapW} mapH={mapH} islandSize={islandSize} />
 
           {ISLANDS.map((island) => {
@@ -281,10 +270,6 @@ function buildRoutePath(): string {
     .join(' ');
 }
 
-const WAVES: Array<[number, number]> = [
-  [30, 40], [150, 30], [270, 52], [350, 120], [20, 150],
-  [120, 260], [300, 250], [360, 340], [60, 350], [200, 330],
-];
 
 const styles = StyleSheet.create({
   wrapper: {
