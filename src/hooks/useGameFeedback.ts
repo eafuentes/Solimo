@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
 import * as Speech from 'expo-speech';
-import { speak as speakText } from '@/lib/speech';
+import { speak as speakText, estimateSpeechMs, waitForSilence } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
 import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
@@ -131,9 +131,14 @@ export function useGameFeedback() {
     []
   );
 
-  /** Speak text but never block the game flow if callbacks don't fire */
+  /**
+   * Speak text and wait for it to finish. The safety timeout is based on the
+   * sentence's real length (a fixed 2s cut longer praise lines short when the
+   * next question started), and only guards against callbacks that never fire.
+   */
   const speakWithTimeout = useCallback(
-    async (text: string, preset: keyof typeof VOICE_PRESETS, timeoutMs = 2000) => {
+    async (text: string, preset: keyof typeof VOICE_PRESETS, minTimeoutMs = 2000) => {
+      const timeoutMs = Math.max(minTimeoutMs, estimateSpeechMs(text, VOICE_PRESETS[preset].rate) + 800);
       await Promise.race([
         speak(text, preset),
         new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
@@ -156,14 +161,19 @@ export function useGameFeedback() {
     (text: string, delay = 500) => {
       let cancelled = false;
       const timeout = setTimeout(async () => {
+        // Let the praise for the last answer finish instead of cutting it off
+        await waitForSilence(4000);
+        if (cancelled) return;
         Speech.stop();
         await new Promise<void>((r) => setTimeout(r, 150)); // let iOS finish stop
         if (!cancelled) speak(text, 'question');
       }, delay);
+      // Only cancel this question's pending line; don't stop speech that is
+      // already playing (moving to the next question used to cut off praise).
+      // Leaving the game stops speech via the unmount effect below.
       return () => {
         cancelled = true;
         clearTimeout(timeout);
-        Speech.stop();
       };
     },
     [speak]

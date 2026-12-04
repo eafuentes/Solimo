@@ -15,6 +15,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Provider as JotaiProvider } from 'jotai';
 import { StyleSheet } from 'react-native';
 import { isVoiceEnabled } from '../src/lib/storage';
+import { initVoice } from '../src/lib/speech';
 
 // Keep the splash up until the app font is ready (no flash of the system font)
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -39,6 +40,7 @@ export default function RootLayout() {
   // Load the parent's Voice setting before any screen speaks
   useEffect(() => {
     void isVoiceEnabled();
+    void initVoice();
     const t = setTimeout(() => setTimedOut(true), FONT_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, []);

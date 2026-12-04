@@ -8,8 +8,10 @@ import {
   Animated,
   Alert,
   ScrollView,
+  Platform,
 } from 'react-native';
 import { Text } from '@/components/Text';
+import { hasNiceVoice } from '@/lib/speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgeBand } from '../types';
 import {
@@ -146,6 +148,12 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
                 <Text style={[styles.switchHint, { fontSize: s(13) }]}>
                   Reads questions and praise aloud. Recommended for kids who don't read yet.
                 </Text>
+                {voiceEnabled && Platform.OS === 'ios' && !hasNiceVoice() && (
+                  <Text style={[styles.switchHint, styles.voiceTip, { fontSize: s(12) }]}>
+                    💡 For a warmer, more natural voice, download “Ava (Premium)” or “Zoe (Premium)” in
+                    Settings → Accessibility → Spoken Content → Voices → English, then reopen Solimo.
+                  </Text>
+                )}
               </View>
               <Switch
                 value={voiceEnabled}
@@ -226,6 +234,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
 };
 
 const styles = StyleSheet.create({
+  voiceTip: { marginTop: 6, color: '#92400E' },
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
