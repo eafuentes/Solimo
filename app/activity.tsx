@@ -51,6 +51,7 @@ import { MemoryGame } from '../src/components/games/MemoryGame';
 import { SortingGame } from '../src/components/games/SortingGame';
 import { LogicGame } from '../src/components/games/LogicGame';
 import { WritingGame } from '../src/components/games/WritingGame';
+import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
 
 /**
  * How many correct answers a game+age-band session requires.
@@ -74,24 +75,6 @@ function getRequiredCorrect(activity: string, age: AgeBand, boardLevel: number):
 
 const TIMER_SECONDS_7_8 = 90;
 const TIMER_SECONDS_9_10 = 75;
-
-/** Varied celebration messages so every session feels fresh */
-/** Said when the child made mistakes but kept going — praise the persistence */
-const PERSISTENCE_MESSAGES = [
-  'You kept trying, and you did it! That is how explorers learn!',
-  'Some were tricky, but you never gave up! Amazing!',
-  'Wow, you worked hard! Your brain is growing!',
-];
-
-const CELEBRATION_MESSAGES = [
-  'Wonderful! Great job! You are a star!',
-  'Amazing work! You did fantastic today!',
-  'Incredible! You are so smart!',
-  'Brilliant! You nailed it!',
-  'Super job! You are a champion!',
-  'Wow! That was awesome!',
-  'You rock! What a great session!',
-];
 
 /**
  * Activity screen — the game session wrapper

@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
 import { characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
+import { GENERIC_ENCOURAGEMENT, GENERIC_SUCCESS } from '@/lib/kaitenLines';
 
 /**
  * Voice settings tuned for children's engagement
@@ -30,31 +31,6 @@ const SUCCESS_MESSAGES = [
   (label: string) => `${label}! You did it!`,
   (label: string) => `${label}! Super!`,
   (label: string) => `${label}! Fantastic!`,
-];
-
-/** Pattern-style encouragement (no label context needed) */
-const GENERIC_ENCOURAGEMENT = [
-  'Nice try! You can do it!',
-  'So close! Keep going!',
-  'Great effort! Try again!',
-  "You've got this!",
-  'Almost there! Give it another go!',
-  'Boop! Let’s try again!',
-  'Ooh, close! Try once more!',
-  'Keep going! You’re doing great!',
-  'Let’s give it another go!',
-  'Nice effort! Try again!',
-];
-
-const GENERIC_SUCCESS = [
-  'Yes! Correct!',
-  'Nice! You got it!',
-  'Yay! Perfect!',
-  'Awesome job!',
-  'Cool! You did it!',
-  'Wow! Great job!',
-  'Amazing! Nailed it!',
-  'Fantastic! Keep going!',
 ];
 
 /**

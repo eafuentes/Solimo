@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
-import { setAudioModeAsync } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { recordingFor } from './voiceLines';
 
 /**
  * Single entry point for spoken narration.
@@ -176,6 +177,53 @@ function endUtterance(id: number) {
   waiters.forEach((w) => w());
 }
 
+// ── The child's own recordings ──────────────────────────────────
+// A line recorded in the Parent Corner plays instead of the computer voice.
+
+let clipPlayer: ReturnType<typeof createAudioPlayer> | null = null;
+let clipPlaying = false;
+
+function stopClip() {
+  if (!clipPlaying) return;
+  clipPlaying = false;
+  try {
+    clipPlayer?.pause();
+  } catch {
+    // already stopped
+  }
+}
+
+/** Stop whatever is making sound: the computer voice or a recording */
+function stopVoice(wasSpeaking: boolean) {
+  if (clipPlaying) stopClip();
+  else if (wasSpeaking) Speech.stop();
+}
+
+/** Play a recording for utterance id; resolves the utterance when it ends */
+function playClip(uri: string, id: number) {
+  const end = () => {
+    clearTimeout(fallback);
+    sub?.remove();
+    if (current?.id === id) clipPlaying = false;
+    endUtterance(id);
+  };
+  // Recordings are short; never leave the game waiting on a stuck player
+  const fallback = setTimeout(end, 12000);
+  let sub: { remove: () => void } | undefined;
+  try {
+    if (!clipPlayer) clipPlayer = createAudioPlayer({ uri });
+    else clipPlayer.replace({ uri });
+    clipPlayer.volume = 1;
+    sub = clipPlayer.addListener('playbackStatusUpdate', (st) => {
+      if (st.didJustFinish) end();
+    });
+    clipPlaying = true;
+    clipPlayer.play();
+  } catch {
+    end();
+  }
+}
+
 function untilQuiet(): Promise<void> {
   if (!current) return Promise.resolve();
   return new Promise((r) => quietWaiters.push(r));
@@ -217,7 +265,7 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
     const prev = current;
     if (prev) endUtterance(prev.id);
     current = { id, done: resolveDone, speaking: false };
-    if (prev?.speaking) Speech.stop();
+    if (prev) stopVoice(prev.speaking);
     if (prev) await sleep(STOP_GAP_MS);
   } else {
     for (;;) {
@@ -233,6 +281,15 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
   if (current?.id !== id) return; // someone interrupted us before we began
   if (stale() || !voiceEnabled) {
     endUtterance(id);
+    return;
+  }
+
+  // His own voice, if he recorded this line
+  const clip = recordingFor(line);
+  if (clip) {
+    current.speaking = true;
+    playClip(clip, id);
+    await finished;
     return;
   }
 
@@ -320,5 +377,5 @@ export function stopSpeaking(): void {
   const c = current;
   if (!c) return; // nothing playing: a needless stop() can swallow the next line
   endUtterance(c.id);
-  if (c.speaking) Speech.stop();
+  stopVoice(c.speaking);
 }

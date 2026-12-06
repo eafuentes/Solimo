@@ -16,6 +16,7 @@ import { Provider as JotaiProvider } from 'jotai';
 import { StyleSheet } from 'react-native';
 import { isVoiceEnabled } from '../src/lib/storage';
 import { initVoice } from '../src/lib/speech';
+import { loadVoiceLines } from '../src/lib/voiceLines';
 
 // Keep the splash up until the app font is ready (no flash of the system font)
 void SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -41,6 +42,7 @@ export default function RootLayout() {
   useEffect(() => {
     void isVoiceEnabled();
     void initVoice();
+    void loadVoiceLines();
     const t = setTimeout(() => setTimedOut(true), FONT_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, []);
@@ -67,6 +69,7 @@ export default function RootLayout() {
           <Stack.Screen name="stickers" options={{ title: 'Sticker Book' }} />
           <Stack.Screen name="studio" options={{ title: 'Coloring Studio' }} />
           <Stack.Screen name="shop" options={{ title: 'Explorer Shop' }} />
+          <Stack.Screen name="voice" options={{ title: "Kaiten's voice" }} />
         </Stack>
       </JotaiProvider>
     </GestureHandlerRootView>

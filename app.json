@@ -46,7 +46,12 @@
       "web"
     ],
     "plugins": [
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Solimo uses the microphone so your family can record Kaiten's voice lines. Recordings stay on this device."
+        }
+      ],
       "expo-font",
       "expo-router",
       "expo-asset"

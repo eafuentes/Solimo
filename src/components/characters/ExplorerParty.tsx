@@ -16,6 +16,7 @@ import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/c
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say } from '@/lib/speech';
 import { playEffect } from '@/lib/sfx';
+import { CHEERS, NUDGES, TAP_LINES, STREAK_LINES, IDLE_LINE } from '@/lib/kaitenLines';
 
 /** Kaiten and Little Buddy cut out of the painting, with a white sticker edge (357×800) */
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
@@ -25,42 +26,8 @@ const BODY_SCALE = 1.3;
 /** Below this size there is no room for the whole body: show head and shoulders */
 const BUST_BELOW = 60;
 
-/** What the explorers say and show when the child answers */
-const CHEERS: Array<[string, string]> = [
-  ['🎉', 'Yes! You got it!'],
-  ['⭐', 'Wow, super!'],
-  ['🙌', 'High five!'],
-  ['👏', 'Great job, explorer!'],
-  ['💯', 'Nailed it!'],
-];
-const NUDGES: Array<[string, string]> = [
-  ['🤔', 'Hmm… try again!'],
-  ['💪', 'You can do it!'],
-  ['🧭', 'Almost! Look again.'],
-];
-/** Tap the explorers: they play back. Some lines are Little Buddy's. */
-const TAP_LINES: Array<[string, string]> = [
-  ['😆', 'Hehe, that tickles!'],
-  ['👶', 'Goo goo! Little Buddy says hi!'],
-  ['🙌', 'High five, explorer!'],
-  ['🧭', "Let's find treasure!"],
-  ['🤸', 'Boing boing!'],
-  ['👶', 'Ba-ba! Little Buddy wants to play!'],
-  ['🎒', 'My backpack is full of snacks!'],
-  ['🐸', 'Ribbit! Just kidding, I am not a frog.'],
-  ['⭐', 'You are my favorite explorer!'],
-  ['👶', 'Hee hee! Do it again!'],
-];
-/** Answers in a row: the explorers get more and more excited */
-const STREAK_LINES: Record<number, [string, string]> = {
-  3: ['🔥', "Three in a row! You're on fire!"],
-  5: ['🤩', 'Five in a row! Super explorer!'],
-  8: ['🏆', 'Eight in a row! Unstoppable!'],
-};
-
 /** No answer for a while: a calm, no-pressure reminder (once per question) */
 const IDLE_MS = 15000;
-const IDLE_LINE: [string, string] = ['🐢', 'Take your time!'];
 
 interface ExplorerPartyProps {
   size?: 'compact' | 'hero';

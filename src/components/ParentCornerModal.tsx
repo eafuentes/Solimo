@@ -27,6 +27,11 @@ import {
 import { useLayout } from '@/lib/layout';
 import { getPracticeItems, ReviewItem } from '@/lib/review';
 import { getIslandByActivityId } from '@/lib/islandMeta';
+import { useRouter } from 'expo-router';
+import { RECORDABLE_GROUPS } from '@/lib/kaitenLines';
+import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
+
+const RECORDABLE = RECORDABLE_GROUPS.flatMap((g) => g.lines);
 
 interface ParentCornerModalProps {
   visible: boolean;
@@ -45,6 +50,9 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   const [soundEnabled, setSoundEnabledLocal] = useState(true);
   const [voiceEnabled, setVoiceEnabledLocal] = useState(true);
   const [practice, setPractice] = useState<ReviewItem[]>([]);
+  const router = useRouter();
+  useVoiceLinesVersion();
+  const recorded = RECORDABLE.filter(hasRecording).length;
 
   useEffect(() => {
     if (visible) {
@@ -163,6 +171,28 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
               />
             </View>
 
+            {/* Record the child as Kaiten */}
+            <TouchableOpacity
+              style={styles.switchRow}
+              onPress={() => {
+                onClose();
+                router.push('/voice');
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Record Kaiten's voice"
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>🎙️ Kaiten’s voice</Text>
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>
+                  {recorded === 0
+                    ? 'Record your child saying Kaiten’s lines, so Kaiten talks in a real kid’s voice.'
+                    : `${recorded} of ${RECORDABLE.length} lines in your child’s voice. Tap to record more.`}
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { fontSize: s(22) }]}>›</Text>
+            </TouchableOpacity>
+
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Sound effects</Text>
@@ -235,6 +265,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
 
 const styles = StyleSheet.create({
   voiceTip: { marginTop: 6, color: '#92400E' },
+  chevron: { color: '#94A3B8', fontWeight: '700' },
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
