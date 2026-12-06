@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { playEffect } from '@/lib/sfx';
 import { Text } from '@/components/Text';
 
 interface PrimaryButtonProps {
@@ -73,7 +74,10 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
         ]}
       >
         <TouchableOpacity
-          onPress={onPress}
+          onPress={() => {
+            void playEffect('tap', 0.45);
+            onPress();
+          }}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
           disabled={disabled}

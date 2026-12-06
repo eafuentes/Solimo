@@ -15,6 +15,7 @@ import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say } from '@/lib/speech';
+import { playEffect } from '@/lib/sfx';
 
 /** Kaiten and Little Buddy cut out of the painting, with a white sticker edge (357×800) */
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
@@ -108,6 +109,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     // Boing: squash, then stretch up
     breathe.value = withSequence(withTiming(0.88, { duration: 90 }), withSpring(1, { damping: 4, stiffness: 220 }));
+    void playEffect('hop', 0.5);
     hop(s(speechLine ? 14 : 5));
     tilt.value = withSequence(withTiming(6, { duration: 90 }), withTiming(-6, { duration: 90 }), withTiming(0, { duration: 90 }));
     burst(line[0] === '👶' ? ['💕', '🍼', '💕'] : ['❤️', '⭐', '💛']);

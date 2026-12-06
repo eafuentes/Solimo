@@ -3,6 +3,7 @@ import { Animated, Easing, Image, StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ActivityId } from '@/types';
 import { ISLANDS } from '@/lib/islandMeta';
+import { playEffect } from '@/lib/sfx';
 
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
 const ASPECT = 357 / 800;
@@ -56,6 +57,7 @@ export function MapKaiten({
         facing.setValue(to.x >= start.x ? 1 : -1);
         setReady(true);
         const hops = 4;
+        for (let k = 0; k < hops; k++) setTimeout(() => void playEffect('hop', 0.35), k * 380);
         const one = Animated.sequence([
           Animated.timing(hop, { toValue: 1, duration: 190, easing: Easing.out(Easing.quad), useNativeDriver: true }),
           Animated.timing(hop, { toValue: 0, duration: 190, easing: Easing.in(Easing.quad), useNativeDriver: true }),

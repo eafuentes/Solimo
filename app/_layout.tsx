@@ -62,7 +62,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="index" options={{ title: 'Solimo' }} />
           <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
-          <Stack.Screen name="activity" options={{ title: 'Activity' }} />
+          <Stack.Screen name="activity" options={{ title: 'Activity', animation: 'fade' }} />
           <Stack.Screen name="playground" options={{ title: 'Free Play' }} />
           <Stack.Screen name="stickers" options={{ title: 'Sticker Book' }} />
           <Stack.Screen name="studio" options={{ title: 'Coloring Studio' }} />

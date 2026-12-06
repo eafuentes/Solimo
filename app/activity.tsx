@@ -38,7 +38,8 @@ import { StickerReveal } from '@/components/StickerReveal';
 import { TicketReward } from '@/components/rewards/TicketReward';
 import { rememberTouch } from '@/lib/touch';
 import { awardTickets, type TicketAward } from '@/lib/tickets';
-import { getIslandDisplayName } from '@/lib/islandMeta';
+import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
+import { IslandArrival } from '@/components/world/IslandArrival';
 import { addIslandFlag } from '../src/lib/storage';
 import { say, stopSpeaking } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
@@ -114,6 +115,8 @@ export default function ActivityScreen() {
   // Level when the session started: fixes the Memory board size for the session
   const [boardLevel, setBoardLevel] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  // The landing animation plays once, when the child arrives from the map
+  const [arriving, setArriving] = useState(true);
   const [difficultyManager, setDifficultyManager] = useState<DifficultyManager | null>(null);
   const [sessionComplete, setSessionComplete] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
@@ -335,15 +338,20 @@ export default function ActivityScreen() {
 
   const activityName = activityId ? getActivityName(activityId as ActivityId) : '';
   const islandName = activityId ? getIslandDisplayName(activityId as ActivityId) : '';
+  const island = activityId ? getIslandByActivityId(activityId as ActivityId) : null;
+  const ink = island && isLightColor(island.accentColor) ? '#1E293B' : '#FFFFFF';
 
   // ── Loading state ──
 
   if (isLoading) {
     return (
-      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>🎮</Text>
-        <ActivityIndicator size="large" color="#FFD93D" />
-        <Text style={styles.loadingText}>Sailing to {islandName || activityName || 'the island'}...</Text>
+      // In the island's color, so the dive from the map flows straight into the landing
+      <View
+        style={[styles.loadingContainer, { paddingTop: insets.top }, island && { backgroundColor: island.accentColor }]}
+      >
+        <Text style={{ fontSize: 48, marginBottom: 16 }}>{island?.emoji ?? '🎮'}</Text>
+        <ActivityIndicator size="large" color={ink} />
+        <Text style={[styles.loadingText, island && [styles.loadingTextOnColor, { color: ink }]]}>Sailing to {islandName || activityName || 'the island'}...</Text>
       </View>
     );
   }
@@ -621,8 +629,20 @@ export default function ActivityScreen() {
         )}
       </View>
       <GameComponent {...gameProps} />
+      {arriving && island && (
+        <IslandArrival color={island.accentColor} emoji={island.emoji} onDone={() => setArriving(false)} />
+      )}
     </View>
   );
+}
+
+/** Dark text on bright island colors (the yellow bridge), white on the rest */
+function isLightColor(hex: string): boolean {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170;
 }
 
 const styles = StyleSheet.create({
@@ -636,6 +656,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#888',
     marginTop: 12,
+  },
+  loadingTextOnColor: {
+    fontWeight: '800',
   },
   gameContainer: {
     flex: 1,

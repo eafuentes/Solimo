@@ -90,6 +90,7 @@ export function ExplorerMap({
     diving.current = true;
     setDiveAt({ x, y, color });
     dive.setValue(0);
+    void playEffect('tap', 0.5);
     void playEffect('whoosh', 0.55);
     Animated.timing(dive, {
       toValue: 1,

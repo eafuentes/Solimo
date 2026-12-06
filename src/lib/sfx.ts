@@ -49,6 +49,12 @@ const EFFECTS = {
   clink: () => require('../../assets/sfx/clink.wav'),
   pop: () => require('../../assets/sfx/pop.wav'),
   whoosh: () => require('../../assets/sfx/whoosh.wav'),
+  /** Landing on an island */
+  chime: () => require('../../assets/sfx/chime.wav'),
+  /** Kaiten hopping */
+  hop: () => require('../../assets/sfx/hop.wav'),
+  /** A soft tick for buttons */
+  tap: () => require('../../assets/sfx/tap.wav'),
 };
 export type Effect = keyof typeof EFFECTS;
 const effectPlayers: Partial<Record<Effect, ReturnType<typeof createAudioPlayer>>> = {};
