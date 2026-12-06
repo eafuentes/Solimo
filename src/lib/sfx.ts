@@ -5,6 +5,14 @@ let correctPlayer: ReturnType<typeof createAudioPlayer> | null = null;
 let wrongPlayer: ReturnType<typeof createAudioPlayer> | null = null;
 let audioModeReady = false;
 
+/**
+ * iOS: by default a player switches the app's audio session off ~100ms after
+ * it finishes. The narrator's voice shares that session, so every ding or pop
+ * cut off whatever Kaiten was saying and could leave the next line silent.
+ * Keep the session on for the whole app.
+ */
+export const KEEP_SESSION = { keepAudioSessionActive: true };
+
 async function ensureAudioMode() {
   if (audioModeReady) return;
   await setAudioModeAsync({
@@ -29,7 +37,7 @@ export async function playCorrectSfx(): Promise<void> {
   if (!enabled) return;
   await ensureAudioMode();
   if (!correctPlayer) {
-    correctPlayer = createAudioPlayer(require('../../assets/sfx/correct.wav'));
+    correctPlayer = createAudioPlayer(require('../../assets/sfx/correct.wav'), KEEP_SESSION);
   }
   await play(correctPlayer);
 }
@@ -39,7 +47,7 @@ export async function playWrongSfx(): Promise<void> {
   if (!enabled) return;
   await ensureAudioMode();
   if (!wrongPlayer) {
-    wrongPlayer = createAudioPlayer(require('../../assets/sfx/wrong.wav'));
+    wrongPlayer = createAudioPlayer(require('../../assets/sfx/wrong.wav'), KEEP_SESSION);
   }
   await play(wrongPlayer);
 }
@@ -65,7 +73,7 @@ export async function playEffect(effect: Effect, volume = 0.7): Promise<void> {
     await ensureAudioMode();
     let player = effectPlayers[effect];
     if (!player) {
-      player = createAudioPlayer(EFFECTS[effect]());
+      player = createAudioPlayer(EFFECTS[effect](), KEEP_SESSION);
       effectPlayers[effect] = player;
     }
     player.volume = volume;

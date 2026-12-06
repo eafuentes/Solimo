@@ -211,7 +211,8 @@ function playClip(uri: string, id: number) {
   const fallback = setTimeout(end, 12000);
   let sub: { remove: () => void } | undefined;
   try {
-    if (!clipPlayer) clipPlayer = createAudioPlayer({ uri });
+    // Keep the audio session on when it ends (see KEEP_SESSION in sfx.ts)
+    if (!clipPlayer) clipPlayer = createAudioPlayer({ uri }, { keepAudioSessionActive: true });
     else clipPlayer.replace({ uri });
     clipPlayer.volume = 1;
     sub = clipPlayer.addListener('playbackStatusUpdate', (st) => {

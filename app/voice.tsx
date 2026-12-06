@@ -6,6 +6,7 @@ import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
+  setIsAudioActiveAsync,
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
@@ -71,6 +72,8 @@ export default function VoiceScreen() {
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true, interruptionMode: 'duckOthers' }).catch(
       () => {}
     );
+    // The recorder switches the audio session off when it stops; Kaiten needs it on to talk
+    await setIsAudioActiveAsync(true).catch(() => {});
   };
 
   const stop = async (save: boolean) => {
