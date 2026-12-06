@@ -54,7 +54,12 @@ export function ExplorerMap({
   const pulseAnim = useRef(new Animated.Value(1)).current;
   // Diving into an island: the map zooms toward it and its color fills the frame
   const dive = useRef(new Animated.Value(0)).current;
-  const [diveAt, setDiveAt] = useState<{ x: number; y: number; color: string } | null>(null);
+  // Where the tapped island is, relative to the map's middle. These stay attached to
+  // the views all the time: on iOS, a native animation can't drive a transform that
+  // only appears once the animation has begun (the map just twitched).
+  const offX = useRef(new Animated.Value(0)).current;
+  const offY = useRef(new Animated.Value(0)).current;
+  const [diveColor, setDiveColor] = useState('#FFFFFF');
   const diving = useRef(false);
 
   useEffect(() => {
@@ -88,36 +93,41 @@ export function ExplorerMap({
   const diveInto = (id: ActivityId, x: number, y: number, color: string) => {
     if (diving.current) return;
     diving.current = true;
-    setDiveAt({ x, y, color });
     dive.setValue(0);
+    offX.setValue(x - mapW / 2);
+    offY.setValue(y - mapH / 2);
+    setDiveColor(color);
     void playEffect('tap', 0.5);
     void playEffect('whoosh', 0.55);
-    Animated.timing(dive, {
-      toValue: 1,
-      duration: DIVE_MS,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
-    }).start(() => {
-      onIslandPress(id);
-      // Put the map back once the game screen has covered it
-      setTimeout(() => {
-        dive.setValue(0);
-        setDiveAt(null);
-        diving.current = false;
-      }, 700);
+    // One frame later, so the ring's color is on screen before it grows
+    requestAnimationFrame(() => {
+      Animated.timing(dive, {
+        toValue: 1,
+        duration: DIVE_MS,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        onIslandPress(id);
+        // Put the map back once the game screen has covered it
+        setTimeout(() => {
+          dive.setValue(0);
+          diving.current = false;
+        }, 700);
+      });
     });
   };
 
-  // Zoom so the tapped island ends up in the middle of the frame
-  const zoomStyle = diveAt
-    ? {
-        transform: [
-          { translateX: dive.interpolate({ inputRange: [0, 1], outputRange: [0, (mapW / 2 - diveAt.x) * DIVE_SCALE] }) },
-          { translateY: dive.interpolate({ inputRange: [0, 1], outputRange: [0, (mapH / 2 - diveAt.y) * DIVE_SCALE] }) },
-          { scale: dive.interpolate({ inputRange: [0, 1], outputRange: [1, DIVE_SCALE] }) },
-        ],
-      }
-    : null;
+  // Zoom so the tapped island ends up in the middle of the frame:
+  // move it toward the middle (by its offset, growing with the zoom) while scaling up
+  const zoom = dive.interpolate({ inputRange: [0, 1], outputRange: [1, DIVE_SCALE] });
+  const pull = dive.interpolate({ inputRange: [0, 1], outputRange: [0, -DIVE_SCALE] });
+  const zoomStyle = {
+    transform: [
+      { translateX: Animated.multiply(offX, pull) },
+      { translateY: Animated.multiply(offY, pull) },
+      { scale: zoom },
+    ],
+  };
   // In map units: at full zoom this still covers the whole frame
   const ringSize = (Math.hypot(mapW, mapH) * 2) / DIVE_SCALE;
 
@@ -294,25 +304,28 @@ export function ExplorerMap({
             );
           })}
           <MapKaiten todaysActivityId={todaysActivityId} mapW={mapW} mapH={mapH} islandSize={islandSize} />
-            {diveAt && (
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.diveRing,
-                  {
-                    width: ringSize,
-                    height: ringSize,
-                    borderRadius: ringSize / 2,
-                    left: diveAt.x - ringSize / 2,
-                    top: diveAt.y - ringSize / 2,
-                    backgroundColor: diveAt.color,
-                    opacity: dive.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.5, 1] }),
+            {/* Always mounted (invisible until a dive), centered on the tapped island */}
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.diveRing,
+                {
+                  width: ringSize,
+                  height: ringSize,
+                  borderRadius: ringSize / 2,
+                  left: mapW / 2 - ringSize / 2,
+                  top: mapH / 2 - ringSize / 2,
+                  backgroundColor: diveColor,
+                  opacity: dive.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0.5, 1] }),
+                  transform: [
+                    { translateX: offX },
+                    { translateY: offY },
                     // Starts as a glow the size of the island and spreads over the whole map
-                    transform: [{ scale: dive.interpolate({ inputRange: [0, 1], outputRange: [islandSize / ringSize, 1] }) }],
-                  },
-                ]}
-              />
-            )}
+                    { scale: dive.interpolate({ inputRange: [0, 1], outputRange: [islandSize / ringSize, 1] }) },
+                  ],
+                },
+              ]}
+            />
           </Animated.View>
         </View>
       )}
