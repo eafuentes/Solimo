@@ -16,6 +16,8 @@ interface PondProps {
   rx: number;
   ry: number;
   onFrog: () => void;
+  /** Fish only jump (and splash) while the meadow is on screen */
+  active: boolean;
 }
 
 const PADS = [
@@ -25,7 +27,7 @@ const PADS = [
   { fx: -0.05, fy: 0.45 },
 ];
 
-function PondImpl({ cx, cy, rx, ry, onFrog }: PondProps) {
+function PondImpl({ cx, cy, rx, ry, onFrog, active }: PondProps) {
   const padAt = (i: number) => ({ x: cx + PADS[i].fx * rx, y: cy + PADS[i].fy * ry });
   const padR = Math.min(rx, ry) * 0.28;
   const frogSize = padR * 1.3;
@@ -62,8 +64,9 @@ function PondImpl({ cx, cy, rx, ry, onFrog }: PondProps) {
     }, 900);
   };
 
-  // A fish jumps every few seconds on its own
+  // A fish jumps every few seconds on its own, only while home is on screen
   useEffect(() => {
+    if (!active) return;
     let t: ReturnType<typeof setTimeout>;
     const next = () => {
       t = setTimeout(() => {
@@ -74,7 +77,7 @@ function PondImpl({ cx, cy, rx, ry, onFrog }: PondProps) {
     next();
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cx, cy, rx, ry]);
+  }, [cx, cy, rx, ry, active]);
 
   const tapWater = (lx: number, ly: number) => {
     const x = cx - rx + lx;

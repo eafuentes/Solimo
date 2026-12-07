@@ -44,6 +44,8 @@ export default function HomeScreen() {
   const [trailBox, setTrailBox] = useState({ w: 0, h: 0 });
   const [burstKey, setBurstKey] = useState(0);
   const [campKey, setCampKey] = useState(0);
+  /** False while a game (or the map, shop...) covers home: the meadow goes quiet */
+  const [focused, setFocused] = useState(true);
   const plankBump = useRef(new Animated.Value(0)).current;
 
   const loadHome = useCallback(async () => {
@@ -62,7 +64,11 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void loadHome();
-      return () => stopSpeaking();
+      setFocused(true);
+      return () => {
+        setFocused(false);
+        stopSpeaking();
+      };
     }, [loadHome])
   );
 
@@ -231,6 +237,7 @@ export default function HomeScreen() {
             chestBurstKey={burstKey}
             campKey={campKey}
             onTickets={setBalance}
+            active={focused}
           />
         )}
       </View>

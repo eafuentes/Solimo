@@ -94,6 +94,8 @@ interface Props {
   campKey: number;
   /** The ticket balance changed (a hidden ticket was found) */
   onTickets: (balance: number) => void;
+  /** False while another screen covers home: no sounds or voice from the meadow */
+  active: boolean;
 }
 
 /**
@@ -105,8 +107,11 @@ interface Props {
  * answers a touch, one bush hides a ticket each day, and what the child wins
  * comes out of the backpack to be placed anywhere.
  */
-export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onMapPress, chestBurstKey, campKey, onTickets }: Props) {
+export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onMapPress, chestBurstKey, campKey, onTickets, active }: Props) {
   const W = width;
+  // Read inside timers: a line queued on the meadow must not start inside a game
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const H = height;
   const worldW = W * 3;
   const u = Math.min(W, H);
@@ -168,7 +173,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       c = await addBuildPiece();
       setTimeout(() => {
         setBagBump((k) => k + 1);
-        void say("Psst! I put a surprise in your backpack! Tap the backpack!", 'chat', { interrupt: false });
+        if (activeRef.current) void say("Psst! I put a surprise in your backpack! Tap the backpack!", 'chat', { interrupt: false });
       }, 2500);
     }
     const [st, t] = await Promise.all([getStickerCollection(), getTickets()]);
@@ -436,6 +441,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   // When he stands still for a while, he looks around
   useEffect(() => {
+    if (!active) return;
     const id = setInterval(() => {
       if (walking.current) return;
       Animated.sequence([
@@ -444,7 +450,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       ]).start();
     }, 6500);
     return () => clearInterval(id);
-  }, [facing]);
+  }, [facing, active]);
 
   // First visit this launch: the view peeks toward the camp, so kids see the meadow moves
   const [hint, setHint] = useState(false);
@@ -463,14 +469,13 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   // Kaiten notices the sunset or the night
   useEffect(() => {
-    if (saidTime || time === 'day' || !camp) return;
-    saidTime = true;
-    const t = setTimeout(
-      () => void say(time === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false }),
-      6000
-    );
+    if (saidTime || time === 'day' || !camp || !active) return;
+    const t = setTimeout(() => {
+      saidTime = true;
+      void say(time === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false });
+    }, 6000);
     return () => clearTimeout(t);
-  }, [time, camp]);
+  }, [time, camp, active]);
 
   const markExplored = () => {
     if (camp && !camp.explored) {
@@ -898,7 +903,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           })}
 
           {/* ===== Right: the pond, the sea and the dock ===== */}
-          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} />
+          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} active={active} />
           <Tree x={2 * W + 0.1 * W} y={0.3 * H} size={u * 0.06} onBurst={burstE} />
           <Tree x={2 * W + 0.62 * W} y={0.97 * H} size={u * 0.055} dark onBurst={burstE} />
           {FLOWERS.slice(0, 4).map((f, i) => (
