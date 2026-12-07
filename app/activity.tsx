@@ -33,9 +33,8 @@ import { useAtomValue } from 'jotai';
 import { useLayout } from '@/lib/layout';
 import { awardSticker, StickerAward } from '@/lib/stickers';
 import { getDueReviews } from '@/lib/review';
-import { newGrowth, nextGrowthIn } from '@/lib/islandGrowth';
-import { StickerReveal } from '@/components/StickerReveal';
-import { TicketReward } from '@/components/rewards/TicketReward';
+import { newGrowth } from '@/lib/islandGrowth';
+import { QuestEnd } from '@/components/rewards/QuestEnd';
 import { rememberTouch } from '@/lib/touch';
 import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
@@ -295,37 +294,6 @@ export default function ActivityScreen() {
     };
   }, [sessionComplete, activityId]);
 
-  // Celebration animations + speech
-  useEffect(() => {
-    if (!sessionComplete) return;
-
-    Animated.parallel([
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 4,
-        tension: 40,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(confettiAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    setTimeout(() => {
-      const pool = wrongCount > 0 ? PERSISTENCE_MESSAGES : CELEBRATION_MESSAGES;
-      const message = pool[Math.floor(Math.random() * pool.length)];
-      void say(message, 'praise');
-    }, 500);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sessionComplete]);
-
   const activityName = activityId ? getActivityName(activityId as ActivityId) : '';
   const islandName = activityId ? getIslandDisplayName(activityId as ActivityId) : '';
   const island = activityId ? getIslandByActivityId(activityId as ActivityId) : null;
@@ -349,15 +317,6 @@ export default function ActivityScreen() {
   // ── Celebration screen ──
 
   if (sessionComplete) {
-    // Effort-based rewards (growth mindset): finishing always earns all three
-    // stars; badges celebrate *how* the child played, never a score to lose.
-    const beatClock = isTimedMode && !timerExpired;
-    const badges: Array<{ emoji: string; label: string }> = [];
-    if (wrongCount === 0) badges.push({ emoji: '🎯', label: 'Sharp eyes — no misses!' });
-    else badges.push({ emoji: '💪', label: 'Never gave up' });
-    if (bestCombo >= 3) badges.push({ emoji: '🔥', label: `${bestCombo} in a row` });
-    if (beatClock) badges.push({ emoji: '⚡', label: 'Speedy explorer' });
-
     const resetForReplay = async () => {
       stopSpeaking();
       setSessionComplete(false);
@@ -384,119 +343,21 @@ export default function ActivityScreen() {
     };
 
     return (
-      <ScrollView
-        style={[styles.completionScroll, { backgroundColor: '#F0FDF4' }]}
-        contentContainerStyle={[
-          styles.completionScrollContent,
-          { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 },
-        ]}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-        <Animated.View
-          style={[
-            styles.completionContainer,
-            { maxWidth: s(500), transform: [{ scale: scaleAnim }], opacity: fadeAnim },
-          ]}
-        >
-          <Animated.View
-            style={[
-              styles.confettiRow,
-              {
-                opacity: confettiAnim,
-                transform: [
-                  { translateY: confettiAnim.interpolate({ inputRange: [0, 1], outputRange: [-40, 0] }) },
-                ],
-              },
-            ]}
-          >
-            <Text style={{ fontSize: s(40) }}>🎉</Text>
-            <Text style={{ fontSize: s(40) }}>🚩</Text>
-            <Text style={{ fontSize: s(40) }}>🎊</Text>
-          </Animated.View>
-
-          <Text style={[styles.completionTitle, { fontSize: s(38) }]}>Quest complete!</Text>
-          <Text style={[styles.completionText, { fontSize: s(18) }]}>
-            You found all {correctCount} treasures on {islandName}!
-          </Text>
-
-          <View style={styles.starRatingRow}>
-            {[1, 2, 3].map((i) => (
-              <Text key={i} style={{ fontSize: s(44) }}>⭐</Text>
-            ))}
-          </View>
-
-          <View style={styles.badgeRow}>
-            {badges.map((b) => (
-              <View key={b.label} style={[styles.badge, { paddingVertical: s(8), paddingHorizontal: s(14) }]}>
-                <Text style={{ fontSize: s(22) }}>{b.emoji}</Text>
-                <Text style={[styles.badgeText, { fontSize: s(14) }]}>{b.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          {bestResult && bestResult.plays > 1 && (
-            <Text style={[styles.completionSubtext, { fontSize: s(14) }]}>
-              🗺️ You've explored {islandName} {bestResult.plays} times!
-            </Text>
-          )}
-
-          {ticketAward && (
-            <View style={{ marginBottom: s(16), width: '100%' }}>
-              <TicketReward
-                key={sessionRound}
-                award={ticketAward}
-                onShop={() => {
-                  stopSpeaking();
-                  router.replace('/shop');
-                }}
-              />
-            </View>
-          )}
-
-          <View style={{ marginBottom: s(16) }}>
-            <StickerReveal key={sessionRound} award={stickerAward} islandName={islandName} />
-          </View>
-
-          {/* Island growth: celebrate a new stage, or show how close the next one is */}
-          {stickerAward && (() => {
-            const grew = newGrowth(activityId as ActivityId, stickerAward.islandVisits);
-            const nextIn = nextGrowthIn(stickerAward.islandVisits);
-            return grew ? (
-              <View style={[styles.growthCard, { paddingVertical: s(10), paddingHorizontal: s(16) }]}>
-                <Text style={{ fontSize: s(30) }}>{grew.emoji}</Text>
-                <Text style={[styles.growthText, { fontSize: s(16) }]}>
-                  {islandName} got {grew.name}!
-                </Text>
-              </View>
-            ) : nextIn ? (
-              <Text style={[styles.growthHint, { fontSize: s(14) }]}>
-                🌱 {nextIn} more {nextIn === 1 ? 'visit' : 'visits'} until {islandName} grows!
-              </Text>
-            ) : null;
-          })()}
-
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={[styles.homeButton, { paddingVertical: s(16) }]}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.homeButtonText, { fontSize: s(20) }]}>
-              {stopIndex !== null ? '👣 Back to the trail' : '🗺️ Back to the Map'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={resetForReplay}
-            style={[styles.playAgainButton, { paddingVertical: s(14) }]}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.playAgainButtonText, { fontSize: s(18) }]}>🔄 Play Again</Text>
-          </TouchableOpacity>
-        </Animated.View>
-      </ScrollView>
+      <QuestEnd
+        key={sessionRound}
+        islandColor={island?.accentColor ?? '#22C55E'}
+        ink={ink}
+        sticker={stickerAward}
+        tickets={ticketAward}
+        grew={stickerAward ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
+        islandName={islandName}
+        backLabel={stopIndex !== null ? '👣 Back to the trail' : '🗺️ Back to the map'}
+        onBack={() => {
+          stopSpeaking();
+          router.back();
+        }}
+        onAgain={() => void resetForReplay()}
+      />
     );
   }
 
@@ -736,117 +597,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '900',
   },
-  growthCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    backgroundColor: '#DCFCE7',
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: '#86EFAC',
-    marginBottom: 20,
-  },
-  growthText: { fontWeight: '900', color: '#166534' },
-  growthHint: { fontWeight: '700', color: '#15803D', marginBottom: 20, textAlign: 'center' },
-  badgeRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 10,
-    marginBottom: 20,
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    borderWidth: 2,
-    borderColor: '#BBF7D0',
-  },
-  badgeText: {
-    fontWeight: '800',
-    color: '#166534',
-  },
   partyBar: {
     alignItems: 'center',
     paddingBottom: 4,
     zIndex: 25,
-  },
-  completionScroll: {
-    flex: 1,
-  },
-  completionScrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  completionContainer: {
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 500,
-  },
-  confettiRow: {
-    flexDirection: 'row',
-    gap: 16,
-    marginBottom: 16,
-  },
-  completionTitle: {
-    textAlign: 'center',
-    fontSize: 48,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    marginBottom: 12,
-  },
-  starRatingRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  completionText: {
-    fontSize: 18,
-    color: '#444',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  completionSubtext: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
-  },
-  homeButton: {
-    backgroundColor: '#FFD93D',
-    paddingVertical: 18,
-    paddingHorizontal: 40,
-    borderRadius: 30,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    marginBottom: 12,
-  },
-  homeButtonText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1a1a1a',
-    textAlign: 'center',
-  },
-  playAgainButton: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 36,
-    borderRadius: 30,
-    borderWidth: 3,
-    borderColor: '#E5E7EB',
-  },
-  playAgainButtonText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#666',
-    textAlign: 'center',
   },
 });
