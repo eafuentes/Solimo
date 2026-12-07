@@ -14,7 +14,7 @@ export const shake = (v: Animated.Value) =>
   ]);
 
 /** A tree that sways in the breeze, and shakes off leaves when tapped */
-export function Tree({
+function TreeImpl({
   x,
   y,
   size,
@@ -74,7 +74,7 @@ export function Tree({
 }
 
 /** A flower that pops when tapped */
-export function Flower({
+function FlowerImpl({
   x,
   y,
   color,
@@ -115,7 +115,7 @@ export function Flower({
 }
 
 /** A butterfly on a lazy loop over the meadow */
-export function Butterfly({ x0 = 0, width, height, seed }: { x0?: number; width: number; height: number; seed: number }) {
+function ButterflyImpl({ x0 = 0, width, height, seed }: { x0?: number; width: number; height: number; seed: number }) {
   const t = useRef(new Animated.Value(0)).current;
   const flap = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -279,7 +279,7 @@ export function ChestBurst({ x, y, size, emojis = ['🎟️', '🎟️', '✨'] 
 }
 
 /** A soft warm light (the campfire, a window at night) that flickers */
-export function Glow({ x, y, r, color = '#FFB347', flicker = true }: { x: number; y: number; r: number; color?: string; flicker?: boolean }) {
+function GlowImpl({ x, y, r, color = '#FFB347', flicker = true }: { x: number; y: number; r: number; color?: string; flicker?: boolean }) {
   const t = useRef(new Animated.Value(1)).current;
   const id = useRef(`glow${Math.round(Math.random() * 1e6)}`).current;
   useEffect(() => {
@@ -312,7 +312,7 @@ export function Glow({ x, y, r, color = '#FFB347', flicker = true }: { x: number
 }
 
 /** A firefly drifting in a lazy loop, blinking */
-export function Firefly({ x, y, range, seed }: { x: number; y: number; range: number; seed: number }) {
+function FireflyImpl({ x, y, range, seed }: { x: number; y: number; range: number; seed: number }) {
   const t = useRef(new Animated.Value(0)).current;
   const blink = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
  * A round bush. Tap it and something comes out: a bunny peeks, a bird flies
  * off, or (one bush a day) a hidden ticket.
  */
-export function Bush({
+function BushImpl({
   x,
   y,
   size,
@@ -496,7 +496,7 @@ export function Bush({
 }
 
 /** Small sparkles that twinkle where something can be found */
-export function Twinkle({ x, y, size, delay = 0 }: { x: number; y: number; size: number; delay?: number }) {
+function TwinkleImpl({ x, y, size, delay = 0 }: { x: number; y: number; size: number; delay?: number }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -528,3 +528,12 @@ export function Twinkle({ x, y, size, delay = 0 }: { x: number; y: number; size:
     </Animated.Text>
   );
 }
+
+/** Memoized: the meadow re-renders often (footprints, sparkles); scenery needn't */
+export const Tree = React.memo(TreeImpl);
+export const Flower = React.memo(FlowerImpl);
+export const Butterfly = React.memo(ButterflyImpl);
+export const Glow = React.memo(GlowImpl);
+export const Firefly = React.memo(FireflyImpl);
+export const Bush = React.memo(BushImpl);
+export const Twinkle = React.memo(TwinkleImpl);

@@ -25,7 +25,7 @@ const PADS = [
   { fx: -0.05, fy: 0.45 },
 ];
 
-export function Pond({ cx, cy, rx, ry, onFrog }: PondProps) {
+function PondImpl({ cx, cy, rx, ry, onFrog }: PondProps) {
   const padAt = (i: number) => ({ x: cx + PADS[i].fx * rx, y: cy + PADS[i].fy * ry });
   const padR = Math.min(rx, ry) * 0.28;
   const frogSize = padR * 1.3;
@@ -291,7 +291,7 @@ function Ducks({ cx, cy, span, size }: { cx: number; cy: number; span: number; s
 }
 
 /** The sea along the meadow's right edge, with a dock and the boat to the islands */
-export function SeaAndDock({
+function SeaAndDockImpl({
   seaX,
   width,
   height,
@@ -412,3 +412,7 @@ const styles = StyleSheet.create({
   ripple: { borderWidth: 3, borderColor: 'rgba(255,255,255,0.9)' },
   boatSign: { position: 'absolute', backgroundColor: '#C98A4B', borderWidth: 2, borderColor: '#7A4A1E', paddingVertical: 2 },
 });
+
+/** Memoized: the meadow re-renders often (footprints, sparkles); scenery needn't */
+export const Pond = React.memo(PondImpl);
+export const SeaAndDock = React.memo(SeaAndDockImpl);

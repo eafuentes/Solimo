@@ -181,7 +181,7 @@ interface BuildSiteProps {
   night?: boolean;
 }
 
-export function BuildSite({ build, built, x, y, size, addingPiece, onAdded, onPress, launchKey = 0, onLanded, night }: BuildSiteProps) {
+function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress, launchKey = 0, onLanded, night }: BuildSiteProps) {
   const w = size;
   const h = size * (VB_H / VB_W);
   const done = built >= build.pieces.length;
@@ -431,7 +431,7 @@ function Dust({ x, y, size }: { x: number; y: number; size: number }) {
 }
 
 /** Kaiten's tent: tap it and someone inside snores */
-export function Tent({ x, y, size, onPress }: { x: number; y: number; size: number; onPress: () => void }) {
+function TentImpl({ x, y, size, onPress }: { x: number; y: number; size: number; onPress: () => void }) {
   const flap = useRef(new Animated.Value(0)).current;
   const w = size;
   const h = size * 0.8;
@@ -461,7 +461,7 @@ export function Tent({ x, y, size, onPress }: { x: number; y: number; size: numb
 }
 
 /** The campfire: flames flicker; tap and it flares up with sparks */
-export function Campfire({ x, y, size, onPress }: { x: number; y: number; size: number; onPress: () => void }) {
+function CampfireImpl({ x, y, size, onPress }: { x: number; y: number; size: number; onPress: () => void }) {
   const flicker = useRef(new Animated.Value(0)).current;
   const flare = useRef(new Animated.Value(1)).current;
   useEffect(() => {
@@ -520,7 +520,7 @@ export function Campfire({ x, y, size, onPress }: { x: number; y: number; size: 
 }
 
 /** A wooden sign on a post */
-export function WoodSign({ x, y, text, size }: { x: number; y: number; text: string; size: number }) {
+function WoodSignImpl({ x, y, text, size }: { x: number; y: number; text: string; size: number }) {
   return (
     <View pointerEvents="none" style={[styles.abs, { left: x - size * 2, top: y - size * 1.6, width: size * 4, alignItems: 'center' }]}>
       <View style={[styles.signBoard, { paddingHorizontal: size * 0.35, paddingVertical: size * 0.12, borderRadius: size * 0.2 }]}>
@@ -539,3 +539,9 @@ const styles = StyleSheet.create({
   signBoard: { backgroundColor: '#C98A4B', borderWidth: 3, borderColor: '#7A4A1E' },
   signText: { color: '#FFFFFF', fontWeight: '900' },
 });
+
+/** Memoized: the meadow re-renders often (footprints, sparkles); scenery needn't */
+export const BuildSite = React.memo(BuildSiteImpl);
+export const Tent = React.memo(TentImpl);
+export const Campfire = React.memo(CampfireImpl);
+export const WoodSign = React.memo(WoodSignImpl);

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -35,14 +35,13 @@ interface Props {
   onDropAt: (uid: string, absX: number, absY: number) => boolean;
 }
 
-export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, onDragState, onDropAt }: Props) {
+function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onDragState, onDropAt }: Props) {
   const bx = useSharedValue(x);
   const by = useSharedValue(y);
   const tx = useSharedValue(0);
   const ty = useSharedValue(fresh ? -400 : 0);
   const lift = useSharedValue(0);
   const hop = useSharedValue(0);
-  const gone = useSharedValue(1);
   // A gentle idle sway, each thing at its own pace
   const sway = useSharedValue(0);
   const seed = useRef((item.uid.charCodeAt(item.uid.length - 1) % 7) / 7).current;
@@ -72,7 +71,16 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
   const haptic = () => {
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
+  // Raised above everything while held. Set from React, not every animation
+  // frame: an animated zIndex makes iOS re-lay out the meadow each frame.
+  const [held, setHeld] = useState(false);
+  const startDrag = () => {
+    setHeld(true);
+    onDragState(true);
+    haptic();
+  };
   const finish = (absX: number, absY: number, nx: number, ny: number) => {
+    setHeld(false);
     onDragState(false);
     const stored = onDropAt(item.uid, absX, absY);
     if (!stored) onMove(item.uid, nx, ny);
@@ -84,8 +92,7 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
       lift.value = withSpring(1, { damping: 12 });
     })
     .onStart(() => {
-      runOnJS(onDragState)(true);
-      runOnJS(haptic)();
+      runOnJS(startDrag)();
     })
     .onUpdate((e) => {
       tx.value = e.translationX;
@@ -146,7 +153,6 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
   const style = useAnimatedStyle(() => {
     const [dx, dy, face, spin] = wander();
     return {
-      opacity: gone.value,
       transform: [
         { translateX: bx.value + tx.value + dx - size / 2 },
         { translateY: by.value + ty.value + dy - size - lift.value * 14 - hop.value * size * 0.45 },
@@ -154,7 +160,6 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
         { rotate: `${(sway.value - 0.5) * 6 + spin}deg` },
         { scaleX: face },
       ],
-      zIndex: lift.value > 0.01 ? 60 : 3,
     };
   });
   const shadow = useAnimatedStyle(() => {
@@ -176,7 +181,7 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
       <Animated.View pointerEvents="none" style={[styles.shadow, { width: size * 0.7, height: size * 0.16, borderRadius: size }, shadow]} />
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
         <Animated.View
-          style={[styles.thing, { width: size, height: size }, style]}
+          style={[styles.thing, { width: size, height: size, zIndex: held ? 60 : 3 }, style]}
           accessibilityRole="button"
           accessibilityLabel={`${item.emoji}. Drag to move, or onto the backpack to put away`}
         >
@@ -191,3 +196,6 @@ const styles = StyleSheet.create({
   thing: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'flex-end' },
   shadow: { position: 'absolute', left: 0, top: 0, backgroundColor: '#0F172A' },
 });
+
+/** Memoized: the meadow re-renders often (footprints, sparkles); scenery needn't */
+export const PlacedThing = React.memo(PlacedThingImpl);

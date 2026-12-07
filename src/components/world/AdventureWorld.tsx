@@ -31,6 +31,7 @@ import { getStickerCollection, type StickerCollection } from '@/lib/stickers';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { Burst, Bush, Butterfly, ChestArt, ChestBurst, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
 import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
+import { useEvent } from '@/lib/useEvent';
 import { BuildSite, Campfire, Tent, WoodSign } from './meadow/CampZone';
 import { Pond, SeaAndDock } from './meadow/PondZone';
 import { PlacedThing } from './meadow/PlacedThing';
@@ -697,6 +698,39 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     void say('Wow! You found a hidden ticket!', 'praise');
   };
 
+  // Stable callbacks for the memoized scenery (so a footprint doesn't redraw every tree)
+  const onMeadowE = useEvent(onMeadow);
+  const burstE = useEvent(burst);
+  const onTentE = useEvent(() => {
+    burst(0.2 * W, 0.86 * H - Math.min(0.3 * W, 0.2 * H), ['💤', '💤', '😴']);
+    void say('Shh! This is where we sleep. Zzz!', 'chat');
+  });
+  const onFireE = useEvent(() => {
+    burst(0.46 * W, 0.93 * H - Math.min(0.17 * W, 0.12 * H), ['✨', '🔥', '✨', '🍡']);
+    if (!isSpeaking()) void say('So warm and toasty! Marshmallows!', 'chat');
+  });
+  const onFrogE = useEvent(() => burst(pondC.x, pondC.y - pondRy, ['💚', '✨']));
+  const onBoatE = useEvent(() => {
+    void say('All aboard! Off to the islands!', 'chat');
+    walkTo({ x: seaX - dockSize * 0.5, y: dockY + dockSize * 0.35 }, onMapPress);
+  });
+  const onTicketE = useEvent(() => void onTicket());
+  const onAddedE = useEvent(onAdded);
+  const onSiteE = useEvent(onSite);
+  const onLandedE = useEvent(onLanded);
+  const siteHandlers = useMemo(
+    () =>
+      Object.fromEntries(
+        BUILDS.map((b) => [b.id, { added: (complete: boolean) => onAddedE(b, complete), press: () => onSiteE(b) }])
+      ) as Record<BuildId, { added: (c: boolean) => void; press: () => void }>,
+    [onAddedE, onSiteE]
+  );
+  const onMoveE = useEvent(onMove);
+  const onThingTapE = useEvent(onThingTap);
+  const onDragAtE = useEvent(onDragAt);
+  const onDropAtE = useEvent(onDropAt);
+  const onDragStateE = useEvent((d: boolean) => setScrollEnabled(!d));
+
   // ---- Layout of the scenery
   const thingSize = Math.round(Math.min(Math.max(u * 0.13, 46), 92));
   const chest = pt(4);
@@ -732,37 +766,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           {/* The meadow: tapping it moves Kaiten */}
           <Pressable
             style={StyleSheet.absoluteFill}
-            onPress={(e) => onMeadow(e.nativeEvent.pageX, e.nativeEvent.pageY)}
+            onPress={(e) => onMeadowE(e.nativeEvent.pageX, e.nativeEvent.pageY)}
             accessibilityLabel="Meadow. Tap to walk Kaiten there"
           >
-            <Svg width={worldW} height={H}>
-              <Defs>
-                <LinearGradient id="grass" x1="0" y1="0" x2="0" y2="1">
-                  <GradStop offset="0" stopColor="#A5E09A" />
-                  <GradStop offset="1" stopColor="#5DB35C" />
-                </LinearGradient>
-              </Defs>
-              <Rect x={0} y={0} width={worldW} height={H} fill="url(#grass)" />
-              {/* The camp clearing */}
-              <Ellipse cx={0.5 * W} cy={0.62 * H} rx={0.48 * W} ry={0.36 * H} fill="#B9E3A0" opacity={0.7} />
-              {[0, 1, 2].map((z) =>
-                TUFTS.map((t, i) => (
-                  <Path
-                    key={`${z}-${i}`}
-                    d={`M ${z * W + ((t.x + z * 0.37) % 1) * W - 6} ${t.y * H} l 3 -9 l 3 9 l 3 -11 l 3 11`}
-                    stroke="#4E9F4C"
-                    strokeWidth={2}
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                ))
-              )}
-              <Path d={footD} stroke="#E3C98C" strokeWidth={stopSize * 0.3} strokeLinecap="round" fill="none" opacity={0.8} />
-              <Path d={footD} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={2} strokeDasharray="2 14" strokeLinecap="round" fill="none" />
-              <Path d={trailD} stroke="#DDB66A" strokeWidth={stopSize * 0.62} strokeLinecap="round" fill="none" />
-              <Path d={trailD} stroke="#F6D58E" strokeWidth={stopSize * 0.48} strokeLinecap="round" fill="none" />
-              <Path d={trailD} stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={3} strokeDasharray="2 16" strokeLinecap="round" fill="none" />
-            </Svg>
+            <MeadowGround W={W} H={H} trailD={trailD} footD={footD} stopSize={stopSize} />
           </Pressable>
 
           {/* ===== Left: Kaiten's Camp ===== */}
@@ -771,19 +778,13 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             x={0.2 * W}
             y={0.86 * H}
             size={Math.min(0.3 * W, 0.2 * H)}
-            onPress={() => {
-              burst(0.2 * W, 0.86 * H - Math.min(0.3 * W, 0.2 * H), ['💤', '💤', '😴']);
-              void say("Shh! This is where we sleep. Zzz!", 'chat');
-            }}
+            onPress={onTentE}
           />
           <Campfire
             x={0.46 * W}
             y={0.93 * H}
             size={Math.min(0.17 * W, 0.12 * H)}
-            onPress={() => {
-              burst(0.46 * W, 0.93 * H - Math.min(0.17 * W, 0.12 * H), ['✨', '🔥', '✨', '🍡']);
-              if (!isSpeaking()) void say('So warm and toasty! Marshmallows!', 'chat');
-            }}
+            onPress={onFireE}
           />
           {visibleBuilds.map((b) => {
             const site = siteOf(b.id);
@@ -796,10 +797,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
                 y={site.y}
                 size={site.size}
                 addingPiece={adding?.build === b.id ? adding.piece : null}
-                onAdded={(complete) => onAdded(b, complete)}
-                onPress={() => onSite(b)}
+                onAdded={siteHandlers[b.id].added}
+                onPress={siteHandlers[b.id].press}
                 launchKey={b.id === 'rocket' ? launchKey : 0}
-                onLanded={onLanded}
+                onLanded={onLandedE}
                 night={time === 'night'}
               />
             );
@@ -807,10 +808,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
           {/* ===== Middle: today's trail ===== */}
           {TREES.map((t, i) => (
-            <Tree key={`t${i}`} x={W + t.x * W} y={t.y * H} size={u * t.r} dark={t.dark} onBurst={burst} />
+            <Tree key={`t${i}`} x={W + t.x * W} y={t.y * H} size={u * t.r} dark={t.dark} onBurst={burstE} />
           ))}
           {FLOWERS.map((f, i) => (
-            <Flower key={`f${i}`} x={W + f.x * W} y={f.y * H} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burst} />
+            <Flower key={`f${i}`} x={W + f.x * W} y={f.y * H} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burstE} />
           ))}
 
           <TouchableOpacity
@@ -897,11 +898,11 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           })}
 
           {/* ===== Right: the pond, the sea and the dock ===== */}
-          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={() => burst(pondC.x, pondC.y - pondRy, ['💚', '✨'])} />
-          <Tree x={2 * W + 0.1 * W} y={0.3 * H} size={u * 0.06} onBurst={burst} />
-          <Tree x={2 * W + 0.62 * W} y={0.97 * H} size={u * 0.055} dark onBurst={burst} />
+          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} />
+          <Tree x={2 * W + 0.1 * W} y={0.3 * H} size={u * 0.06} onBurst={burstE} />
+          <Tree x={2 * W + 0.62 * W} y={0.97 * H} size={u * 0.055} dark onBurst={burstE} />
           {FLOWERS.slice(0, 4).map((f, i) => (
-            <Flower key={`pf${i}`} x={2 * W + ((f.x + 0.31) % 0.75) * W} y={((f.y + 0.4) % 0.95) * H + 10} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burst} />
+            <Flower key={`pf${i}`} x={2 * W + ((f.x + 0.31) % 0.75) * W} y={((f.y + 0.4) % 0.95) * H + 10} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burstE} />
           ))}
           <SeaAndDock
             seaX={seaX}
@@ -909,10 +910,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             height={H}
             dockY={dockY}
             size={dockSize}
-            onBoat={() => {
-              void say('All aboard! Off to the islands!', 'chat');
-              walkTo({ x: seaX - dockSize * 0.5, y: dockY + dockSize * 0.35 }, onMapPress);
-            }}
+            onBoat={onBoatE}
           />
 
           {/* Bushes everywhere; one hides today's ticket */}
@@ -924,7 +922,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
                 size={bushSize}
                 critter={b.critter}
                 hasTicket={ticketWaiting && i === luckyBush}
-                onTicket={() => void onTicket()}
+                onTicket={onTicketE}
               />
               {ticketWaiting && i === luckyBush && <Twinkle x={b.x + bushSize * 0.5} y={b.y - bushSize * 0.9} size={bushSize * 0.4} delay={i * 300} />}
             </React.Fragment>
@@ -948,11 +946,11 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
                 y={y}
                 size={size}
                 fresh={p.uid === freshUid}
-                onMove={onMove}
-                onTap={onThingTap}
-                onDragAt={onDragAt}
-                onDragState={(d) => setScrollEnabled(!d)}
-                onDropAt={onDropAt}
+                onMove={onMoveE}
+                onTap={onThingTapE}
+                onDragAt={onDragAtE}
+                onDragState={onDragStateE}
+                onDropAt={onDropAtE}
               />
             );
           })}
@@ -1036,6 +1034,62 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     </View>
   );
 }
+
+/**
+ * The grass, paths and trail, drawn as one tile per screen width: one huge
+ * picture (three screens wide, six thousand pixels on an iPad) is slow to
+ * scroll on iOS, screen-sized tiles are not. Memoized: it never changes
+ * while the child plays.
+ */
+const MeadowGround = React.memo(function MeadowGround({
+  W,
+  H,
+  trailD,
+  footD,
+  stopSize,
+}: {
+  W: number;
+  H: number;
+  trailD: string;
+  footD: string;
+  stopSize: number;
+}) {
+  return (
+    <View style={{ flexDirection: 'row' }}>
+      {[0, 1, 2].map((tile) => (
+        <Svg key={tile} width={W} height={H} viewBox={`${tile * W} 0 ${W} ${H}`}>
+          <Defs>
+            <LinearGradient id={`grass${tile}`} x1="0" y1="0" x2="0" y2="1">
+              <GradStop offset="0" stopColor="#A5E09A" />
+              <GradStop offset="1" stopColor="#5DB35C" />
+            </LinearGradient>
+          </Defs>
+          <Rect x={tile * W} y={0} width={W} height={H} fill={`url(#grass${tile})`} />
+          {tile === 0 && <Ellipse cx={0.5 * W} cy={0.62 * H} rx={0.48 * W} ry={0.36 * H} fill="#B9E3A0" opacity={0.7} />}
+          {TUFTS.map((t, i) => (
+            <Path
+              key={i}
+              d={`M ${tile * W + ((t.x + tile * 0.37) % 1) * W - 6} ${t.y * H} l 3 -9 l 3 9 l 3 -11 l 3 11`}
+              stroke="#4E9F4C"
+              strokeWidth={2}
+              fill="none"
+              strokeLinecap="round"
+            />
+          ))}
+          <Path d={footD} stroke="#E3C98C" strokeWidth={stopSize * 0.3} strokeLinecap="round" fill="none" opacity={0.8} />
+          <Path d={footD} stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={2} strokeDasharray="2 14" strokeLinecap="round" fill="none" />
+          {tile === 1 && (
+            <>
+              <Path d={trailD} stroke="#DDB66A" strokeWidth={stopSize * 0.62} strokeLinecap="round" fill="none" />
+              <Path d={trailD} stroke="#F6D58E" strokeWidth={stopSize * 0.48} strokeLinecap="round" fill="none" />
+              <Path d={trailD} stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={3} strokeDasharray="2 16" strokeLinecap="round" fill="none" />
+            </>
+          )}
+        </Svg>
+      ))}
+    </View>
+  );
+});
 
 /** A footprint that fades */
 function Footprint({ x, y, size, flip }: { x: number; y: number; size: number; flip: boolean }) {
