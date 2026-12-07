@@ -377,9 +377,6 @@ export default function ActivityScreen() {
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);
   // Landscape tablets/unfolded phones are short: move the explorer into the
   // top bar so the game gets the vertical space.
-  // Tuck the explorers into the top bar when vertical space is tight (landscape
-  // tablets, small phones like iPhone SE) so the answers stay on screen
-  const compactParty = (layout.isLandscape && layout.sizeClass !== 'compact') || layout.height < 720;
 
   const GameComponent = {
     colors: ColoringGame,
@@ -427,7 +424,7 @@ export default function ActivityScreen() {
       >
         <TouchableOpacity
           onPress={() => router.back()}
-          style={[styles.backButton, { width: s(48), height: s(48), borderRadius: s(14) }]}
+          style={[styles.backButton, { width: s(56), height: s(56), borderRadius: s(14) }]}
           activeOpacity={0.6}
           accessibilityRole="button"
           accessibilityLabel="Back to the map"
@@ -450,19 +447,12 @@ export default function ActivityScreen() {
             </View>
           )}
         </View>
-        {compactParty ? (
-          <View style={{ width: s(48), alignItems: 'center' }}>
-            <ExplorerParty size="compact" baseSize={44} reactive />
-          </View>
-        ) : (
-          <View style={{ width: s(48) }} />
-        )}
-      </View>
-      {!compactParty && (
-        <View style={styles.partyBar}>
-          <ExplorerParty size="compact" baseSize={72} speechLine={`Quest: ${islandName}`} reactive />
+        {/* Kaiten lives in the top bar, so the question and answers always fit
+            on screen. Tap him to hear the question again. */}
+        <View style={{ width: s(56), alignItems: 'center' }}>
+          <ExplorerParty size="compact" baseSize={54} reactive />
         </View>
-      )}
+      </View>
       {/* Zero-height anchor so the burst sits just below the bar, not under the notch */}
       <View style={styles.burstAnchor} pointerEvents="none">
         <CelebrationBurst trigger={celebrationTick} />
@@ -596,10 +586,5 @@ const styles = StyleSheet.create({
   comboText: {
     color: '#FFFFFF',
     fontWeight: '900',
-  },
-  partyBar: {
-    alignItems: 'center',
-    paddingBottom: 4,
-    zIndex: 25,
   },
 });

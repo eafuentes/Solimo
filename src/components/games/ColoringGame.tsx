@@ -9,6 +9,7 @@ import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { seededShuffle } from '../../lib/gameUtils';
 import { useLayout } from '@/lib/layout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
 import { Crayon, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
@@ -112,8 +113,17 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     return seededShuffle([targetColor, ...picked], sessionRound * 7 + step);
   }, [difficulty, targetColor, sessionRound, step]);
 
-  // Canvas size: as big as fits
-  const canvasW = Math.round(Math.min(layout.width - layout.gutter * 2 - 8, layout.height * 0.62, 640));
+  // Crayons: all in one row, sized to fit it
+  const rowW = Math.min(layout.width, layout.contentMaxWidth) - layout.gutter * 2 - s(24) - 6;
+  const crayonGap = s(crayons.length > 5 ? 6 : 10);
+  const crayonSize = Math.min(s(44), Math.floor((rowW - crayonGap * (crayons.length - 1)) / (crayons.length * 1.2)));
+  // Canvas: as big as fits with the question above and the crayons below
+  // (the picture is 300×240), so nothing is ever below the fold
+  const insets = useSafeAreaInsets();
+  const below = crayonSize * 2.1 + crayonSize * 0.35 + s(20) + s(15) * 1.4 + 36; // crayons, lift, box, hint
+  const above = s(56) + 20 + s(26) * 2.6 + 16; // top bar, question (up to two lines)
+  const fitH = layout.height - insets.top - insets.bottom - above - below - s(12) * 1.4 - 24 - 40;
+  const canvasW = Math.round(Math.max(200, Math.min(layout.width - layout.gutter * 2 - 8, fitH * 1.25, 640)));
 
   const glow = useGlow(glowTarget, step);
 
@@ -206,7 +216,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
           {crayon ? `👆 Now tap ${target.name.toLowerCase()}!` : '👇 Pick a crayon'}
         </Text>
 
-        <View style={[coloringStyles.crayonBox, { gap: s(10), paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
+        <View style={[coloringStyles.crayonBox, { flexWrap: 'nowrap', gap: crayonGap, paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
           {crayons.map((c) => (
             <Crayon
               key={c}
@@ -214,7 +224,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
               label={c}
               selected={crayon === c}
               hint={answerHint.showHint && c === targetColor}
-              size={s(crayons.length > 5 ? 36 : 44)}
+              size={crayonSize}
               onPress={() => pickCrayon(c)}
             />
           ))}

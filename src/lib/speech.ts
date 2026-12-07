@@ -361,6 +361,27 @@ export function speak(text: string, options?: Speech.SpeechOptions): void {
   void say(text, 'chat').then(() => options?.onDone?.());
 }
 
+// ── What the game is asking right now ───────────────────────────
+// A child who can't read needs to hear the question again whenever they
+// want: tapping Kaiten in a game repeats it, and so does a quiet stretch.
+
+let currentQuestion: string | null = null;
+
+export function setCurrentQuestion(text: string | null): void {
+  currentQuestion = text;
+}
+
+export function getCurrentQuestion(): string | null {
+  return currentQuestion;
+}
+
+/** Ask the current question again (cuts off whatever is playing) */
+export function repeatQuestion(): boolean {
+  if (!currentQuestion) return false;
+  void say(currentQuestion, 'question');
+  return true;
+}
+
 /** True while the narrator is mid-line */
 export function isSpeaking(): boolean {
   return current !== null;

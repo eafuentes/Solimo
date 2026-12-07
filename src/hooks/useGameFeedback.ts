@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
-import { say, stopSpeaking, type VoiceMood } from '@/lib/speech';
+import { say, setCurrentQuestion, stopSpeaking, type VoiceMood } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
 import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
@@ -111,7 +111,10 @@ export function useGameFeedback() {
 
   // Stop speech on unmount to prevent orphaned audio
   useEffect(() => {
-    return () => stopSpeaking();
+    return () => {
+      stopSpeaking();
+      setCurrentQuestion(null);
+    };
   }, []);
 
   /** Speak text in a preset mood; resolves when it has been said */
@@ -128,6 +131,8 @@ export function useGameFeedback() {
    */
   const speakQuestion = useCallback((text: string, delay = 250) => {
     let cancelled = false;
+    // Kaiten repeats it when tapped, or when the child goes quiet
+    setCurrentQuestion(text);
     const timeout = setTimeout(() => {
       void say(text, 'question', { interrupt: false, isCancelled: () => cancelled });
     }, delay);

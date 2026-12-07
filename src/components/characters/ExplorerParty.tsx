@@ -14,7 +14,7 @@ import Animated, {
 import { useAtomValue } from 'jotai';
 import { CharacterMood, characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
 import { useLayout } from '@/lib/layout';
-import { isSpeaking, say } from '@/lib/speech';
+import { getCurrentQuestion, isSpeaking, repeatQuestion, say } from '@/lib/speech';
 import { playEffect } from '@/lib/sfx';
 import { CHEERS, NUDGES, TAP_LINES, STREAK_LINES, IDLE_LINE } from '@/lib/kaitenLines';
 
@@ -27,7 +27,7 @@ const BODY_SCALE = 1.3;
 const BUST_BELOW = 60;
 
 /** No answer for a while: a calm, no-pressure reminder (once per question) */
-const IDLE_MS = 15000;
+const IDLE_MS = 12000;
 
 interface ExplorerPartyProps {
   size?: 'compact' | 'hero';
@@ -79,6 +79,13 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
     void playEffect('hop', 0.5);
     hop(s(speechLine ? 14 : 5));
     tilt.value = withSequence(withTiming(6, { duration: 90 }), withTiming(-6, { duration: 90 }), withTiming(0, { duration: 90 }));
+    // In a game, tapping him asks the question again (he can't read it yet)
+    if (reactive && getCurrentQuestion()) {
+      burst(['🔊', '✨']);
+      showReaction(['🔊', getCurrentQuestion()!], 2400);
+      repeatQuestion();
+      return;
+    }
     burst(line[0] === '👶' ? ['💕', '🍼', '💕'] : ['❤️', '⭐', '💛']);
     showReaction(line, 2000);
     // Talk back, but never over a question or praise
@@ -103,7 +110,11 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
   // Stuck for a while? One calm reminder; the clock restarts on every answer
   useEffect(() => {
     if (!reactive || mood !== 'idle') return;
-    const t = setTimeout(() => showReaction(IDLE_LINE, 3000), IDLE_MS);
+    const t = setTimeout(() => {
+      showReaction(IDLE_LINE, 3000);
+      // Say what to do again, in case it was missed (never over another line)
+      if (!isSpeaking()) repeatQuestion();
+    }, IDLE_MS);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reactive, mood, celebrationTick]);

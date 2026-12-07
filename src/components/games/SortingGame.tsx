@@ -604,10 +604,10 @@ export const SortingGame: React.FC<SortingGameProps> = ({
     labelOf: (q) => `${correctOptionText(q)} (${q.text})`,
   });
   const q = useMemo(() => {
-    const prompts = [qBase.text, `New challenge: ${qBase.text}`, `Let's sort! ${qBase.text}`];
+    // Just the question: a lead-in is more words to wait through
     return {
       ...qBase,
-      text: prompts[(sessionRound + currentQuestion) % prompts.length],
+      text: qBase.text,
       items: seededShuffle(qBase.items, sessionRound * 1000 + currentQuestion + 37),
     };
   }, [qBase, sessionRound, currentQuestion]);
