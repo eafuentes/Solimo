@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
@@ -673,6 +674,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s: scaled } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
@@ -704,17 +706,12 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
     labelOf: (q) => q.shape,
   });
   const q = useMemo(() => {
-    const promptStyles = [
-      qBase.text,
-      `Find this shape: ${qBase.text}`,
-      `Quick challenge: ${qBase.text}`,
-    ];
     return {
       ...qBase,
-      // Generated "What shape is…?" questions already read as a full question
-      text: (qBase as { picture?: string }).picture
-        ? qBase.text
-        : promptStyles[(sessionRound + currentQuestion) % promptStyles.length],
+      // Just the question: no "Find this shape:" / "Quick challenge:" lead-in.
+      // A child who can't read yet has to hear the whole line before playing,
+      // so every extra word is waiting.
+      text: qBase.text,
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 23),
     };
   }, [qBase, sessionRound, currentQuestion]);
@@ -818,7 +815,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   tapTarget="camp"
-                  size={100}
+                  size={scaled(100)}
                   hint={answerHint.showHint && option.correct}
                 />
               </View>

@@ -8,11 +8,34 @@ import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
+import { createSeededRng, seededInt, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
 import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
+import { useLayout } from '@/lib/layout';
+
+/** Words for the pattern pieces, so Kaiten can read a pattern out loud */
+const SAY_NAMES: Record<string, string> = {
+  '🔴': 'red', '🔵': 'blue', '🟢': 'green', '🟡': 'yellow', '🟣': 'purple', '🟠': 'orange',
+  '⭐': 'star', '🌙': 'moon', '🍎': 'apple', '🍌': 'banana', '🍊': 'orange', '🍋': 'lemon',
+  '🐱': 'cat', '🐶': 'dog', '🐰': 'bunny', '❤️': 'red heart', '💙': 'blue heart', '💚': 'green heart',
+  '⬆️': 'up', '➡️': 'right', '⬇️': 'down', '🔺': 'triangle', '🔶': 'orange diamond', '🔷': 'blue diamond',
+};
+
+/** The pieces of a pattern, in order (the ❓ at the end is the gap) */
+const piecesOf = (pattern: string) => pattern.split(/\s+/).filter((t) => t && t !== '❓');
+
+/**
+ * Read the pattern like a chant: "Red, blue, red, blue... what comes next?"
+ * Hearing the rhythm helps pre-readers more than seeing it.
+ */
+function spokenPattern(pattern: string, fallback: string): string {
+  const pieces = piecesOf(pattern);
+  const words = pieces.map((p) => SAY_NAMES[p] ?? (/^-?\d+$/.test(p) ? p : null));
+  if (words.some((w) => w === null)) return fallback;
+  return `${words.join(', ')}... What comes next?`;
+}
 
 interface PatternOption {
   id: string;
@@ -62,11 +85,10 @@ function buildPatternQuestions(ageBand: AgeBand, sessionRound: number): PatternQ
 
     for (let i = 0; i < 6; i++) {
       const [a, b] = emojiPairs[seededInt(rng, 0, emojiPairs.length - 1)];
-      const correct = b;
       questions.push({
         text: 'What comes next?',
-        pattern: `${a} ${b} ${a} ${b} ${a} ❓`,
-        options: makePatternOptions(correct, seededShuffle([a, '🟣', '🟠', '💚'], i + sessionRound), i + sessionRound),
+        pattern: `${a} ${b} ${a} ${b} ❓`,
+        options: makePatternOptions(a, seededShuffle([b, '🟣', '🟠', '💚'], i + sessionRound), i + sessionRound),
       });
     }
   } else if (ageBand === '5-6') {
@@ -77,23 +99,38 @@ function buildPatternQuestions(ageBand: AgeBand, sessionRound: number): PatternQ
       ['🐶', '🐱', '🐰'],
     ];
 
+    const pairs = [
+      ['🔴', '🔵'],
+      ['⭐', '🌙'],
+      ['🍎', '🍌'],
+      ['🐱', '🐶'],
+      ['🟡', '🟢'],
+    ];
     for (let i = 0; i < 6; i++) {
+      // Warm up with simple AB patterns (a stop on the trail is only 3 questions)
+      if (i < 2) {
+        const [a, b] = pairs[seededInt(rng, 0, pairs.length - 1)];
+        questions.push({
+          text: 'What comes next?',
+          pattern: `${a} ${b} ${a} ${b} ${a} ❓`,
+          options: makePatternOptions(b, seededShuffle([a, '🟣', '🟠'], i + sessionRound * 5), i + sessionRound * 5),
+        });
+        continue;
+      }
       const useTriplet = rng() > 0.5;
       if (useTriplet) {
         const [a, b, c] = triplets[seededInt(rng, 0, triplets.length - 1)];
-        const correct = b;
         questions.push({
           text: 'What comes next?',
-          pattern: `${a} ${b} ${c} ${a} ${b} ${c} ${a} ❓`,
-          options: makePatternOptions(correct, seededShuffle([a, c, '🔶', '🔷'], i + sessionRound * 3), i + sessionRound * 3),
+          pattern: `${a} ${b} ${c} ${a} ${b} ❓`,
+          options: makePatternOptions(c, seededShuffle([a, b, '🔶'], i + sessionRound * 3), i + sessionRound * 3),
         });
       } else {
         const [a, b] = seededShuffle(['🔺', '🔵', '🟡', '🟢'], seededInt(rng, 1, 9999)).slice(0, 2);
-        const correct = b;
         questions.push({
           text: 'What comes next?',
-          pattern: `${a} ${b} ${b} ${a} ${b} ${b} ${a} ❓`,
-          options: makePatternOptions(correct, seededShuffle([a, '🔴', '🟣', '🟠'], i + sessionRound * 7), i + sessionRound * 7),
+          pattern: `${a} ${b} ${b} ${a} ${b} ❓`,
+          options: makePatternOptions(b, seededShuffle([a, '🔴', '🟣'], i + sessionRound * 7), i + sessionRound * 7),
         });
       }
     }
@@ -212,19 +249,12 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
   const [busy, setBusy] = useState(false);
   const answerHint = useAnswerHint(currentQuestion);
-  const [collected, setCollected] = useState<string[]>([]);
-  useEffect(() => setCollected([]), [sessionRound]);
   const [stepCount, setStepCount] = useState(0);
   const questions = useMemo(() => buildPatternQuestions(ageBand, sessionRound), [ageBand, sessionRound]);
 
-  const questionOrder = useMemo(
-    () => getSessionQuestionOrder(questions.length, sessionRound),
-    [questions.length, sessionRound]
-  );
-  const orderedQuestions = useMemo(
-    () => questionOrder.map((i) => questions[i]),
-    [questionOrder, questions]
-  );
+  // Keep the built order: easy patterns come first (each session's set is already different)
+  const orderedQuestions = questions;
+  const { s: scaled, width: layoutWidth } = useLayout();
   // Spaced repetition: due reviews first, missed questions come back later
   const { current: q, kind: questionKind, reportAnswer } = useQuestionQueue({
     activity: 'patterns',
@@ -246,9 +276,10 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
     setStepCount(0);
   }, [currentQuestion]);
 
+  const spoken = spokenPattern(q.pattern, q.text);
   useEffect(() => {
-    return speakQuestion(q.text);
-  }, [currentQuestion, speakQuestion, q.text]);
+    return speakQuestion(spoken);
+  }, [currentQuestion, speakQuestion, spoken]);
 
   const placeStone = useCallback(
     async (option: PatternOption) => {
@@ -261,7 +292,6 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
 
       if (option.correct) {
         setStepCount((s) => s + 1);
-        setCollected((c) => [...c, option.label]);
         await handleGenericCorrect(onCorrect, () => {
           fadeToNextQuestion(() => {
             setSelectedId(null);
@@ -283,6 +313,13 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
     [busy, selectedId, handleGenericCorrect, handleGenericWrong, onCorrect, onWrong, fadeToNextQuestion, reportAnswer]
   );
 
+  // Stones fit the row on a phone; answers are big enough to see the colors at a glance
+  // Row = pieces + the gap stone (1.25 wide) + 8pt gaps, inside the board's padding
+  const pieceCount = piecesOf(q.pattern).length;
+  const rowWidth = Math.min(layoutWidth, 760) - 110;
+  const stoneSize = Math.min(scaled(64), Math.floor((rowWidth - (pieceCount + 1) * scaled(8)) / (pieceCount + 1.25)));
+  const answerSize = scaled(96);
+
   const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
     if (zoneId !== 'stone' || busy || selectedId) return null;
     const option = options.find((o) => o.id === itemId);
@@ -296,28 +333,34 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
       <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{q.text}</QuestionText>
-        <VoiceButton text={q.text} style={styles.voiceButton} />
+        <VoiceButton text={spoken} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
         <SceneCanvas title="Stepping Stones — place the next stone!">
-          <Text style={styles.patternText}>{q.pattern} ?</Text>
-          <Text style={styles.walkLine}>{'👣'.repeat(Math.min(stepCount, 5))}</Text>
-          <DropZone
-            zoneId="stone"
-            label="Next stone"
-            emoji="🪨"
-            highlight={pendingOptionId !== null}
-            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, stone: layout }))}
-            onPress={(): DropResult => {
-              if (!pendingOptionId || busy || selectedId) return null;
-              const option = options.find((o) => o.id === pendingOptionId);
-              if (!option) return null;
-              void placeStone(option);
-              return option.correct ? 'correct' : 'wrong';
-            }}
-            collected={collected}
-          />
+          {/* The pattern as stepping stones; the last stone is the gap to fill */}
+          <View style={[styles.row, { gap: scaled(8) }]}>
+            {piecesOf(q.pattern).map((piece, i) => (
+              <PatternStone key={`${currentQuestion}-${i}`} piece={piece} size={stoneSize} delay={i * 110} />
+            ))}
+            <View style={{ width: stoneSize * 1.25, height: stoneSize * 1.45 }}>
+              <DropZone
+                zoneId="stone"
+                label=""
+                emoji="❓"
+                highlight={pendingOptionId !== null}
+                onLayout={(layout) => setZoneLayouts((z) => ({ ...z, stone: layout }))}
+                onPress={(): DropResult => {
+                  if (!pendingOptionId || busy || selectedId) return null;
+                  const option = options.find((o) => o.id === pendingOptionId);
+                  if (!option) return null;
+                  void placeStone(option);
+                  return option.correct ? 'correct' : 'wrong';
+                }}
+              />
+            </View>
+          </View>
+          <Text style={[styles.walkLine, { fontSize: scaled(20) }]}>{'👣'.repeat(Math.min(stepCount, 5))}</Text>
         </SceneCanvas>
 
         <View style={styles.optionsContainer}>
@@ -325,13 +368,13 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <View>
                 <DraggableItem
-                  item={{ id: option.id, label: option.label, emoji: '🪨' }}
+                  item={{ id: option.id, label: option.label }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   tapTarget="stone"
                   hint={answerHint.showHint && option.correct}
-                  size={76}
+                  size={answerSize}
                 />
               </View>
             </Animated.View>
@@ -342,7 +385,51 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   );
 };
 
+/** One piece of the pattern on a stepping stone; they pop in one after another */
+function PatternStone({ piece, size, delay }: { piece: string; size: number; delay: number }) {
+  const pop = React.useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(delay),
+      Animated.spring(pop, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
+    ]).start();
+  }, [pop, delay]);
+  const isNumber = /^[\d→-]+$/.test(piece);
+  return (
+    <Animated.View
+      style={[
+        styles.stone,
+        {
+          width: size,
+          height: size,
+          borderRadius: size * 0.42,
+          opacity: pop,
+          transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }],
+        },
+      ]}
+    >
+      <Text
+        style={{ fontSize: isNumber ? size * 0.4 : size * 0.58, fontWeight: '900', color: '#3B0764' }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {piece}
+      </Text>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', width: '100%' },
+  stone: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E5E7EB',
+    borderWidth: 3,
+    borderColor: '#D1D5DB',
+    borderBottomWidth: 7,
+    borderBottomColor: '#9CA3AF',
+  },
   headerSection: {
     flexDirection: 'row',
     alignItems: 'center',

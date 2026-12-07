@@ -569,10 +569,10 @@ export const LogicGame: React.FC<LogicGameProps> = ({
     labelOf: (q) => q.instruction,
   });
   const q = useMemo(() => {
-    const prompts = [qBase.text, `Think about this: ${qBase.text}`, `Brain boost: ${qBase.text}`];
     return {
       ...qBase,
-      text: prompts[(sessionRound + currentQuestion) % prompts.length],
+      // Just the question: lead-ins ("Think about this:") are only more to read
+      text: qBase.text,
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 53),
     };
   }, [qBase, sessionRound, currentQuestion]);

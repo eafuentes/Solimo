@@ -235,6 +235,8 @@ export function DraggableItem({
           ref={viewRef}
           onPress={handleTap}
           disabled={disabled || (!onTapSend && !tapTarget)}
+          accessibilityRole="button"
+          accessibilityLabel={`Answer: ${item.label || item.emoji || ''}`}
           style={[
             styles.item,
             {
