@@ -70,6 +70,7 @@ export default function RootLayout() {
           <Stack.Screen name="studio" options={{ title: 'Coloring Studio' }} />
           <Stack.Screen name="shop" options={{ title: 'Explorer Shop' }} />
           <Stack.Screen name="voice" options={{ title: "Kaiten's voice" }} />
+          <Stack.Screen name="map" options={{ title: 'Island map' }} />
         </Stack>
       </JotaiProvider>
     </GestureHandlerRootView>

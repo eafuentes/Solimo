@@ -40,6 +40,7 @@ import { rememberTouch } from '@/lib/touch';
 import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
 import { IslandArrival } from '@/components/world/IslandArrival';
+import { STOP_LENGTH, markStopDone } from '@/lib/dailyPath';
 import { addIslandFlag } from '../src/lib/storage';
 import { say, stopSpeaking } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
@@ -92,7 +93,9 @@ export default function ActivityScreen() {
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const { s } = layout;
-  const { activityId } = useLocalSearchParams<{ activityId: string }>();
+  const { activityId, stop } = useLocalSearchParams<{ activityId: string; stop?: string }>();
+  // Played as a stop on today's trail (home screen): a short game, and the stop is ticked off
+  const stopIndex = stop !== undefined && stop !== '' && !Number.isNaN(Number(stop)) ? Number(stop) : null;
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
   const [difficulty, setDifficulty] = useState(1);
   // Level when the session started: fixes the Memory board size for the session
@@ -151,7 +154,8 @@ export default function ActivityScreen() {
   // Writing should never be timed — it contradicts fine motor development
   const isTimedMode = activityId !== 'writing' && (ageBand === '7-8' || ageBand === '9-10');
   const timerSeconds = ageBand === '9-10' ? TIMER_SECONDS_9_10 : TIMER_SECONDS_7_8;
-  const requiredCorrect = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
+  const fullLength = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
+  const requiredCorrect = stopIndex !== null && activityId !== 'memory' ? Math.min(fullLength, STOP_LENGTH) : fullLength;
 
   const difficultyManagerRef = useRef<DifficultyManager | null>(null);
   difficultyManagerRef.current = difficultyManager;
@@ -270,6 +274,7 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
+    if (stopIndex !== null) void markStopDone(stopIndex);
     // One sticker per finished quest — opened by the child on the end screen
     let cancelled = false;
     awardSticker(activityId as ActivityId)
@@ -475,7 +480,9 @@ export default function ActivityScreen() {
             activeOpacity={0.8}
             accessibilityRole="button"
           >
-            <Text style={[styles.homeButtonText, { fontSize: s(20) }]}>🗺️ Back to the Map</Text>
+            <Text style={[styles.homeButtonText, { fontSize: s(20) }]}>
+              {stopIndex !== null ? '👣 Back to the trail' : '🗺️ Back to the Map'}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity

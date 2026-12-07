@@ -97,6 +97,15 @@ export async function awardTickets(
   return { lines, total, state };
 }
 
+/** A bonus outside a quest (the trail's treasure chest) */
+export async function addBonusTickets(amount: number): Promise<TicketState> {
+  const state = await getTickets();
+  state.balance += amount;
+  state.lifetime += amount;
+  await save(state);
+  return state;
+}
+
 /** Spend tickets on a prize. Returns the new state, or null if it can't be bought. */
 export async function buyPrize(prizeId: string, cost: number): Promise<TicketState | null> {
   const state = await getTickets();
