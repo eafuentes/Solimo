@@ -12,6 +12,7 @@ import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQu
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { ExplorerParty } from '@/components/characters/ExplorerParty';
+import { useGameScene } from '@/lib/gameScene';
 
 interface LogicOption {
   id: string;
@@ -545,6 +546,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const { s: scaled } = useLayout();
+  const scene = useGameScene();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
 
@@ -619,7 +621,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
       <Animated.View style={{ opacity: contentOpacity, width: '100%' }}>
         <SceneCanvas title="Lookout Hill">
           <ExplorerParty size="compact" speechLine={q.instruction} />
-          <Text style={[styles.sceneHint, { fontSize: scaled(14) }]}>Tap a clue in the scene!</Text>
+          <Text style={[styles.sceneHint, { fontSize: scaled(14) }]}>👇 Tap the right answer!</Text>
         </SceneCanvas>
         <View style={styles.optionsContainer}>
           {options.map((option) => (
@@ -630,12 +632,23 @@ export const LogicGame: React.FC<LogicGameProps> = ({
                 style={[
                   styles.sceneClue,
                   { paddingVertical: scaled(20), minHeight: scaled(72) },
+                  scene && {
+                    backgroundColor: scene.tile.face,
+                    borderColor: scene.tile.edge,
+                    borderWidth: 4,
+                    borderBottomWidth: 9,
+                    borderRadius: 22,
+                    shadowOpacity: 0,
+                    elevation: 0,
+                  },
                   selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
                   selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
                 ]}
               >
                 <Text style={[styles.optionEmoji, { fontSize: scaled(40) }]}>{option.emoji}</Text>
-                <Text style={[styles.optionLabel, { fontSize: scaled(20) }]}>{option.label}</Text>
+                <Text style={[styles.optionLabel, { fontSize: scaled(20) }, scene && { color: scene.tile.text, fontWeight: '900' }]}>
+                  {option.label}
+                </Text>
               </Pressable>
             </Animated.View>
           ))}

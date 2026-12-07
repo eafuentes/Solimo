@@ -818,7 +818,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   tapTarget="camp"
-                  size={80}
+                  size={100}
                   hint={answerHint.showHint && option.correct}
                 />
               </View>
@@ -854,7 +854,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     minHeight: 130,
   },
-  optionsContainer: { width: '100%', gap: 14 },
+  optionsContainer: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   optionButton: {
     paddingVertical: 22,
     borderRadius: 20,

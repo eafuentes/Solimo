@@ -9,6 +9,7 @@ import { VoiceButton } from '../VoiceButton';
 import { shuffleArray } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { memoryPairCount, memoryPeekMs } from '../../lib/difficulty';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 interface MemoryGameProps {
   ageBand: AgeBand;
@@ -335,11 +336,10 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     styles.card,
                     styles.cardBack,
                     { width: cardSize, height: cardSize },
-                    card.matched && styles.cardMatched,
                     { transform: [{ rotateY: frontInterpolate }] },
                   ]}
                 >
-                  <Text style={[styles.cardBackText, { fontSize: Math.round(cardSize * 0.38) }]}>🧳</Text>
+                  <ChestLid size={cardSize} />
                 </Animated.View>
 
                 <Animated.View
@@ -401,29 +401,57 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   cardBack: {
-    backgroundColor: '#7C4DFF',
+    backgroundColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
   },
+  // The open chest: a cream inside with a gold rim and a chunky wooden edge
   cardFront: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#E0E0E0',
+    backgroundColor: '#FFF8E1',
+    borderWidth: 4,
+    borderColor: '#F2C14E',
+    borderBottomWidth: 9,
+    borderBottomColor: '#8A5523',
   },
   cardMatched: {
-    borderWidth: 3,
-    borderColor: '#16A34A',
-    backgroundColor: '#F0FFF4',
+    borderColor: '#22C55E',
+    borderBottomColor: '#15803D',
+    backgroundColor: '#ECFDF3',
     opacity: 1,
   },
   cardTouchable: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardBackText: {
-    fontSize: 30,
-  },
   cardEmoji: {
     fontSize: 34,
   },
 });
+
+/** A closed treasure chest: what a hidden card looks like in Treasure Forest */
+function ChestLid({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Ellipse cx={50} cy={93} rx={40} ry={5} fill="rgba(0,0,0,0.18)" />
+      {/* body */}
+      <Rect x={8} y={46} width={84} height={44} rx={7} fill="#B7742F" stroke="#5E3510" strokeWidth={3} />
+      <Path d="M14 62 H86 M14 76 H86" stroke="#9A5E24" strokeWidth={2} />
+      {/* lid */}
+      <Path d="M8 48 V36 Q8 12 50 12 Q92 12 92 36 V48 Z" fill="#C98A4B" stroke="#5E3510" strokeWidth={3} />
+      <Path d="M18 30 Q50 18 82 30" stroke="#E0AA6E" strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* rim between lid and body */}
+      <Rect x={8} y={44} width={84} height={7} fill="#7A4A1E" stroke="#5E3510" strokeWidth={2} />
+      {/* gold straps */}
+      <Rect x={20} y={14} width={8} height={76} fill="#F2C14E" stroke="#A16207" strokeWidth={2} />
+      <Rect x={72} y={14} width={8} height={76} fill="#F2C14E" stroke="#A16207" strokeWidth={2} />
+      {/* latch with a keyhole */}
+      <Rect x={40} y={38} width={20} height={22} rx={4} fill="#FFD34D" stroke="#A16207" strokeWidth={2.5} />
+      <Circle cx={50} cy={47} r={3} fill="#5E3510" />
+      <Path d="M50 48 V54" stroke="#5E3510" strokeWidth={3} strokeLinecap="round" />
+      {/* sparkle */}
+      <Path d="M84 8 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#FFFFFF" />
+    </Svg>
+  );
+}
 
 export default MemoryGame;
