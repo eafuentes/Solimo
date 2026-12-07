@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import type { Placed } from '@/lib/camp';
+import { motionOf, type Placed } from '@/lib/camp';
 
 /**
  * Something from the backpack standing on the meadow. Drag it anywhere (it
@@ -46,6 +46,9 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
   // A gentle idle sway, each thing at its own pace
   const sway = useSharedValue(0);
   const seed = useRef((item.uid.charCodeAt(item.uid.length - 1) % 7) / 7).current;
+  // Animals walk about, birds and butterflies flutter, frogs and dolphins jump
+  const motion = motionOf(item);
+  const phase = useSharedValue(seed * 2);
 
   useEffect(() => {
     bx.value = x;
@@ -60,6 +63,9 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
       seed * 900,
       withRepeat(withTiming(1, { duration: 1400 + seed * 600, easing: Easing.inOut(Easing.sin) }), -1, true)
     );
+    const period = { still: 4000, walk: 7000, slow: 14000, fly: 5000, jump: 3200, bob: 3000, hover: 3600 }[motion] * (0.85 + seed * 0.3);
+    phase.value = seed * 2;
+    phase.value = withRepeat(withTiming(seed * 2 + 2, { duration: period, easing: Easing.linear }), -1, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -106,24 +112,64 @@ export function PlacedThing({ item, x, y, size, fresh, onMove, onTap, onDragAt, 
       runOnJS(onTap)(item.uid);
     });
 
-  const style = useAnimatedStyle(() => ({
-    opacity: gone.value,
-    transform: [
-      { translateX: bx.value + tx.value - size / 2 },
-      { translateY: by.value + ty.value - size - lift.value * 14 - hop.value * size * 0.45 },
-      { scale: 1 + lift.value * 0.18 },
-      { rotate: `${(sway.value - 0.5) * 6}deg` },
-    ],
-    zIndex: lift.value > 0.01 ? 60 : 3,
-  }));
-  const shadow = useAnimatedStyle(() => ({
-    opacity: 0.25 - lift.value * 0.12,
-    transform: [
-      { translateX: bx.value + tx.value - size * 0.35 },
-      { translateY: by.value + ty.value - size * 0.08 },
-      { scale: 1 - lift.value * 0.25 },
-    ],
-  }));
+  /** Where the motion puts it right now: [dx, dy (up is negative), facing, spin] */
+  const wander = (): [number, number, number, number] => {
+    'worklet';
+    const p = phase.value;
+    const free = 1 - lift.value;
+    const pi = Math.PI;
+    switch (motion) {
+      case 'walk':
+      case 'slow': {
+        const dx = -Math.cos(pi * p) * size * (motion === 'slow' ? 0.5 : 0.9);
+        // Little steps as it goes
+        const step = motion === 'walk' ? -Math.abs(Math.sin(pi * p * 8)) * size * 0.08 : 0;
+        // Emoji animals face left: flip while moving right
+        return [dx * free, step * free, Math.sin(pi * p) > 0 ? -1 : 1, 0];
+      }
+      case 'fly':
+        return [Math.sin(pi * p) * size * 0.7 * free, (-size * 0.45 + Math.sin(2 * pi * p) * size * 0.25) * free, Math.cos(pi * p) > 0 ? -1 : 1, 0];
+      case 'jump': {
+        const t = p % 1;
+        const up = t > 0.72 ? Math.sin((pi * (t - 0.72)) / 0.28) : 0;
+        return [0, -up * size * 0.9 * free, 1, up * 360 * free];
+      }
+      case 'bob':
+        return [0, Math.sin(2 * pi * p) * size * 0.07 * free, 1, 0];
+      case 'hover':
+        return [0, (-size * 0.25 + Math.sin(2 * pi * p) * size * 0.15) * free, 1, 0];
+      default:
+        return [0, 0, 1, 0];
+    }
+  };
+
+  const style = useAnimatedStyle(() => {
+    const [dx, dy, face, spin] = wander();
+    return {
+      opacity: gone.value,
+      transform: [
+        { translateX: bx.value + tx.value + dx - size / 2 },
+        { translateY: by.value + ty.value + dy - size - lift.value * 14 - hop.value * size * 0.45 },
+        { scale: 1 + lift.value * 0.18 },
+        { rotate: `${(sway.value - 0.5) * 6 + spin}deg` },
+        { scaleX: face },
+      ],
+      zIndex: lift.value > 0.01 ? 60 : 3,
+    };
+  });
+  const shadow = useAnimatedStyle(() => {
+    const [dx, dy] = wander();
+    // The shadow stays on the ground and shrinks when the thing is up in the air
+    const air = Math.min(1, -dy / size);
+    return {
+      opacity: 0.25 - lift.value * 0.12 - air * 0.12,
+      transform: [
+        { translateX: bx.value + tx.value + dx - size * 0.35 },
+        { translateY: by.value + ty.value - size * 0.08 },
+        { scale: 1 - lift.value * 0.25 - air * 0.4 },
+      ],
+    };
+  });
 
   return (
     <>

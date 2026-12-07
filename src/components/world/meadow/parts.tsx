@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { playEffect } from '@/lib/sfx';
 
 /** The meadow's little things: each one answers a touch */
@@ -275,6 +275,90 @@ export function ChestBurst({ x, y, size, emojis = ['🎟️', '🎟️', '✨'] 
         </Animated.Text>
       ))}
     </View>
+  );
+}
+
+/** A soft warm light (the campfire, a window at night) that flickers */
+export function Glow({ x, y, r, color = '#FFB347', flicker = true }: { x: number; y: number; r: number; color?: string; flicker?: boolean }) {
+  const t = useRef(new Animated.Value(1)).current;
+  const id = useRef(`glow${Math.round(Math.random() * 1e6)}`).current;
+  useEffect(() => {
+    if (!flicker) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(t, { toValue: 0.75, duration: 260, useNativeDriver: true }),
+        Animated.timing(t, { toValue: 1, duration: 340, useNativeDriver: true }),
+        Animated.timing(t, { toValue: 0.85, duration: 200, useNativeDriver: true }),
+        Animated.timing(t, { toValue: 1, duration: 300, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [t, flicker]);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.abs, { left: x - r, top: y - r, width: r * 2, height: r * 2, opacity: t }]}>
+      <Svg width={r * 2} height={r * 2}>
+        <Defs>
+          <RadialGradient id={id} cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={0.75} />
+            <Stop offset="0.45" stopColor={color} stopOpacity={0.3} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={r} cy={r} r={r} fill={`url(#${id})`} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** A firefly drifting in a lazy loop, blinking */
+export function Firefly({ x, y, range, seed }: { x: number; y: number; range: number; seed: number }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const blink = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const drift = Animated.loop(Animated.timing(t, { toValue: 1, duration: 7000 + (seed % 5) * 1500, easing: Easing.linear, useNativeDriver: true }));
+    const b = Animated.loop(
+      Animated.sequence([
+        Animated.delay((seed % 4) * 400),
+        Animated.timing(blink, { toValue: 1, duration: 500, useNativeDriver: true }),
+        Animated.timing(blink, { toValue: 0.15, duration: 700, useNativeDriver: true }),
+        Animated.delay(600 + (seed % 3) * 500),
+      ])
+    );
+    drift.start();
+    b.start();
+    return () => {
+      drift.stop();
+      b.stop();
+    };
+  }, [t, blink, seed]);
+  const steps = 7;
+  const input = Array.from({ length: steps }, (_, i) => i / (steps - 1));
+  const xs = input.map((f, i) => (i === steps - 1 ? 0 : Math.sin(f * Math.PI * 2 + seed) * range));
+  const ys = input.map((f, i) => (i === steps - 1 ? 0 : Math.sin(f * Math.PI * 4 + seed * 2) * range * 0.5));
+  xs[0] = 0;
+  ys[0] = 0;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.abs,
+        {
+          left: x - 14,
+          top: y - 14,
+          width: 28,
+          height: 28,
+          opacity: blink,
+          transform: [{ translateX: t.interpolate({ inputRange: input, outputRange: xs }) }, { translateY: t.interpolate({ inputRange: input, outputRange: ys }) }],
+        },
+      ]}
+    >
+      <Svg width={28} height={28}>
+        <Circle cx={14} cy={14} r={13} fill="#FFF59D" opacity={0.3} />
+        <Circle cx={14} cy={14} r={7} fill="#FFF59D" opacity={0.55} />
+        <Circle cx={14} cy={14} r={4} fill="#FFFFF0" />
+      </Svg>
+    </Animated.View>
   );
 }
 

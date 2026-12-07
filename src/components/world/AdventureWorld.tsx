@@ -29,7 +29,8 @@ import {
 } from '@/lib/camp';
 import { getStickerCollection, type StickerCollection } from '@/lib/stickers';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
-import { Burst, Bush, Butterfly, ChestArt, ChestBurst, Flower, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
+import { Burst, Bush, Butterfly, ChestArt, ChestBurst, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
+import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
 import { BuildSite, Campfire, Tent, WoodSign } from './meadow/CampZone';
 import { Pond, SeaAndDock } from './meadow/PondZone';
 import { PlacedThing } from './meadow/PlacedThing';
@@ -73,6 +74,8 @@ let lastScroll: number | null = null;
 let lastDone: number | null = null;
 /** The "swipe to look around" peek plays once per app launch */
 let peeked = false;
+/** Kaiten mentions the sunset / the night once per app launch */
+let saidTime = false;
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Pt = { x: number; y: number };
@@ -106,6 +109,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const H = height;
   const worldW = W * 3;
   const u = Math.min(W, H);
+  const time = useTimeOfDay();
 
   // ---- Trail (middle zone)
   const suggested = currentStop(path);
@@ -235,6 +239,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const facing = useRef(new Animated.Value(1)).current;
   const hop = useRef(new Animated.Value(0)).current;
   const squash = useRef(new Animated.Value(1)).current;
+  /** Kaiten hides inside the rocket while it flies */
+  const shown = useRef(new Animated.Value(1)).current;
+  const [launchKey, setLaunchKey] = useState(0);
   const walking = useRef(false);
   const [bursts, setBursts] = useState<Array<{ id: number; x: number; y: number; emojis: string[] }>>([]);
   const [steps, setSteps] = useState<Array<{ id: number; x: number; y: number; flip: boolean }>>([]);
@@ -315,6 +322,87 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     });
   };
 
+  /** Climb (a few hops) straight to a spot, even off the ground: up a ladder, onto a wall */
+  const climbTo = (to: Pt, then?: () => void) => {
+    const from = feetNow.current;
+    facing.setValue(to.x >= from.x ? 1 : -1);
+    const hops = 3;
+    for (let k = 0; k < hops; k++) setTimeout(() => void playEffect('hop', 0.35), k * HOP_MS);
+    const one = Animated.sequence([
+      Animated.timing(hop, { toValue: 0.7, duration: HOP_MS / 2, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(hop, { toValue: 0, duration: HOP_MS / 2, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]);
+    Animated.parallel([
+      Animated.timing(feet, { toValue: to, duration: hops * HOP_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      Animated.loop(one, { iterations: hops }),
+    ]).start(() => {
+      feetNow.current = to;
+      then?.();
+    });
+  };
+
+  /**
+   * Kaiten plays in a finished build: up the treehouse ladder to wave, onto the
+   * castle wall like a king, or into the rocket for a trip to space.
+   */
+  const visitBuild = (b: Build) => {
+    if (walking.current) return;
+    const site = siteOf(b.id);
+    const h = site.size * (220 / 200);
+    const ground = { x: site.x + site.size * 0.62, y: site.y + 8 };
+    if (b.id === 'rocket') {
+      walkTo({ x: site.x, y: site.y + 6 }, () => {
+        walking.current = true;
+        void say('Three, two, one, blast off!', 'praise');
+        // He hops in: shrinks into the rocket
+        Animated.parallel([
+          Animated.timing(hop, { toValue: 1.2, duration: 200, useNativeDriver: true }),
+          Animated.timing(shown, { toValue: 0, duration: 260, useNativeDriver: true }),
+        ]).start(() => {
+          hop.setValue(0);
+          setLaunchKey((k) => k + 1);
+        });
+      });
+      return;
+    }
+    const up =
+      b.id === 'treehouse'
+        ? { x: site.x - site.size * 0.12, y: site.y - h + h * (118 / 220) }
+        : { x: site.x, y: site.y - h + h * (100 / 220) };
+    const bottom = b.id === 'treehouse' ? { x: site.x + site.size * 0.3, y: site.y + 4 } : { x: site.x, y: site.y + 6 };
+    walkTo(bottom, () => {
+      walking.current = true;
+      climbTo(up, () => {
+        if (b.id === 'treehouse') {
+          burst(up.x, up.y - kaitenH, ['👋', '💛', '🐦']);
+          void say('Hello from up here! I can see everything!', 'praise');
+        } else {
+          bigBurst(up.x, up.y - kaitenH, ['🚩', '✨', '🎆']);
+          void playEffect('fanfare', 0.6);
+          void say("I'm the king of the castle!", 'praise');
+        }
+        joyJump(300);
+        setTimeout(() => {
+          climbTo(ground, () => {
+            walking.current = false;
+            remember(ground);
+          });
+        }, 3200);
+      });
+    });
+  };
+
+  const onLanded = () => {
+    const site = siteOf('rocket');
+    const p = { x: site.x + site.size * 0.6, y: site.y + 6 };
+    feet.setValue(p);
+    remember(p);
+    Animated.timing(shown, { toValue: 1, duration: 250, useNativeDriver: true }).start();
+    joyJump(100);
+    walking.current = false;
+    void say('Whoa! I went all the way to space!', 'praise');
+  };
+
   const joyJump = (delay = 0) => {
     setTimeout(() => {
       const p = feetNow.current;
@@ -371,6 +459,17 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     return () => [t1, t2, t3].forEach(clearTimeout);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camp?.explored]);
+
+  // Kaiten notices the sunset or the night
+  useEffect(() => {
+    if (saidTime || time === 'day' || !camp) return;
+    saidTime = true;
+    const t = setTimeout(
+      () => void say(time === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false }),
+      6000
+    );
+    return () => clearTimeout(t);
+  }, [time, camp]);
 
   const markExplored = () => {
     if (camp && !camp.explored) {
@@ -501,19 +600,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   const onSite = (b: Build) => {
     if (!camp) return;
-    const site = siteOf(b.id);
     const built = camp.built[b.id];
     if (built >= b.pieces.length) {
-      if (b.id === 'treehouse') {
-        burst(site.x, site.y - site.size, ['🐦', '🍃', '🐦']);
-        void say('Our treehouse! The birds love it!', 'chat');
-      } else if (b.id === 'castle') {
-        bigBurst(site.x, site.y - site.size * 0.8, ['🎆', '✨', '🎇']);
-        void playEffect('fanfare', 0.6);
-        void say('A castle for a king! Or a queen!', 'chat');
-      } else {
-        void say('Three, two, one, blast off!', 'praise');
-      }
+      visitBuild(b);
       return;
     }
     if (camp.pieces > 0) void say('Tap the backpack to build!', 'chat');
@@ -709,6 +798,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
                 addingPiece={adding?.build === b.id ? adding.piece : null}
                 onAdded={(complete) => onAdded(b, complete)}
                 onPress={() => onSite(b)}
+                launchKey={b.id === 'rocket' ? launchKey : 0}
+                onLanded={onLanded}
+                night={time === 'night'}
               />
             );
           })}
@@ -838,6 +930,12 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             </React.Fragment>
           ))}
 
+          {/* Evening and night: the meadow dims, the campfire and windows glow, fireflies come out */}
+          {TINT[time] && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: TINT[time] as string }]} />}
+          {time !== 'day' && <Glow x={0.46 * W} y={0.93 * H - Math.min(0.17 * W, 0.12 * H) * 0.4} r={Math.min(0.17 * W, 0.12 * H) * (time === 'night' ? 2.4 : 1.6)} />}
+          {time === 'night' &&
+            FIREFLIES.map((f, i) => <Firefly key={`ff${i}`} x={f.x * worldW} y={f.y * H} range={u * 0.08} seed={i} />)}
+
           {/* What the child placed */}
           {camp?.placed.map((p) => {
             const y = p.fy * H;
@@ -871,7 +969,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
           {/* Kaiten: tap him to play */}
           <Animated.View
-            style={[styles.abs, { left: -kaitenW / 2, top: -kaitenH, width: kaitenW, height: kaitenH, zIndex: 20, transform: feet.getTranslateTransform() }]}
+            style={[
+              styles.abs,
+              { left: -kaitenW / 2, top: -kaitenH, width: kaitenW, height: kaitenH, zIndex: 20, opacity: shown, transform: feet.getTranslateTransform() },
+            ]}
           >
             <View style={[styles.shadow, { width: kaitenW * 0.8, height: kaitenW * 0.16, left: kaitenW * 0.1, bottom: -kaitenW * 0.05, borderRadius: kaitenW }]} />
             <Pressable onPress={onKaiten} accessibilityRole="button" accessibilityLabel="Kaiten. Tap to play with him" hitSlop={8}>
@@ -1017,6 +1118,13 @@ function SwipeHint({ size }: { size: number }) {
     </View>
   );
 }
+
+/** Where fireflies hang out at night (fractions of the whole world) */
+const FIREFLIES = [
+  { x: 0.05, y: 0.3 }, { x: 0.13, y: 0.75 }, { x: 0.22, y: 0.45 }, { x: 0.3, y: 0.2 },
+  { x: 0.38, y: 0.62 }, { x: 0.45, y: 0.3 }, { x: 0.55, y: 0.8 }, { x: 0.62, y: 0.4 },
+  { x: 0.7, y: 0.18 }, { x: 0.75, y: 0.65 }, { x: 0.82, y: 0.85 }, { x: 0.9, y: 0.35 },
+];
 
 const TREES = [
   { x: 0.09, y: 0.24, r: 0.06, dark: true },

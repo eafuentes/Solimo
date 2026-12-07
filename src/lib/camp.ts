@@ -165,3 +165,25 @@ export function nameOf(p: Pick<Placed, 'kind' | 'ref'>): string {
   if (p.kind === 'prize') return PRIZES.find((x) => x.id === p.ref)?.name ?? '';
   return STICKERS.find((x) => x.id === p.ref)?.name ?? '';
 }
+
+/** How a placed thing moves on the meadow */
+export type ThingMotion = 'still' | 'walk' | 'slow' | 'fly' | 'jump' | 'bob' | 'hover';
+
+const STICKER_MOTION: Record<string, ThingMotion> = {
+  '🦋': 'fly', '🦜': 'fly', '🦉': 'fly', '🦅': 'fly', '🐉': 'fly', '🐞': 'walk',
+  '🐐': 'walk', '🦓': 'walk', '🦊': 'walk', '🦀': 'walk', '🦄': 'walk', '🦔': 'walk', '🐍': 'slow',
+  '🐢': 'slow', '🐌': 'slow', '🐸': 'jump', '🐬': 'jump', '🐠': 'jump', '🐙': 'jump',
+  '🚀': 'hover', '🪄': 'hover', '🎈': 'hover', '🌈': 'bob', '⭐': 'bob', '💎': 'bob', '👑': 'bob', '🏆': 'bob', '🗝️': 'bob',
+  '⛵': 'bob', '🐚': 'still',
+};
+const PRIZE_MOTION: Record<string, ThingMotion> = {
+  still: 'still', sail: 'bob', swim: 'slow', walk: 'walk', fly: 'fly', bob: 'bob', jump: 'jump', soar: 'fly',
+};
+
+export function motionOf(p: Pick<Placed, 'kind' | 'ref' | 'emoji'>): ThingMotion {
+  if (p.kind === 'prize') {
+    const prize = PRIZES.find((x) => x.id === p.ref);
+    return prize ? PRIZE_MOTION[prize.motion] ?? 'still' : 'still';
+  }
+  return STICKER_MOTION[p.emoji] ?? 'still';
+}

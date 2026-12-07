@@ -14,6 +14,7 @@ import { getIslandByActivityId } from '@/lib/islandMeta';
 import { addBuildPiece, currentBuild } from '@/lib/camp';
 import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, type DailyPath } from '@/lib/dailyPath';
 import { useLayout } from '@/lib/layout';
+import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
 import { playEffect } from '@/lib/sfx';
 import { say, stopSpeaking } from '@/lib/speech';
 
@@ -32,6 +33,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const { s } = layout;
+  const time = useTimeOfDay();
 
   const [isLoading, setIsLoading] = useState(true);
   const [path, setPath] = useState<DailyPath | null>(null);
@@ -154,9 +156,23 @@ export default function HomeScreen() {
   const sidePad = Math.max(12, insets.left, insets.right);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: GROUND[time] }]}>
       {/* Sky band behind the buttons */}
-      <View style={[styles.sky, { height: insets.top + btn + s(28) }]} />
+      <View pointerEvents="none" style={[styles.sky, { height: insets.top + btn + s(28), backgroundColor: SKY[time] }]}>
+        {time === 'night' && (
+          <>
+            <Text style={[styles.skyThing, { fontSize: s(26), top: insets.top + s(6), left: '46%' }]}>🌙</Text>
+            {STARS.map((st, i) => (
+              <Text key={i} style={[styles.skyThing, { fontSize: s(10), top: insets.top + st.y * (btn + s(10)), left: `${st.x * 100}%`, opacity: 0.9 }]}>
+                ✦
+              </Text>
+            ))}
+          </>
+        )}
+        {time === 'sunset' && (
+          <View style={[styles.sun, { width: s(44), height: s(44), borderRadius: s(22), top: insets.top + btn * 0.55, left: '45%' }]} />
+        )}
+      </View>
 
       {/* Top row: tickets (opens the shop), then map, stickers, coloring, grown-ups */}
       <View style={[styles.hud, { paddingTop: insets.top + s(8), paddingLeft: sidePad, paddingRight: sidePad }]}>
@@ -291,10 +307,24 @@ function HudButton({
   );
 }
 
+/** The strip of grass under the meadow, by time of day */
+const GROUND = { day: '#7CC46F', sunset: '#86B866', night: '#3F6F55' } as const;
+
+/** Stars in the night sky band (fractions of its width and height) */
+const STARS = [
+  { x: 0.33, y: 0.2 },
+  { x: 0.4, y: 0.7 },
+  { x: 0.56, y: 0.3 },
+  { x: 0.62, y: 0.8 },
+  { x: 0.28, y: 0.85 },
+];
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#7CC46F' },
   center: { justifyContent: 'center', alignItems: 'center' },
   sky: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#BDEBFF' },
+  skyThing: { position: 'absolute', color: '#FFF7CC' },
+  sun: { position: 'absolute', backgroundColor: '#FF8C42', borderWidth: 4, borderColor: '#FFD27A' },
   hud: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10, zIndex: 5 },
   hudRight: { flexDirection: 'row', alignItems: 'center' },
   plank: {

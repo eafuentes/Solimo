@@ -4,7 +4,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import type { Build, BuildId } from '@/lib/camp';
 import { playEffect } from '@/lib/sfx';
-import { shake } from './parts';
+import { Glow, shake } from './parts';
 
 /**
  * Kaiten's Camp, on the left of the meadow: a tent, a campfire, and the
@@ -173,9 +173,15 @@ interface BuildSiteProps {
   addingPiece: number | null;
   onAdded: (complete: boolean) => void;
   onPress: () => void;
+  /** Bumped to launch the finished rocket (Kaiten climbs in first) */
+  launchKey?: number;
+  /** The rocket is back on its pad */
+  onLanded?: () => void;
+  /** Night: the windows light up */
+  night?: boolean;
 }
 
-export function BuildSite({ build, built, x, y, size, addingPiece, onAdded, onPress }: BuildSiteProps) {
+export function BuildSite({ build, built, x, y, size, addingPiece, onAdded, onPress, launchKey = 0, onLanded, night }: BuildSiteProps) {
   const w = size;
   const h = size * (VB_H / VB_W);
   const done = built >= build.pieces.length;
@@ -240,23 +246,28 @@ export function BuildSite({ build, built, x, y, size, addingPiece, onAdded, onPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addingPiece]);
 
+  // Blast off! Up and away, then it floats back down onto the pad
+  useEffect(() => {
+    if (!launchKey || build.id !== 'rocket') return;
+    setLaunching(true);
+    void playEffect('whee', 0.7);
+    launch.setValue(0);
+    Animated.sequence([
+      Animated.timing(launch, { toValue: 0.08, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(launch, { toValue: 1, duration: 1300, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(900),
+      Animated.timing(launch, { toValue: 0, duration: 2200, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start(() => {
+      setLaunching(false);
+      void playEffect('bonk', 0.5);
+      onLanded?.();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launchKey]);
+
   const press = () => {
     if (addingPiece !== null || launching) return;
-    if (build.id === 'rocket' && done) {
-      // Blast off! Up and away, then it floats back down onto the pad
-      setLaunching(true);
-      void playEffect('whee', 0.7);
-      launch.setValue(0);
-      Animated.sequence([
-        Animated.timing(launch, { toValue: 0.08, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(launch, { toValue: 1, duration: 1300, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
-        Animated.delay(900),
-        Animated.timing(launch, { toValue: 0, duration: 2200, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-      ]).start(() => {
-        setLaunching(false);
-        void playEffect('bonk', 0.5);
-      });
-    } else {
+    if (!(build.id === 'rocket' && done)) {
       shake(wobble).start();
       void playEffect('pop', 0.5);
     }
@@ -334,6 +345,30 @@ export function BuildSite({ build, built, x, y, size, addingPiece, onAdded, onPr
           </Animated.Text>
         )}
       </Animated.View>
+
+      {/* At night the windows light up */}
+      {night && ((build.id === 'treehouse' && built >= 2) || (build.id === 'castle' && built >= 2)) && (
+        <Svg pointerEvents="none" width={w} height={h} viewBox={`0 0 ${VB_W} ${VB_H}`} style={StyleSheet.absoluteFill}>
+          {build.id === 'treehouse' ? (
+            <>
+              <Rect x={61.5} y={83.5} width={25} height={19} rx={2} fill="#FFE27A" />
+              <Path d="M74 83 V103 M61 93 H87" stroke="#5E3510" strokeWidth={2.5} />
+            </>
+          ) : (
+            <>
+              <Rect x={26.5} y={113.5} width={9} height={17} rx={4.5} fill="#FFE27A" />
+              <Rect x={164.5} y={113.5} width={9} height={17} rx={4.5} fill="#FFE27A" />
+            </>
+          )}
+        </Svg>
+      )}
+      {night && build.id === 'treehouse' && built >= 2 && <Glow x={(74 / VB_W) * w} y={(93 / VB_H) * h} r={w * 0.3} color="#FFE27A" />}
+      {night && build.id === 'castle' && built >= 2 && (
+        <>
+          <Glow x={(31 / VB_W) * w} y={(122 / VB_H) * h} r={w * 0.2} color="#FFE27A" />
+          <Glow x={(169 / VB_W) * w} y={(122 / VB_H) * h} r={w * 0.2} color="#FFE27A" />
+        </>
+      )}
 
       {/* The hammer at work */}
       <Animated.Text
