@@ -17,6 +17,7 @@ import Animated, {
 import { armItem, celebrateZone, disarmItem, remeasureZones, setHoverZone, zoneAt, zoneCenter } from './dropRegistry';
 import { DropZoneLayout } from './DropZone';
 import { useLayout } from '@/lib/layout';
+import { useGameScene } from '@/lib/gameScene';
 
 export interface DraggableItemModel {
   id: string;
@@ -66,6 +67,7 @@ export function DraggableItem({
   // Bigger touch targets on iPad / unfolded foldables
   const { scale } = useLayout();
   const size = Math.round(baseSize * scale);
+  const scene = useGameScene();
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -238,8 +240,10 @@ export function DraggableItem({
             {
               width: size,
               height: size,
-              backgroundColor: item.color ?? '#FFFFFF',
+              backgroundColor: item.color ?? scene?.tile.face ?? '#FFFFFF',
             },
+            // On an island: chunky tiles in the island's style (wooden planks on Number Bridge)
+            scene && { borderColor: scene.tile.edge, borderBottomWidth: 8 },
             hint && styles.itemHint,
           ]}
         >
@@ -254,6 +258,7 @@ export function DraggableItem({
                 ? { fontSize: Math.max(10, Math.round(size * 0.13)) }
                 : styles.labelOnly,
               !item.emoji && { fontSize: Math.round(size * 0.46) },
+              !item.color && scene && { color: scene.tile.text },
               isDark(item.color) && { color: '#FFFFFF' },
             ]}
             numberOfLines={1}

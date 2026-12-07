@@ -31,6 +31,7 @@ import {
   scoreToFeedback,
   TraceScore,
 } from './writing/writingUtils';
+import { useGameScene } from '@/lib/gameScene';
 
 interface WritingGameProps {
   ageBand: AgeBand;
@@ -73,6 +74,7 @@ export function WritingGame({
   onCorrect,
   onWrong,
 }: WritingGameProps) {
+  const scene = useGameScene();
   const layout = useLayout();
   const {
     scaleAnim,
@@ -406,7 +408,7 @@ export function WritingGame({
 
   if ((!currentChar && !spellingActive) || !currentQ || gameQuestions.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, scene && styles.onScene]}>
         <Text style={styles.emptyText}>🎉 Great practice today!</Text>
       </View>
     );
@@ -418,7 +420,7 @@ export function WritingGame({
   const usedTiles = new Set(answerSlots.filter((s): s is number => s !== null));
 
   return (
-    <GestureHandlerRootView style={styles.container}>
+    <GestureHandlerRootView style={[styles.container, scene && styles.onScene]}>
       <Animated.View
         style={[styles.content, { opacity: contentOpacity, transform: [{ scale: scaleAnim }] }]}
       >
@@ -618,6 +620,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFF9E6',
   },
+  // On Letter Trail the island scene shows through
+  onScene: { backgroundColor: 'transparent' },
   content: {
     flex: 1,
     alignItems: 'center',

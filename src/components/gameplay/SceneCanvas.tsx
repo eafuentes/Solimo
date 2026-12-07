@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
+import { useGameScene } from '@/lib/gameScene';
 
 interface SceneCanvasProps {
   title?: string;
@@ -18,6 +19,22 @@ export function SceneCanvas({
   style,
 }: SceneCanvasProps) {
   const { s } = useLayout();
+  const scene = useGameScene();
+  if (scene) {
+    // On an island: a soft board in the island's colors, with a chunky edge. No title:
+    // Kaiten says what to do, and the scene shows where we are.
+    return (
+      <View
+        style={[
+          styles.board,
+          { backgroundColor: scene.board.fill, borderColor: scene.board.border, shadowColor: scene.board.shade, borderRadius: s(28) },
+          style,
+        ]}
+      >
+        <View style={[styles.boardInner, { minHeight: s(150), padding: s(16) }]}>{children}</View>
+      </View>
+    );
+  }
   return (
     <View style={[styles.outerFrame, style]}>
       {title ? (
@@ -35,6 +52,19 @@ export function SceneCanvas({
 }
 
 const styles = StyleSheet.create({
+  board: {
+    width: '100%',
+    marginBottom: 16,
+    borderWidth: 5,
+    shadowOffset: { width: 0, height: 7 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 8,
+  },
+  boardInner: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   outerFrame: {
     width: '100%',
     marginBottom: 14,

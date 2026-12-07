@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
 import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useGameScene } from '@/lib/gameScene';
 
 interface Props {
   children: React.ReactNode;
@@ -21,10 +22,12 @@ interface Props {
 export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: Props) {
   const insets = useSafeAreaInsets();
   const { gutter, contentMaxWidth } = useLayout();
+  const scene = useGameScene();
 
   return (
-    <View style={[styles.gameShell, { backgroundColor }]}>
-      <View style={styles.gameShellTopBand} />
+    // On an island the scene shows through; elsewhere the plain background
+    <View style={[styles.gameShell, { backgroundColor: scene ? 'transparent' : backgroundColor }]}>
+      {!scene && <View style={styles.gameShellTopBand} />}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[

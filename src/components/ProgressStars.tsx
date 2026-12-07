@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
 import { recentTouch } from '@/lib/touch';
 import { playEffect } from '@/lib/sfx';
+import { useGameScene } from '@/lib/gameScene';
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 
@@ -22,6 +23,8 @@ interface ProgressStarsProps {
 export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const { s } = useLayout();
+  // The island's own token (planks on Number Bridge, stones on Stepping Stones…)
+  const token = useGameScene()?.token ?? '🧭';
   const { width, height } = useWindowDimensions();
   const slots = useRef<Array<Measurable | null>>([]);
   const prev = useRef(current);
@@ -92,7 +95,7 @@ export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) 
                   { fontSize: filled ? s(28) : s(24) },
                 ]}
               >
-                {filled ? '🧭' : '○'}
+                {filled ? token : '○'}
               </Text>
               {flight?.slot === i && (
                 <Animated.Text
@@ -112,7 +115,7 @@ export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) 
                     },
                   ]}
                 >
-                  🧭
+                  {token}
                 </Animated.Text>
               )}
             </Animated.View>
@@ -120,7 +123,7 @@ export const ProgressStars: React.FC<ProgressStarsProps> = ({ current, total }) 
         })}
       </View>
       <Text style={[styles.label, { fontSize: s(11) }]}>
-        {current} of {total} treasures
+        {current} of {total}
       </Text>
     </View>
   );
@@ -147,9 +150,9 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
   starEmpty: {
-    opacity: 0.3,
+    opacity: 0.55,
     fontSize: 24,
-    color: '#D1D5DB',
+    color: '#64748B',
   },
   flyer: {
     position: 'absolute',
@@ -161,7 +164,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     fontWeight: '900',
-    color: '#FCD34D',
+    color: '#1E3A8A',
     marginTop: 4,
     letterSpacing: 0.5,
     textTransform: 'uppercase',

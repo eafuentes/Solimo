@@ -357,8 +357,8 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
           {q.visual && <CountingRow key={`${currentQuestion}-${q.visual}`} visual={q.visual} />}
           <DropZone
             zoneId="basket"
-            label="Explorer's basket"
-            emoji="🎒"
+            label="Fix the bridge"
+            emoji="🌉"
             highlight={pendingNumberId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
             onPress={handleTapBasket}
@@ -367,7 +367,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
         </SceneCanvas>
 
         <Text style={styles.collectHint}>
-          👆 Tap the right number!
+          👆 Pick the right plank for the bridge!
         </Text>
 
         <View style={styles.optionsContainer}>
@@ -411,10 +411,16 @@ const styles = StyleSheet.create({
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
   collectHint: {
     fontSize: 14,
-    fontWeight: '700',
-    color: '#666',
+    fontWeight: '800',
+    color: '#7A4A1E',
     marginBottom: 12,
     textAlign: 'center',
+    // On a pill, so it reads over the island scene
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    overflow: 'hidden',
   },
   optionsContainer: {
     width: '100%',

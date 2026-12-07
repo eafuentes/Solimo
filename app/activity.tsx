@@ -41,6 +41,8 @@ import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
 import { IslandArrival } from '@/components/world/IslandArrival';
 import { STOP_LENGTH, markStopDone } from '@/lib/dailyPath';
+import { GameSceneContext, SCENES } from '@/lib/gameScene';
+import { IslandBackdrop } from '@/components/world/IslandBackdrop';
 import { addIslandFlag } from '../src/lib/storage';
 import { say, stopSpeaking } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
@@ -538,7 +540,10 @@ export default function ActivityScreen() {
     );
   }
 
+  const scene = SCENES[activityId as ActivityId] ?? null;
+
   return (
+    <GameSceneContext.Provider value={scene}>
     <View
       style={[styles.gameContainer, { paddingTop: insets.top }]}
       // Note where each answer is tapped (never takes the touch): the treasure flies from there
@@ -547,6 +552,8 @@ export default function ActivityScreen() {
         return false;
       }}
     >
+      {/* The island itself, behind everything */}
+      {scene && <IslandBackdrop scene={scene} width={layout.width} height={layout.height} />}
       {/* Top bar: back + progress (+ explorer on landscape tablets) */}
       <View
         style={[
@@ -623,6 +630,7 @@ export default function ActivityScreen() {
         <IslandArrival color={island.accentColor} emoji={island.emoji} onDone={() => setArriving(false)} />
       )}
     </View>
+    </GameSceneContext.Provider>
   );
 }
 
@@ -653,6 +661,7 @@ const styles = StyleSheet.create({
   gameContainer: {
     flex: 1,
     backgroundColor: '#DBEAFE',
+    overflow: 'hidden',
   },
   topBar: {
     flexDirection: 'row',
@@ -660,9 +669,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#1E3A8A',
-    borderBottomWidth: 4,
-    borderBottomColor: '#FCD34D',
     // The explorers' hearts and stars fall out of the bar over the game
     zIndex: 30,
     elevation: 30,
@@ -691,11 +697,17 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: '#2563EB',
-    borderWidth: 2,
-    borderColor: '#FCD34D',
+    backgroundColor: '#4D96FF',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
+    // A chunky game button: a solid darker edge underneath
+    shadowColor: '#1E40AF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
   },
   backArrow: {
     fontSize: 22,
