@@ -63,6 +63,17 @@ const EFFECTS = {
   hop: () => require('../../assets/sfx/hop.wav'),
   /** A soft tick for buttons */
   tap: () => require('../../assets/sfx/tap.wav'),
+  /** Hammer knocks: a camp piece being built */
+  bonk: () => require('../../assets/sfx/bonk.wav'),
+  /** Fish and frogs in the pond */
+  splash: () => require('../../assets/sfx/splash.wav'),
+  ribbit: () => require('../../assets/sfx/ribbit.wav'),
+  /** A build finished */
+  fanfare: () => require('../../assets/sfx/fanfare.wav'),
+  /** The campfire */
+  crackle: () => require('../../assets/sfx/crackle.wav'),
+  /** The rocket taking off */
+  whee: () => require('../../assets/sfx/whee.wav'),
 };
 export type Effect = keyof typeof EFFECTS;
 const effectPlayers: Partial<Record<Effect, ReturnType<typeof createAudioPlayer>>> = {};

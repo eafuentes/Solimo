@@ -6,11 +6,12 @@ import { Text } from '@/components/Text';
 import { ParentCornerModal } from '@/components/ParentCornerModal';
 import { ParentGate } from '@/components/ParentGate';
 import { VoiceButton } from '@/components/VoiceButton';
-import { AdventureTrail } from '@/components/world/AdventureTrail';
+import { AdventureWorld } from '@/components/world/AdventureWorld';
 import { isOnboardingDone } from '@/lib/storage';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
 import { getIslandByActivityId } from '@/lib/islandMeta';
+import { addBuildPiece, currentBuild } from '@/lib/camp';
 import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, type DailyPath } from '@/lib/dailyPath';
 import { useLayout } from '@/lib/layout';
 import { playEffect } from '@/lib/sfx';
@@ -40,6 +41,7 @@ export default function HomeScreen() {
   const [parentCornerVisible, setParentCornerVisible] = useState(false);
   const [trailBox, setTrailBox] = useState({ w: 0, h: 0 });
   const [burstKey, setBurstKey] = useState(0);
+  const [campKey, setCampKey] = useState(0);
   const plankBump = useRef(new Animated.Value(0)).current;
 
   const loadHome = useCallback(async () => {
@@ -51,6 +53,7 @@ export default function HomeScreen() {
     setPath(p);
     setBalance(tickets.balance);
     setStickerCount(countOwned(stickers));
+    setCampKey((k) => k + 1);
     setIsLoading(false);
   }, [router]);
 
@@ -120,10 +123,18 @@ export default function HomeScreen() {
     if (!allDone) return;
     void playEffect('chime', 0.7);
     setBurstKey((k) => k + 1);
-    const [opened, tickets] = await Promise.all([markChestOpened(), addBonusTickets(CHEST_TICKETS)]);
+    const [opened, tickets, camp] = await Promise.all([markChestOpened(), addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
     setPath({ ...opened });
     setBalance(tickets.balance);
-    void say(`Treasure! You found ${CHEST_TICKETS} bonus tickets!`, 'praise');
+    setCampKey((k) => k + 1);
+    // Every chest also holds a build piece for Kaiten's Camp (until everything is built)
+    const b = currentBuild(camp);
+    void say(
+      b && camp.pieces > 0
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! It's in your backpack!`
+        : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
+      'praise'
+    );
   };
 
   const go = (route: '/map' | '/shop' | '/stickers' | '/studio') => {
@@ -171,7 +182,6 @@ export default function HomeScreen() {
           </Animated.View>
         </TouchableOpacity>
         <View style={[styles.hudRight, { gap: s(8) }]}>
-          <HudButton size={btn} color="#4D96FF" shade="#1E40AF" emoji="🗺️" label="Island map" onPress={() => go('/map')} />
           <HudButton
             size={btn}
             color="#FF8FB1"
@@ -195,16 +205,17 @@ export default function HomeScreen() {
       {/* The trail fills the space between the buttons and Kaiten's bubble */}
       <View style={styles.trailArea} onLayout={(e) => setTrailBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {trailBox.w > 0 && (
-          <AdventureTrail
+          <AdventureWorld
             width={trailBox.w}
             height={trailBox.h}
             path={path}
             onStopPress={openStop}
             onChestPress={() => void openChest()}
+            onMapPress={() => go('/map')}
+            chestBurstKey={burstKey}
+            campKey={campKey}
+            onTickets={setBalance}
           />
-        )}
-        {burstKey > 0 && trailBox.w > 0 && (
-          <ChestBurst key={burstKey} x={trailBox.w * 0.5} y={trailBox.h * 0.11} size={s(30)} />
         )}
       </View>
 
@@ -277,45 +288,6 @@ function HudButton({
     >
       <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
     </TouchableOpacity>
-  );
-}
-
-/** Tickets and sparkles bursting out of the opened chest */
-function ChestBurst({ x, y, size }: { x: number; y: number; size: number }) {
-  const t = useRef(new Animated.Value(0)).current;
-  const pieces = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        const d = size * (2.4 + Math.random() * 1.8);
-        return { e: i % 3 === 0 ? '✨' : '🎟️', dx: Math.cos(a) * d, dy: Math.sin(a) * d - size };
-      }),
-    [size]
-  );
-  useEffect(() => {
-    Animated.timing(t, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-  }, [t]);
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 30 }]}>
-      {pieces.map((p, i) => (
-        <Animated.Text
-          key={i}
-          style={{
-            position: 'absolute',
-            left: x - size / 2,
-            top: y - size / 2,
-            fontSize: size,
-            opacity: t.interpolate({ inputRange: [0, 0.1, 0.75, 1], outputRange: [0, 1, 1, 0] }),
-            transform: [
-              { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] }) },
-              { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, p.dy] }) },
-            ],
-          }}
-        >
-          {p.e}
-        </Animated.Text>
-      ))}
-    </View>
   );
 }
 
