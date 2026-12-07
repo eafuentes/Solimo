@@ -93,9 +93,9 @@ export default function HomeScreen() {
     if (path.chestOpened) return 'You found the treasure! Come back tomorrow for a new trail. Or visit the island map!';
     if (allDone) return 'You did the whole trail! Tap the treasure chest!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
-    if (next === 0) return `Let's go on an adventure! First stop: ${island}. Tap it!`;
-    const left = path.stops.length - next;
-    return `Yay! ${left} more ${left === 1 ? 'stop' : 'stops'} to the treasure chest! Next: ${island}.`;
+    if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
+    const left = path.stops.length - path.done.length;
+    return `Yay! ${left} more ${left === 1 ? 'stop' : 'stops'} to open the treasure chest!`;
   }, [path, next, allDone]);
 
   // Say it whenever the trail is shown or changes
