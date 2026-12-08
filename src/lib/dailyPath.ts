@@ -97,12 +97,18 @@ export function currentStop(path: DailyPath): number {
  * activityId guards a quest that ran past midnight: the trail is then a new
  * day's, and its stop at this index may be a game the child never played.
  */
-export async function markStopDone(index: number, trail: TrailId = 'home', activityId?: string): Promise<DailyPath> {
+/** newly: false when this stop was already done today (a replay) */
+export async function markStopDone(
+  index: number,
+  trail: TrailId = 'home',
+  activityId?: string
+): Promise<{ path: DailyPath; newly: boolean }> {
   const path = await getDailyPath(trail);
-  if (activityId && path.stops[index] !== activityId) return path;
-  if (!path.done.includes(index)) path.done.push(index);
+  if (activityId && path.stops[index] !== activityId) return { path, newly: false };
+  if (path.done.includes(index)) return { path, newly: false };
+  path.done.push(index);
   await AsyncStorage.setItem(KEYS[trail], JSON.stringify(path)).catch(() => {});
-  return path;
+  return { path, newly: true };
 }
 
 /** Opens today's chest. null when it was already open or the trail isn't done: pay out nothing */

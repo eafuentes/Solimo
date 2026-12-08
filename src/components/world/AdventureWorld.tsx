@@ -15,6 +15,7 @@ import {
   BUILDS,
   buildPiece,
   CITY_BLOCKS,
+  cityOpen,
   KNOCKS_TO_BUILD,
   nextScale,
   type CityBlock,
@@ -80,6 +81,8 @@ let lastScroll: number | null = null;
 let lastDone: number | null = null;
 /** The "swipe to look around" peek plays once per app launch */
 let peeked = false;
+/** The newest town piece Kaiten already pointed out */
+let announcedFresh: string | undefined;
 /** Kaiten mentions the sunset / the night once per app launch */
 let saidTime = false;
 
@@ -192,6 +195,15 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       })();
       await welcoming.current;
       c = await getCamp();
+    }
+    // A town piece unlocked in a game: Kaiten points it out once
+    if (c.cityFresh && c.cityFresh !== announcedFresh && activeRef.current) {
+      announcedFresh = c.cityFresh;
+      const b = CITY_BLOCKS.find((x) => x.id === c.cityFresh);
+      if (b) {
+        setBagBump((k) => k + 1);
+        void say(`We got a new ${b.name}! Open the backpack to build it!`, 'chat', { interrupt: false });
+      }
     }
     const [st, t] = await Promise.all([getStickerCollection(), getTickets()]);
     setCamp(c);
@@ -638,8 +650,15 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   };
 
   // Backpack
-  const onCity = (c: CityBlock) =>
+  const onCity = (c: CityBlock) => {
+    if (!camp) return;
+    if (!cityOpen(camp).includes(c.id)) {
+      void playEffect('clink', 0.4);
+      void say(`A ${c.name}! Play a game on the trail to get it!`, 'gentle');
+      return;
+    }
     void onItem({ kind: 'city', ref: c.id, emoji: c.emoji, name: c.name, left: 1 }, c);
+  };
 
   const onItem = async (it: BackpackItem, city?: CityBlock) => {
     if (!camp) return;
@@ -670,6 +689,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     setTimeout(() => void playEffect('pop', 0.6), 450);
     const next = await updateCamp((s) => {
       s.placed.push(placed);
+      // The new town piece stops sparkling once it's been used
+      if (city && s.cityFresh === city.id) s.cityFresh = undefined;
     });
     setCamp(next);
     if (city?.hammer) {
@@ -831,6 +852,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     { x: 2 * W + 0.14 * W, y: 0.9 * H, critter: 'hedgehog' as const },
     { x: 2 * W + 0.66 * W, y: 0.13 * H, critter: 'bunny' as const },
   ];
+  // The newest town piece comes first in the backpack, so it's in view
+  const fresh = camp?.cityFresh;
+  const cityList = useMemo(() => (fresh ? [...CITY_BLOCKS].sort((a, b) => Number(b.id === fresh) - Number(a.id === fresh)) : CITY_BLOCKS), [fresh]);
   const placedSorted = useMemo(() => (camp ? [...camp.placed].sort((a, b) => a.fy - b.fy) : []), [camp]);
   const selected = selectedUid ? camp?.placed.find((p) => p.uid === selectedUid) ?? null : null;
   /** A piece is waiting: the way to the camp shows a hammer */
@@ -1081,7 +1105,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
         onPiece={() => void onPiece()}
         items={items}
         onItem={(it) => void onItem(it)}
-        city={CITY_BLOCKS}
+        city={cityList}
+        cityOpen={camp ? cityOpen(camp) : []}
+        cityFresh={camp?.cityFresh}
         onCity={onCity}
         hot={bagHot}
         bumpKey={bagBump}

@@ -40,6 +40,7 @@ import { awardTickets, type TicketAward } from '@/lib/tickets';
 import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
 import { IslandArrival } from '@/components/world/IslandArrival';
 import { STOP_LENGTH, markStopDone } from '@/lib/dailyPath';
+import { unlockNextCity, type CityBlock } from '@/lib/camp';
 import { GameSceneContext, SCENES } from '@/lib/gameScene';
 import { IslandBackdrop } from '@/components/world/IslandBackdrop';
 import { addIslandFlag } from '../src/lib/storage';
@@ -118,6 +119,8 @@ export default function ActivityScreen() {
   const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
   const comboRef = useRef(0);
   const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
+  /** A town piece this quest unlocked: undefined while it's being worked out */
+  const [newBuilding, setNewBuilding] = useState<CityBlock | null | undefined>(undefined);
   const [ticketAward, setTicketAward] = useState<TicketAward | null>(null);
   // Spaced repetition: questions missed on earlier days, asked first
   const [reviews, setReviews] = useState<unknown[]>([]);
@@ -275,9 +278,18 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
-    if (stopIndex !== null) void markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home', activityId);
-    // One sticker per finished quest — opened by the child on the end screen
     let cancelled = false;
+    // A trail stop finished for the first time today unlocks a new town piece
+    const unlock =
+      stopIndex !== null
+        ? markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home', activityId).then((r) => (r.newly ? unlockNextCity() : null))
+        : Promise.resolve(null);
+    unlock
+      .catch(() => null)
+      .then((b) => {
+        if (!cancelled) setNewBuilding(b);
+      });
+    // One sticker per finished quest — opened by the child on the end screen
     awardSticker(activityId as ActivityId)
       .then((award) => {
         if (!cancelled) setStickerAward(award);
@@ -329,6 +341,7 @@ export default function ActivityScreen() {
       setElapsedSeconds(0);
       setTimerExpired(false);
       setStickerAward(null);
+      setNewBuilding(undefined);
       setTicketAward(null);
       scaleAnim.setValue(0);
       fadeAnim.setValue(0);
@@ -348,6 +361,7 @@ export default function ActivityScreen() {
         islandColor={island?.accentColor ?? '#22C55E'}
         ink={ink}
         sticker={stickerAward}
+        building={newBuilding}
         tickets={ticketAward}
         grew={stickerAward ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
         islandName={islandName}

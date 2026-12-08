@@ -8,6 +8,8 @@ import { useLayout } from '@/lib/layout';
 import { playEffect } from '@/lib/sfx';
 import { say } from '@/lib/speech';
 import type { StickerAward } from '@/lib/stickers';
+import type { CityBlock } from '@/lib/camp';
+import { CityArt } from '@/components/world/meadow/CityArt';
 import type { TicketAward } from '@/lib/tickets';
 
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
@@ -18,6 +20,8 @@ interface Props {
   /** Dark or light text on the island's color */
   ink: string;
   sticker: StickerAward | null;
+  /** A town piece this quest unlocked (null: none; undefined: still working it out) */
+  building?: CityBlock | null;
   tickets: TicketAward | null;
   /** The island grew a new stage with this visit */
   grew: { emoji: string; name: string } | null;
@@ -38,6 +42,7 @@ export function QuestEnd({
   islandColor,
   ink,
   sticker,
+  building,
   tickets,
   grew,
   islandName,
@@ -49,6 +54,7 @@ export function QuestEnd({
   const insets = useSafeAreaInsets();
   const title = useRef(new Animated.Value(0)).current;
   const card = useRef(new Animated.Value(0)).current;
+  const card2 = useRef(new Animated.Value(0)).current;
   const rays = useRef(new Animated.Value(0)).current;
   const hop = useRef(new Animated.Value(0)).current;
   const pill = useRef(new Animated.Value(0)).current;
@@ -137,6 +143,16 @@ export function QuestEnd({
     return () => clearTimeout(t);
   }, [sticker, card]);
 
+  // A new town piece pops out right after the sticker
+  useEffect(() => {
+    if (!building) return;
+    const t = setTimeout(() => {
+      void playEffect('whee', 0.6);
+      Animated.spring(card2, { toValue: 1, friction: 4, tension: 70, useNativeDriver: true }).start();
+    }, 900);
+    return () => clearTimeout(t);
+  }, [building, card2]);
+
   // Tickets: the pill pops, a few tickets fly up into the counter, which counts up
   useEffect(() => {
     if (!tickets) return;
@@ -171,7 +187,7 @@ export function QuestEnd({
 
   // One line from Kaiten says it all
   useEffect(() => {
-    if (spoke.current || !sticker || !tickets) return;
+    if (spoke.current || !sticker || !tickets || building === undefined) return;
     spoke.current = true;
     const name = sticker.sticker.name;
     const what = sticker.sticker.shiny
@@ -179,12 +195,13 @@ export function QuestEnd({
       : sticker.isNew
         ? `a new ${name} sticker`
         : `another ${name}`;
-    const t = setTimeout(
-      () => void say(`You did it! You got ${what}, and ${tickets.total} tickets!`, 'praise'),
-      700
-    );
+    // A new building is the big news: say it instead of the tickets (they fly up anyway)
+    const line = building
+      ? `You did it! You got ${what}, and a new ${building.name} for our town!`
+      : `You did it! You got ${what}, and ${tickets.total} tickets!`;
+    const t = setTimeout(() => void say(line, 'praise'), 700);
     return () => clearTimeout(t);
-  }, [sticker, tickets]);
+  }, [sticker, tickets, building]);
 
   const confetti = useMemo(
     () =>
@@ -201,6 +218,8 @@ export function QuestEnd({
   const cardSize = Math.min(s(190), width * 0.5, height * 0.28);
   const kaitenH = Math.min(s(190), height * 0.26);
   const kaitenW = kaitenH * ASPECT;
+  /** With a new town piece the two cards share the row: shrink them to fit */
+  const cs = building ? Math.min(cardSize, (width - kaitenW - s(48)) / 1.55) : cardSize;
   const raySize = Math.max(width, height) * 1.2;
 
   return (
@@ -301,14 +320,15 @@ export function QuestEnd({
               />
             </Animated.View>
 
-            {/* The sticker */}
+            {/* The sticker, and a new town piece fanned out in front of it */}
+            <View style={building ? { width: cs * 1.55, height: cs * 1.25 } : undefined}>
             <Animated.View
               style={[
                 styles.card,
                 {
-                  width: cardSize,
-                  height: cardSize * 1.12,
-                  borderRadius: cardSize * 0.16,
+                  width: cs,
+                  height: cs * 1.12,
+                  borderRadius: cs * 0.16,
                   borderColor: sticker?.sticker.shiny ? '#FFD93D' : '#FFFFFF',
                   opacity: card,
                   transform: [
@@ -323,7 +343,7 @@ export function QuestEnd({
                 },
               ]}
             >
-              <Text style={{ fontSize: cardSize * 0.5 }}>{sticker?.sticker.emoji ?? '🎁'}</Text>
+              <Text style={{ fontSize: cs * 0.5 }}>{sticker?.sticker.emoji ?? '🎁'}</Text>
               <Text style={[styles.cardName, { fontSize: s(17) }]} numberOfLines={1}>
                 {sticker?.sticker.name ?? ''}
               </Text>
@@ -340,6 +360,37 @@ export function QuestEnd({
                 </View>
               )}
             </Animated.View>
+            {building && (
+              <Animated.View
+                style={[
+                  styles.card,
+                  {
+                    position: 'absolute',
+                    left: cs * 0.75,
+                    top: cs * 0.26,
+                    width: cs * 0.8,
+                    height: cs * 0.92,
+                    borderRadius: cs * 0.14,
+                    borderColor: '#7CC4F0',
+                    backgroundColor: '#E0F2FE',
+                    opacity: card2,
+                    transform: [
+                      { scale: card2.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
+                      { rotate: card2.interpolate({ inputRange: [0, 1], outputRange: ['30deg', '6deg'] }) },
+                    ],
+                  },
+                ]}
+              >
+                <CityArt id={building.id} size={cs * 0.55} />
+                <Text style={[styles.cardName, { fontSize: s(15) }]} numberOfLines={1}>
+                  {building.name}
+                </Text>
+                <View style={[styles.newTag, { paddingHorizontal: s(10), borderRadius: s(10), top: -s(12), right: -s(10), backgroundColor: '#4D96FF' }]}>
+                  <Text style={[styles.newText, { fontSize: s(14) }]}>🏗️ NEW!</Text>
+                </View>
+              </Animated.View>
+            )}
+            </View>
           </View>
 
           {/* +N tickets, which fly up into the counter */}

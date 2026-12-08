@@ -31,6 +31,10 @@ interface Props {
   onRect: (r: Rect) => void;
   /** City blocks: always there, as many as the child wants */
   city: CityBlock[];
+  /** Ids of the town pieces unlocked; the rest show as locked silhouettes */
+  cityOpen: string[];
+  /** Just unlocked: it sparkles */
+  cityFresh?: string;
   onCity: (block: CityBlock) => void;
 }
 
@@ -40,7 +44,7 @@ interface Props {
  * the treasure chest) sends Kaiten to build. Drag things back onto it to put
  * them away.
  */
-export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, onItem, hot, bumpKey, onRect, city, onCity }: Props) {
+export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, onItem, hot, bumpKey, onRect, city, cityOpen, cityFresh, onCity }: Props) {
   const slide = useRef(new Animated.Value(0)).current;
   const bump = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
@@ -66,7 +70,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
 
   // A piece waiting: the backpack (and the piece in the tray) glow
   useEffect(() => {
-    if (pieces <= 0) return;
+    if (pieces <= 0 && !cityFresh) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(glow, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -75,9 +79,23 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
     );
     loop.start();
     return () => loop.stop();
-  }, [pieces, glow]);
+  }, [pieces, cityFresh, glow]);
 
   const chip = size * 1.15;
+
+  // The newest town piece sparkles until it's built
+  const glowFresh = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!cityFresh || !open) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowFresh, { toValue: 1, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(glowFresh, { toValue: 0, duration: 500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [cityFresh, open, glowFresh]);
 
   return (
     <>
@@ -121,18 +139,46 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
             </Pressable>
           )}
           {/* Build a town: houses and shops (hammered up where they land), trees, cars */}
-          {city.map((c) => (
-            <Pressable key={`city-${c.id}`} onPress={() => onCity(c)} accessibilityRole="button" accessibilityLabel={`${c.name}. Tap to build`}>
-              <View style={[styles.chip, styles.cityChip, { width: chip, height: chip, borderRadius: chip * 0.25 }]}>
-                {hasCityArt(c.id) ? <CityArt id={c.id} size={chip * 0.78} /> : <Text style={{ fontSize: chip * 0.55 }}>{c.emoji}</Text>}
-                {c.hammer && (
-                  <View style={[styles.hammerTag, { width: chip * 0.36, height: chip * 0.36, borderRadius: chip * 0.18 }]}>
-                    <Text style={{ fontSize: chip * 0.2 }}>🔨</Text>
+          {city.map((c) => {
+            const open = cityOpen.includes(c.id);
+            const fresh = c.id === cityFresh;
+            return (
+              <Pressable
+                key={`city-${c.id}`}
+                onPress={() => onCity(c)}
+                accessibilityRole="button"
+                accessibilityLabel={open ? `${c.name}. Tap to build` : `${c.name}. Locked: play the trail to get it`}
+              >
+                <Animated.View
+                  style={[
+                    styles.chip,
+                    open ? styles.cityChip : styles.lockedChip,
+                    { width: chip, height: chip, borderRadius: chip * 0.25 },
+                    fresh && { borderColor: '#FFD34D', transform: [{ scale: glowFresh.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) }] },
+                  ]}
+                >
+                  <View style={{ opacity: open ? 1 : 0.18 }}>
+                    {hasCityArt(c.id) ? <CityArt id={c.id} size={chip * 0.78} /> : <Text style={{ fontSize: chip * 0.55 }}>{c.emoji}</Text>}
                   </View>
-                )}
-              </View>
-            </Pressable>
-          ))}
+                  {!open && (
+                    <View style={[StyleSheet.absoluteFill, styles.lockOver]}>
+                      <Text style={{ fontSize: chip * 0.34 }}>🔒</Text>
+                    </View>
+                  )}
+                  {open && c.hammer && !fresh && (
+                    <View style={[styles.hammerTag, { width: chip * 0.36, height: chip * 0.36, borderRadius: chip * 0.18 }]}>
+                      <Text style={{ fontSize: chip * 0.2 }}>🔨</Text>
+                    </View>
+                  )}
+                  {fresh && (
+                    <View style={[styles.hammerTag, styles.freshTag, { minWidth: chip * 0.5, height: chip * 0.34, borderRadius: chip * 0.17 }]}>
+                      <Text style={{ fontSize: chip * 0.17, color: '#FFFFFF', fontWeight: '900' }}>NEW</Text>
+                    </View>
+                  )}
+                </Animated.View>
+              </Pressable>
+            );
+          })}
           {items.length > 0 && <View style={[styles.divider, { height: chip * 0.8 }]} />}
           {items.map((it) => (
             <Pressable
@@ -169,7 +215,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
           },
         ]}
       >
-        {pieces > 0 && (
+        {(pieces > 0 || !!cityFresh) && (
           <Animated.View
             pointerEvents="none"
             style={[
@@ -200,6 +246,11 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
           ]}
         >
           <Text style={{ fontSize: size * 0.56 }}>{open ? '✖️' : '🎒'}</Text>
+          {pieces === 0 && !!cityFresh && !open && (
+            <View style={[styles.badge, { width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21, right: -size * 0.12, top: -size * 0.12 }]}>
+              <Text style={{ fontSize: size * 0.22 }}>🏗️</Text>
+            </View>
+          )}
           {pieces > 0 && !open && (
             <View style={[styles.badge, { width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21, right: -size * 0.12, top: -size * 0.12 }]}>
               <Text style={{ fontSize: size * 0.22 }}>🔨</Text>
@@ -233,6 +284,9 @@ const styles = StyleSheet.create({
   },
   pieceChip: { backgroundColor: '#FFE8A3', borderColor: '#F59E0B' },
   cityChip: { backgroundColor: '#E0F2FE', borderColor: '#7CC4F0' },
+  lockedChip: { backgroundColor: '#E5E7EB', borderColor: '#C4C9D1' },
+  lockOver: { alignItems: 'center', justifyContent: 'center' },
+  freshTag: { backgroundColor: '#FF4D6D', borderColor: '#FFFFFF', paddingHorizontal: 4 },
   hammerTag: {
     position: 'absolute',
     right: -5,

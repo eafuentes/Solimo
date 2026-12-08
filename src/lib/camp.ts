@@ -71,24 +71,50 @@ export interface CityBlock {
   scale: number;
 }
 
+/** In the order they unlock: the first CITY_STARTERS are there from the start */
 export const CITY_BLOCKS: CityBlock[] = [
   { id: 'house', emoji: '🏠', name: 'house', hammer: true, scale: 1.3 },
+  { id: 'tree', emoji: '🌳', name: 'tree', hammer: false, scale: 1.3 },
+  { id: 'car', emoji: '🚗', name: 'car', hammer: false, scale: 1 },
+  { id: 'fountain', emoji: '⛲', name: 'fountain', hammer: true, scale: 1.3 },
   { id: 'home', emoji: '🏡', name: 'garden house', hammer: true, scale: 1.3 },
-  { id: 'tower', emoji: '🏢', name: 'tall building', hammer: true, scale: 1.7 },
-  { id: 'school', emoji: '🏫', name: 'school', hammer: true, scale: 1.7 },
+  { id: 'bus', emoji: '🚌', name: 'bus', hammer: false, scale: 1.3 },
   { id: 'shop', emoji: '🏪', name: 'shop', hammer: true, scale: 1.3 },
+  { id: 'pine', emoji: '🌲', name: 'pine tree', hammer: false, scale: 1.3 },
+  { id: 'school', emoji: '🏫', name: 'school', hammer: true, scale: 1.7 },
+  { id: 'light', emoji: '🚦', name: 'traffic light', hammer: false, scale: 1 },
+  { id: 'firetruck', emoji: '🚒', name: 'fire truck', hammer: false, scale: 1.3 },
   { id: 'hospital', emoji: '🏥', name: 'hospital', hammer: true, scale: 1.7 },
+  { id: 'tower', emoji: '🏢', name: 'tall building', hammer: true, scale: 1.7 },
   { id: 'castle', emoji: '🏰', name: 'castle', hammer: true, scale: 1.7 },
   { id: 'factory', emoji: '🏭', name: 'factory', hammer: true, scale: 1.7 },
-  { id: 'fountain', emoji: '⛲', name: 'fountain', hammer: true, scale: 1.3 },
   { id: 'wheel', emoji: '🎡', name: 'big wheel', hammer: true, scale: 1.7 },
-  { id: 'tree', emoji: '🌳', name: 'tree', hammer: false, scale: 1.3 },
-  { id: 'pine', emoji: '🌲', name: 'pine tree', hammer: false, scale: 1.3 },
-  { id: 'car', emoji: '🚗', name: 'car', hammer: false, scale: 1 },
-  { id: 'bus', emoji: '🚌', name: 'bus', hammer: false, scale: 1.3 },
-  { id: 'firetruck', emoji: '🚒', name: 'fire truck', hammer: false, scale: 1.3 },
-  { id: 'light', emoji: '🚦', name: 'traffic light', hammer: false, scale: 1 },
 ];
+
+/** Town pieces the child has from the very start */
+export const CITY_STARTERS = 4;
+
+/** Ids of the town pieces the child can build (the starters, plus what playing unlocked) */
+export function cityOpen(state: CampState): string[] {
+  return state.cityOpen ?? CITY_BLOCKS.slice(0, CITY_STARTERS).map((b) => b.id);
+}
+
+/**
+ * A finished trail stop unlocks the next town piece. Returns it, or null when
+ * the whole town is already open. It sparkles in the backpack until used.
+ */
+export async function unlockNextCity(): Promise<CityBlock | null> {
+  let unlocked: CityBlock | null = null;
+  await updateCamp((s) => {
+    const open = cityOpen(s);
+    const next = CITY_BLOCKS.find((b) => !open.includes(b.id));
+    if (!next) return;
+    s.cityOpen = [...open, next.id];
+    s.cityFresh = next.id;
+    unlocked = next;
+  });
+  return unlocked;
+}
 
 /** Hammer taps a city building needs */
 export const KNOCKS_TO_BUILD = 3;
@@ -105,6 +131,10 @@ export interface CampState {
   welcomed: boolean;
   /** The child has looked around the meadow (stops the "swipe" hint) */
   explored: boolean;
+  /** Town pieces unlocked so far (missing = just the starters) */
+  cityOpen?: string[];
+  /** The newest unlocked town piece, sparkling in the backpack until placed */
+  cityFresh?: string;
 }
 
 const EMPTY: CampState = {
