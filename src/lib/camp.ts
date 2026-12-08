@@ -34,14 +34,64 @@ export const BUILDS: Build[] = [
 /** Something from the backpack standing on the meadow */
 export interface Placed {
   uid: string;
-  kind: 'sticker' | 'prize';
-  /** Sticker id or prize id */
+  kind: 'sticker' | 'prize' | 'city';
+  /** Sticker id, prize id or city block id */
   ref: string;
   emoji: string;
   /** Position as fractions of the world's width and height */
   fx: number;
   fy: number;
+  /** How big the child made it (1 = normal); missing = 1 */
+  scale?: number;
+  /** City buildings go up with hammer taps: knocks so far (missing = finished) */
+  knocks?: number;
 }
+
+/** Sizes the ➕ / ➖ buttons step through */
+export const SCALES = [0.6, 0.8, 1, 1.3, 1.7, 2.2, 2.8];
+
+export function nextScale(current: number | undefined, dir: 1 | -1): number {
+  const cur = current ?? 1;
+  const i = SCALES.reduce((best, v, k) => (Math.abs(v - cur) < Math.abs(SCALES[best] - cur) ? k : best), 0);
+  return SCALES[Math.min(SCALES.length - 1, Math.max(0, i + dir))];
+}
+
+/**
+ * City blocks: free to build, as many as the child likes, to make a town on
+ * the meadow. Buildings go up with three hammer taps where they land;
+ * trees and cars just drop in.
+ */
+export interface CityBlock {
+  id: string;
+  emoji: string;
+  name: string;
+  /** Hammered up (buildings) or dropped in ready (trees, cars) */
+  hammer: boolean;
+  /** Starting size: buildings are bigger than a sticker */
+  scale: number;
+}
+
+export const CITY_BLOCKS: CityBlock[] = [
+  { id: 'house', emoji: '🏠', name: 'house', hammer: true, scale: 1.3 },
+  { id: 'home', emoji: '🏡', name: 'garden house', hammer: true, scale: 1.3 },
+  { id: 'tower', emoji: '🏢', name: 'tall building', hammer: true, scale: 1.7 },
+  { id: 'school', emoji: '🏫', name: 'school', hammer: true, scale: 1.7 },
+  { id: 'shop', emoji: '🏪', name: 'shop', hammer: true, scale: 1.3 },
+  { id: 'hospital', emoji: '🏥', name: 'hospital', hammer: true, scale: 1.7 },
+  { id: 'castle', emoji: '🏰', name: 'castle', hammer: true, scale: 1.7 },
+  { id: 'factory', emoji: '🏭', name: 'factory', hammer: true, scale: 1.7 },
+  { id: 'fountain', emoji: '⛲', name: 'fountain', hammer: true, scale: 1.3 },
+  { id: 'wheel', emoji: '🎡', name: 'big wheel', hammer: true, scale: 1.7 },
+  { id: 'tree', emoji: '🌳', name: 'tree', hammer: false, scale: 1.3 },
+  { id: 'pine', emoji: '🌲', name: 'pine tree', hammer: false, scale: 1.3 },
+  { id: 'car', emoji: '🚗', name: 'car', hammer: false, scale: 1 },
+  { id: 'bus', emoji: '🚌', name: 'bus', hammer: false, scale: 1.3 },
+  { id: 'firetruck', emoji: '🚒', name: 'fire truck', hammer: false, scale: 1.3 },
+  { id: 'light', emoji: '🚦', name: 'traffic light', hammer: false, scale: 1 },
+];
+
+/** Hammer taps a city building needs */
+export const KNOCKS_TO_BUILD = 3;
 
 export interface CampState {
   placed: Placed[];
@@ -66,7 +116,7 @@ const EMPTY: CampState = {
 };
 
 /** Most things on the meadow at once, so it stays playable */
-export const MAX_PLACED = 40;
+export const MAX_PLACED = 60;
 
 export function localDate(d = new Date()): string {
   return `${d.getFullYear()}-${`${d.getMonth() + 1}`.padStart(2, '0')}-${`${d.getDate()}`.padStart(2, '0')}`;
@@ -99,10 +149,17 @@ async function save(state: CampState): Promise<CampState> {
   return state;
 }
 
-export async function updateCamp(change: (s: CampState) => void): Promise<CampState> {
-  const state = await getCamp();
-  change(state);
-  return save(state);
+/** Changes run one after another: quick taps (hammer knocks, drags) never overwrite each other */
+let queue: Promise<unknown> = Promise.resolve();
+
+export function updateCamp(change: (s: CampState) => void): Promise<CampState> {
+  const run = queue.then(async () => {
+    const state = await getCamp();
+    change(state);
+    return save(state);
+  });
+  queue = run.catch(() => {});
+  return run;
 }
 
 /** The build being worked on, or null when all are done */
@@ -140,7 +197,7 @@ export async function buildPiece(): Promise<{ state: CampState; build: Build | n
 
 /** What can come out of the backpack: owned stickers and prizes, minus what is already out */
 export interface BackpackItem {
-  kind: 'sticker' | 'prize';
+  kind: Placed['kind'];
   ref: string;
   emoji: string;
   name: string;
@@ -163,6 +220,7 @@ export function backpackItems(state: CampState, stickers: StickerCollection, pri
 
 export function nameOf(p: Pick<Placed, 'kind' | 'ref'>): string {
   if (p.kind === 'prize') return PRIZES.find((x) => x.id === p.ref)?.name ?? '';
+  if (p.kind === 'city') return CITY_BLOCKS.find((x) => x.id === p.ref)?.name ?? '';
   return STICKERS.find((x) => x.id === p.ref)?.name ?? '';
 }
 
@@ -180,7 +238,10 @@ const PRIZE_MOTION: Record<string, ThingMotion> = {
   still: 'still', sail: 'bob', swim: 'slow', walk: 'walk', fly: 'fly', bob: 'bob', jump: 'jump', soar: 'fly',
 };
 
+const CITY_MOTION: Record<string, ThingMotion> = { car: 'walk', bus: 'slow', firetruck: 'walk' };
+
 export function motionOf(p: Pick<Placed, 'kind' | 'ref' | 'emoji'>): ThingMotion {
+  if (p.kind === 'city') return CITY_MOTION[p.ref] ?? 'still';
   if (p.kind === 'prize') {
     const prize = PRIZES.find((x) => x.id === p.ref);
     return prize ? PRIZE_MOTION[prize.motion] ?? 'still' : 'still';

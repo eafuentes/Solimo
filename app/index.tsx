@@ -149,7 +149,7 @@ export default function HomeScreen() {
     const b = currentBuild(camp);
     void say(
       b && camp.pieces > 0
-        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! It's in your backpack!`
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Let's go build it at my camp!`
         : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
       'praise'
     );

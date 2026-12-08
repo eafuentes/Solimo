@@ -14,6 +14,10 @@ import {
   backpackItems,
   BUILDS,
   buildPiece,
+  CITY_BLOCKS,
+  KNOCKS_TO_BUILD,
+  nextScale,
+  type CityBlock,
   currentBuild,
   dayNumber,
   getCamp,
@@ -157,6 +161,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const [stickers, setStickers] = useState<StickerCollection>({});
   const [prizes, setPrizes] = useState<string[]>([]);
   const [freshUid, setFreshUid] = useState<string | null>(null);
+  /** A placed thing tapped to resize: shows ➕ / ➖ beside it */
+  const [selectedUid, setSelectedUid] = useState<string | null>(null);
+  const selectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [adding, setAdding] = useState<{ build: BuildId; piece: number } | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
   const [bagBump, setBagBump] = useState(0);
@@ -180,7 +187,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
         await addBuildPiece();
         setTimeout(() => {
           setBagBump((k) => k + 1);
-          if (activeRef.current) void say("Psst! I put a surprise in your backpack! Tap the backpack!", 'chat', { interrupt: false });
+          if (activeRef.current) void say("Psst! Let's build something! Tap the hammer at my camp!", 'chat', { interrupt: false });
         }, 2500);
       })();
       await welcoming.current;
@@ -520,6 +527,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   // ---- Touches
   const onMeadow = (pageX: number, pageY: number) => {
+    setSelectedUid(null);
     const node = world.current;
     if (!node) return;
     // The world box doesn't scroll: add the camera's position
@@ -596,7 +604,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       const b: Build = r.build;
       setCamp(r.state);
       setAdding({ build: b.id, piece: r.piece });
-      void say(`Bonk, bonk! Let's add the ${b.pieces[r.piece]}!`, 'chat');
+      void say(`Let's add the ${b.pieces[r.piece]}! Tap the hammer three times!`, 'chat');
     });
   };
 
@@ -610,7 +618,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     } else {
       burst(site.x, site.y - site.size * 0.7, ['✨', '⭐', '✨']);
       const leftToBuild = (camp?.pieces ?? 0) > 0;
-      void say(leftToBuild ? 'Yay! Tap the backpack to build more!' : 'Yay! Open the treasure chest to find more pieces!', 'praise');
+      void say(leftToBuild ? 'Yay! Tap the hammer to build more!' : 'Yay! Open the treasure chest to find more pieces!', 'praise');
     }
   };
 
@@ -621,12 +629,19 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       visitBuild(b);
       return;
     }
-    if (camp.pieces > 0) void say('Tap the backpack to build!', 'chat');
-    else void say(`Our ${b.name}! Open the treasure chest to find a piece!`, 'chat');
+    // A piece is waiting: tapping the site is all it takes to start building
+    if (camp.pieces > 0 && build?.id === b.id) {
+      void onPiece();
+      return;
+    }
+    void say(`Our ${b.name}! Open the treasure chest to find a piece!`, 'chat');
   };
 
   // Backpack
-  const onItem = async (it: BackpackItem) => {
+  const onCity = (c: CityBlock) =>
+    void onItem({ kind: 'city', ref: c.id, emoji: c.emoji, name: c.name, left: 1 }, c);
+
+  const onItem = async (it: BackpackItem, city?: CityBlock) => {
     if (!camp) return;
     if (it.left <= 0) {
       const there = camp.placed.find((p) => p.kind === it.kind && p.ref === it.ref);
@@ -647,6 +662,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       emoji: it.emoji,
       fx: x / worldW,
       fy: y / H,
+      ...(city ? { scale: city.scale } : {}),
+      ...(city?.hammer ? { knocks: 0 } : {}),
     };
     setFreshUid(placed.uid);
     void playEffect('whoosh', 0.4);
@@ -655,7 +672,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       s.placed.push(placed);
     });
     setCamp(next);
-    void say(`${it.name}!`, 'chat');
+    if (city?.hammer) {
+      setBagOpen(false);
+      void say(`A ${it.name}! Tap it three times to build it!`, 'chat');
+    } else void say(`${it.name}!`, 'chat');
   };
 
   const inBag = (absX: number, absY: number) => {
@@ -693,8 +713,54 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const onThingTap = (uid: string) => {
     const p = camp?.placed.find((q) => q.uid === uid);
     if (!p) return;
+    // A building going up: each tap is a hammer knock
+    if (p.knocks !== undefined && p.knocks < KNOCKS_TO_BUILD) {
+      const n = p.knocks + 1;
+      const done = n >= KNOCKS_TO_BUILD;
+      void playEffect('bonk', 0.7);
+      if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      const at = { x: p.fx * worldW, y: p.fy * H };
+      burst(at.x, at.y - thingSize * 0.4, ['💨', '💨']);
+      if (done) {
+        setTimeout(() => {
+          void playEffect('chime', 0.7);
+          bigBurst(at.x, at.y - thingSize, ['🎉', '⭐', '✨']);
+          void say(`You built a ${nameOf(p)}!`, 'praise');
+        }, 150);
+      }
+      // Shown at once; saved after (taps can be quick)
+      setCamp((c) => (c ? { ...c, placed: c.placed.map((q) => (q.uid === uid ? { ...q, knocks: done ? undefined : n } : q)) } : c));
+      void updateCamp((s) => {
+        const q = s.placed.find((x) => x.uid === uid);
+        if (!q || q.knocks === undefined) return;
+        q.knocks = q.knocks + 1 >= KNOCKS_TO_BUILD ? undefined : q.knocks + 1;
+      });
+      return;
+    }
     void playEffect('pop', 0.45);
+    // Tapping also picks it, to make it bigger or smaller
+    setSelectedUid(uid);
+    clearTimeout(selectTimer.current);
+    selectTimer.current = setTimeout(() => setSelectedUid(null), 6000);
     if (!isSpeaking()) void say(`${nameOf(p)}!`, 'chat');
+  };
+
+  const resize = (uid: string, dir: 1 | -1) => {
+    const p = camp?.placed.find((q) => q.uid === uid);
+    if (!p) return;
+    const next = nextScale(p.scale, dir);
+    clearTimeout(selectTimer.current);
+    selectTimer.current = setTimeout(() => setSelectedUid(null), 6000);
+    if (next === (p.scale ?? 1)) {
+      void playEffect('clink', 0.4);
+      return;
+    }
+    void playEffect(dir > 0 ? 'whee' : 'pop', 0.45);
+    setCamp((c) => (c ? { ...c, placed: c.placed.map((q) => (q.uid === uid ? { ...q, scale: next } : q)) } : c));
+    void updateCamp((s) => {
+      const q = s.placed.find((x) => x.uid === uid);
+      if (q) q.scale = next;
+    });
   };
 
   // Hidden ticket: one bush a day
@@ -747,7 +813,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const onDragStateE = useEvent((d: boolean) => setScrollEnabled(!d));
 
   // ---- Layout of the scenery
-  const thingSize = Math.round(Math.min(Math.max(u * 0.13, 46), 92));
+  const thingSize = Math.round(Math.min(Math.max(u * 0.16, 54), 120));
   const chest = pt(4);
   const chestW = stopSize * 1.3;
   const bushSize = Math.max(44, u * 0.11);
@@ -757,6 +823,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     { x: 2 * W + 0.14 * W, y: 0.9 * H, critter: 'hedgehog' as const },
     { x: 2 * W + 0.66 * W, y: 0.13 * H, critter: 'bunny' as const },
   ];
+  const placedSorted = useMemo(() => (camp ? [...camp.placed].sort((a, b) => a.fy - b.fy) : []), [camp]);
+  const selected = selectedUid ? camp?.placed.find((p) => p.uid === selectedUid) ?? null : null;
+  /** A piece is waiting: the way to the camp shows a hammer */
+  const pieceWaiting = (camp?.pieces ?? 0) > 0 && !!build;
   const visibleBuilds = camp ? BUILDS.filter((b, i) => i === 0 || camp.built[BUILDS[i - 1].id] >= BUILDS[i - 1].pieces.length) : [];
 
   return (
@@ -812,6 +882,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
                 y={site.y}
                 size={site.size}
                 addingPiece={adding?.build === b.id ? adding.piece : null}
+                ready={pieceWaiting && build?.id === b.id && !adding}
                 onAdded={siteHandlers[b.id].added}
                 onPress={siteHandlers[b.id].press}
                 launchKey={b.id === 'rocket' ? launchKey : 0}
@@ -861,7 +932,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           ))}
 
           {/* ===== Right: the pond, the sea and the dock ===== */}
-          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} active={active} />
+          <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} active={active && view.zone === 2} />
           <Tree x={2 * W + 0.1 * W} y={0.3 * H} size={u * 0.06} onBurst={burstE} />
           <Tree x={2 * W + 0.62 * W} y={0.97 * H} size={u * 0.055} dark onBurst={burstE} />
           {FLOWERS.slice(0, 4).map((f, i) => (
@@ -898,11 +969,13 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             FIREFLIES.map((f, i) => <Firefly key={`ff${i}`} x={f.x * worldW} y={f.y * H} range={u * 0.08} seed={i} />)}
 
           {/* What the child placed */}
-          {camp?.placed.map((p) => {
+          {/* Lower on the meadow is nearer: drawn last, so a city lines up front to back */}
+          {placedSorted.map((p) => {
             const y = p.fy * H;
-            const size = Math.round(thingSize * (0.8 + 0.45 * (y / H)));
+            const size = Math.round(thingSize * (0.8 + 0.45 * (y / H)) * (p.scale ?? 1));
             return (
               <PlacedThing
+                selected={p.uid === selectedUid}
                 key={p.uid}
                 item={p}
                 x={p.fx * worldW}
@@ -917,6 +990,18 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
               />
             );
           })}
+
+          {/* Make the picked thing bigger or smaller */}
+          {selected && (
+            <ResizeButtons
+              x={selected.fx * worldW}
+              y={selected.fy * H}
+              size={Math.round(thingSize * (0.8 + 0.45 * selected.fy) * (selected.scale ?? 1))}
+              btn={Math.max(46, u * 0.1)}
+              onBigger={() => resize(selected.uid, 1)}
+              onSmaller={() => resize(selected.uid, -1)}
+            />
+          )}
 
           {/* Footprints */}
           {steps.map((s) => (
@@ -964,7 +1049,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
       {/* Arrows to the other parts of the meadow (the meadow can also be dragged) */}
       {view.left && (
-        <EdgeArrow side="left" emoji={ZONES[Math.max(0, view.zone - 1)].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(-1)} />
+        <EdgeArrow side="left" emoji={pieceWaiting && view.zone === 1 ? '🔨' : ZONES[Math.max(0, view.zone - 1)].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(-1)} />
       )}
       {view.right && (
         <EdgeArrow side="right" emoji={ZONES[Math.min(2, view.zone + 1)].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(1)} />
@@ -979,8 +1064,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           setBagOpen(next);
           if (next && camp) {
             if (camp.pieces > 0 && build) void say(`A ${build.name} piece! Tap it to build!`, 'chat');
-            else if (items.length > 0) void say('Tap something to put it on the meadow!', 'chat');
-            else void say('Win stickers on the trail, and they go in your backpack!', 'chat');
+            else void say('Tap a house to build it on the meadow!', 'chat');
           }
         }}
         pieces={camp?.pieces ?? 0}
@@ -988,6 +1072,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
         onPiece={() => void onPiece()}
         items={items}
         onItem={(it) => void onItem(it)}
+        city={CITY_BLOCKS}
+        onCity={onCity}
         hot={bagHot}
         bumpKey={bagBump}
         onRect={(r) => {
@@ -1181,4 +1267,46 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   edgeArrow: { color: '#1E3A8A', fontWeight: '900', marginTop: -2 },
+});
+
+/** Big ➖ and ➕ beside a picked thing on the meadow */
+function ResizeButtons({ x, y, size, btn, onBigger, onSmaller }: { x: number; y: number; size: number; btn: number; onBigger: () => void; onSmaller: () => void }) {
+  const top = Math.max(4, y - size * 0.5 - btn / 2);
+  const gap = size * 0.55 + btn * 0.15;
+  return (
+    <>
+      {[
+        { label: '➖', name: 'Make it smaller', left: x - gap - btn, onPress: onSmaller },
+        { label: '➕', name: 'Make it bigger', left: x + gap, onPress: onBigger },
+      ].map((b) => (
+        <Pressable
+          key={b.label}
+          onPress={b.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={b.name}
+          hitSlop={8}
+          style={[resizeStyles.btn, { left: b.left, top, width: btn, height: btn, borderRadius: btn / 2 }]}
+        >
+          <Text style={{ fontSize: btn * 0.5 }}>{b.label}</Text>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
+const resizeStyles = StyleSheet.create({
+  btn: {
+    position: 'absolute',
+    zIndex: 65,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 4,
+    borderColor: '#4D96FF',
+    shadowColor: '#1E3A8A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 0,
+    elevation: 6,
+  },
 });

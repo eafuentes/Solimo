@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import { motionOf, type Placed } from '@/lib/camp';
+import { KNOCKS_TO_BUILD, motionOf, type Placed } from '@/lib/camp';
 
 /**
  * Something from the backpack standing on the meadow. Drag it anywhere (it
@@ -33,9 +33,19 @@ interface Props {
   onDragState: (dragging: boolean) => void;
   /** Dropped here: true if it went into the backpack */
   onDropAt: (uid: string, absX: number, absY: number) => boolean;
+  /** Tapped to resize: it holds still and shows a ring (the ➕ / ➖ are drawn by the meadow) */
+  selected: boolean;
 }
 
-function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onDragState, onDropAt }: Props) {
+function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onDragState, onDropAt, selected }: Props) {
+  /** A city building still going up: how far (0..1); null when finished */
+  const rising = item.knocks !== undefined && item.knocks < KNOCKS_TO_BUILD ? item.knocks / KNOCKS_TO_BUILD : null;
+  // Held still while selected or being built, so the buttons and the hammer stay with it
+  const hold = useSharedValue(0);
+  useEffect(() => {
+    hold.value = withTiming(selected || rising !== null ? 1 : 0, { duration: 250 });
+  }, [selected, rising, hold]);
+  const nudge = useSharedValue(0);
   const bx = useSharedValue(x);
   const by = useSharedValue(y);
   const tx = useSharedValue(0);
@@ -115,7 +125,12 @@ function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onD
   const tap = Gesture.Tap()
     .maxDuration(400)
     .onEnd(() => {
-      hop.value = withSequence(withTiming(1, { duration: 150 }), withSpring(0, { damping: 6, stiffness: 180 }));
+      if (rising !== null) {
+        // Being built: a hammer knock squashes it instead of a hop
+        nudge.value = withSequence(withTiming(-1, { duration: 70 }), withSpring(0, { damping: 5, stiffness: 260 }));
+      } else {
+        hop.value = withSequence(withTiming(1, { duration: 150 }), withSpring(0, { damping: 6, stiffness: 180 }));
+      }
       runOnJS(onTap)(item.uid);
     });
 
@@ -123,7 +138,7 @@ function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onD
   const wander = (): [number, number, number, number] => {
     'worklet';
     const p = phase.value;
-    const free = 1 - lift.value;
+    const free = (1 - lift.value) * (1 - hold.value);
     const pi = Math.PI;
     switch (motion) {
       case 'walk':
@@ -156,7 +171,7 @@ function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onD
       transform: [
         { translateX: bx.value + tx.value + dx - size / 2 },
         { translateY: by.value + ty.value + dy - size - lift.value * 14 - hop.value * size * 0.45 },
-        { scale: 1 + lift.value * 0.18 },
+        { scale: 1 + lift.value * 0.18 + nudge.value * 0.08 },
         { rotate: `${(sway.value - 0.5) * 6 + spin}deg` },
         { scaleX: face },
       ],
@@ -185,15 +200,48 @@ function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onD
           accessibilityRole="button"
           accessibilityLabel={`${item.emoji}. Drag to move, or onto the backpack to put away`}
         >
-          <Text style={{ fontSize: size * 0.8, textAlign: 'center' }}>{item.emoji}</Text>
+          {selected && <View pointerEvents="none" style={[styles.ring, { width: size * 1.15, height: size * 1.15, borderRadius: size, left: -size * 0.075, top: -size * 0.05 }]} />}
+          {rising === null ? (
+            <Text style={{ fontSize: size * 0.8, textAlign: 'center' }}>{item.emoji}</Text>
+          ) : (
+            <>
+              {/* The blueprint: the whole building, faint */}
+              <Text style={[styles.abs, { fontSize: size * 0.8, opacity: 0.22 }]}>{item.emoji}</Text>
+              {/* What's built so far: it rises from the ground a knock at a time */}
+              <View pointerEvents="none" style={[styles.clip, { width: size, height: size * (0.08 + 0.92 * rising) }]}>
+                <Text style={{ fontSize: size * 0.8, textAlign: 'center' }}>{item.emoji}</Text>
+              </View>
+              <Text style={[styles.abs, { fontSize: size * 0.22, left: -size * 0.08, bottom: -size * 0.04 }]}>🚧</Text>
+              <HammerHint size={size} />
+            </>
+          )}
         </Animated.View>
       </GestureDetector>
     </>
   );
 }
 
+/** A big hammer bouncing over a building that's waiting to be tapped up */
+function HammerHint({ size }: { size: number }) {
+  const b = useSharedValue(0);
+  useEffect(() => {
+    b.value = withRepeat(withTiming(1, { duration: 450, easing: Easing.inOut(Easing.quad) }), -1, true);
+  }, [b]);
+  const st = useAnimatedStyle(() => ({ transform: [{ rotate: `${-30 + b.value * 45}deg` }, { translateY: -b.value * 4 }] }));
+  const badge = Math.max(34, size * 0.42);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.hammer, { width: badge, height: badge, borderRadius: badge / 2, right: -badge * 0.35, top: -badge * 0.35 }, st]}>
+      <Text style={{ fontSize: badge * 0.6 }}>🔨</Text>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   thing: { position: 'absolute', left: 0, top: 0, alignItems: 'center', justifyContent: 'flex-end' },
+  abs: { position: 'absolute', textAlign: 'center' },
+  clip: { position: 'absolute', left: 0, bottom: 0, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  ring: { position: 'absolute', borderWidth: 4, borderColor: '#FFFFFF', borderStyle: 'dashed', backgroundColor: 'rgba(255,232,115,0.35)' },
+  hammer: { position: 'absolute', backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#F59E0B', alignItems: 'center', justifyContent: 'center' },
   shadow: { position: 'absolute', left: 0, top: 0, backgroundColor: '#0F172A' },
 });
 

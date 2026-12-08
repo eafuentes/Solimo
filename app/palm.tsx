@@ -95,7 +95,7 @@ export default function PalmScreen() {
     const b = currentBuild(camp);
     void say(
       b && camp.pieces > 0
-        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece for our camp!`
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Sail home to build it!`
         : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
       'praise'
     );

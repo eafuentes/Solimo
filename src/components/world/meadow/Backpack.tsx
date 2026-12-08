@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import type { BackpackItem, Build } from '@/lib/camp';
+import type { BackpackItem, Build, CityBlock } from '@/lib/camp';
 import { playEffect } from '@/lib/sfx';
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
@@ -28,6 +28,9 @@ interface Props {
   bumpKey: number;
   /** Where the button is on screen, for drops */
   onRect: (r: Rect) => void;
+  /** City blocks: always there, as many as the child wants */
+  city: CityBlock[];
+  onCity: (block: CityBlock) => void;
 }
 
 /**
@@ -36,7 +39,7 @@ interface Props {
  * the treasure chest) sends Kaiten to build. Drag things back onto it to put
  * them away.
  */
-export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, onItem, hot, bumpKey, onRect }: Props) {
+export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, onItem, hot, bumpKey, onRect, city, onCity }: Props) {
   const slide = useRef(new Animated.Value(0)).current;
   const bump = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
@@ -116,11 +119,20 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
               </Animated.View>
             </Pressable>
           )}
-          {items.length === 0 && pieces === 0 && (
-            <Text style={[styles.empty, { fontSize: size * 0.26, maxWidth: size * 6 }]}>
-              Win stickers on the trail, and they go in your backpack! 🌟
-            </Text>
-          )}
+          {/* Build a town: houses and shops (hammered up where they land), trees, cars */}
+          {city.map((c) => (
+            <Pressable key={`city-${c.id}`} onPress={() => onCity(c)} accessibilityRole="button" accessibilityLabel={`${c.name}. Tap to build`}>
+              <View style={[styles.chip, styles.cityChip, { width: chip, height: chip, borderRadius: chip * 0.25 }]}>
+                <Text style={{ fontSize: chip * 0.55 }}>{c.emoji}</Text>
+                {c.hammer && (
+                  <View style={[styles.hammerTag, { width: chip * 0.36, height: chip * 0.36, borderRadius: chip * 0.18 }]}>
+                    <Text style={{ fontSize: chip * 0.2 }}>🔨</Text>
+                  </View>
+                )}
+              </View>
+            </Pressable>
+          ))}
+          {items.length > 0 && <View style={[styles.divider, { height: chip * 0.8 }]} />}
           {items.map((it) => (
             <Pressable
               key={`${it.kind}-${it.ref}`}
@@ -219,6 +231,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pieceChip: { backgroundColor: '#FFE8A3', borderColor: '#F59E0B' },
+  cityChip: { backgroundColor: '#E0F2FE', borderColor: '#7CC4F0' },
+  hammerTag: {
+    position: 'absolute',
+    right: -5,
+    top: -5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#F59E0B',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  divider: { width: 4, borderRadius: 2, backgroundColor: '#E5C98F', marginHorizontal: 4 },
   pieceText: { fontWeight: '900', color: '#92400E', marginTop: 2 },
   count: {
     position: 'absolute',
@@ -229,7 +253,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  empty: { fontWeight: '800', color: '#7A4A1E' },
   btnWrap: { position: 'absolute', zIndex: 80 },
   btnGlow: { position: 'absolute', backgroundColor: '#FFE873' },
   btn: {

@@ -4,6 +4,10 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import type { Build, BuildId } from '@/lib/camp';
 import { playEffect } from '@/lib/sfx';
+import { say } from '@/lib/speech';
+
+/** Hammer taps a piece needs */
+const KNOCKS = 3;
 import { Glow, shake } from './parts';
 
 /**
@@ -169,8 +173,10 @@ interface BuildSiteProps {
   x: number;
   y: number;
   size: number;
-  /** A piece being added right now (plays the hammer, then drops it in) */
+  /** A piece being added right now: the child taps the hammer three times, then it drops in */
   addingPiece: number | null;
+  /** A piece is waiting in the backpack for this site: a big hammer says "tap here" */
+  ready?: boolean;
   onAdded: (complete: boolean) => void;
   onPress: () => void;
   /** Bumped to launch the finished rocket (Kaiten climbs in first) */
@@ -181,7 +187,7 @@ interface BuildSiteProps {
   night?: boolean;
 }
 
-function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress, launchKey = 0, onLanded, night }: BuildSiteProps) {
+function BuildSiteImpl({ build, built, x, y, size, addingPiece, ready = false, onAdded, onPress, launchKey = 0, onLanded, night }: BuildSiteProps) {
   const w = size;
   const h = size * (VB_H / VB_W);
   const done = built >= build.pieces.length;
@@ -213,38 +219,74 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress
     return () => loop.stop();
   }, [done, pulse]);
 
-  // Adding a piece: three hammer knocks with dust, then the piece drops into place
+  // Adding a piece: the child knocks with the hammer (three taps, with dust);
+  // the piece rises a little with each knock, then drops into place
+  const [knocks, setKnocks] = useState(0);
+  const knocking = useRef(false);
+  const lastKnockAt = useRef(0);
+  const hint = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (addingPiece === null) return;
     drop.setValue(0);
     hammer.setValue(0);
-    const knock = () =>
+    setKnocks(0);
+    knocking.current = false;
+    lastKnockAt.current = Date.now();
+    Animated.timing(hammerOn, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    // Not tapping yet? Kaiten reminds them, once
+    const t = setTimeout(() => {
+      if (Date.now() - lastKnockAt.current > 5000) void say('Tap the hammer! Bonk, bonk, bonk!', 'chat');
+    }, 6000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addingPiece]);
+
+  // The hammer that says "tap me" (waiting piece, or mid-build)
+  const showHint = ready || (addingPiece !== null && knocks < KNOCKS);
+  useEffect(() => {
+    if (!showHint) return;
+    const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(hammer, { toValue: 1, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-        Animated.timing(hammer, { toValue: 0, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-      ]);
-    const timers = [0, 1, 2].map((k) =>
-      setTimeout(() => {
-        void playEffect('bonk', 0.7);
-        setPuffs((p) => p + 1);
-      }, 300 + k * 300 + 140)
+        Animated.timing(hint, { toValue: 1, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(hint, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ])
     );
+    loop.start();
+    return () => loop.stop();
+  }, [showHint, hint]);
+
+  const knock = () => {
+    if (addingPiece === null || knocking.current || knocks >= KNOCKS) return;
+    knocking.current = true;
+    lastKnockAt.current = Date.now();
+    const n = knocks + 1;
+    setKnocks(n);
+    void playEffect('bonk', 0.75);
+    setPuffs((p) => p + 1);
+    shake(wobble).start();
     Animated.sequence([
-      Animated.timing(hammerOn, { toValue: 1, duration: 150, useNativeDriver: true }),
-      knock(),
-      knock(),
-      knock(),
+      Animated.timing(hammer, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.timing(hammer, { toValue: 0, duration: 110, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]).start(() => {
+      knocking.current = false;
+    });
+    if (n < KNOCKS) {
+      // Rises a bit with each knock
+      Animated.spring(drop, { toValue: 0.12 + (n / KNOCKS) * 0.3, friction: 5, useNativeDriver: true }).start();
+      return;
+    }
+    const piece = addingPiece;
+    Animated.sequence([
+      Animated.delay(150),
       Animated.timing(hammerOn, { toValue: 0, duration: 150, useNativeDriver: true }),
       Animated.spring(drop, { toValue: 1, friction: 4, tension: 70, useNativeDriver: true }),
     ]).start(() => {
-      const complete = addingPiece + 1 >= build.pieces.length;
+      const complete = piece + 1 >= build.pieces.length;
       void playEffect(complete ? 'fanfare' : 'chime', 0.7);
-      Animated.sequence([shake(wobble)]).start();
+      shake(wobble).start();
       onAdded(complete);
     });
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addingPiece]);
+  };
 
   // Blast off! Up and away, then it floats back down onto the pad
   useEffect(() => {
@@ -266,7 +308,11 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress
   }, [launchKey]);
 
   const press = () => {
-    if (addingPiece !== null || launching) return;
+    if (addingPiece !== null) {
+      knock();
+      return;
+    }
+    if (launching) return;
     if (!(build.id === 'rocket' && done)) {
       shake(wobble).start();
       void playEffect('pop', 0.5);
@@ -376,9 +422,9 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress
         style={[
           styles.abs,
           {
-            left: w * 0.58,
-            top: h * 0.32,
-            fontSize: w * 0.24,
+            left: w * 0.56,
+            top: h * 0.24,
+            fontSize: w * 0.3,
             opacity: hammerOn,
             transformOrigin: 'right bottom',
             transform: [{ rotate: hammer.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '30deg'] }) }],
@@ -391,6 +437,33 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, onAdded, onPress
 
       {!done && addingPiece === null && (
         <Text style={[styles.cone, { fontSize: w * 0.12, left: -w * 0.02, top: h * 0.86 }]}>🚧</Text>
+      )}
+
+      {/* Tap here! A bouncing hammer (and a pointing hand) over the site */}
+      {showHint && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.hintBadge,
+            {
+              width: w * 0.3,
+              height: w * 0.3,
+              borderRadius: w * 0.15,
+              left: w * 0.35,
+              top: -w * 0.12,
+              transform: [{ translateY: hint.interpolate({ inputRange: [0, 1], outputRange: [0, -w * 0.05] }) }, { scale: hint.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }],
+            },
+          ]}
+        >
+          <Text style={{ fontSize: w * 0.17 }}>{addingPiece !== null ? '👆' : '🔨'}</Text>
+          {addingPiece !== null && (
+            <View style={styles.dots}>
+              {Array.from({ length: KNOCKS }, (_, i) => (
+                <View key={i} style={[styles.dot, { width: w * 0.045, height: w * 0.045, borderRadius: w, backgroundColor: i < knocks ? '#F59E0B' : '#FFFFFF' }]} />
+              ))}
+            </View>
+          )}
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -536,6 +609,16 @@ function WoodSignImpl({ x, y, text, size }: { x: number; y: number; text: string
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
   cone: { position: 'absolute' },
+  hintBadge: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFF7D6',
+    borderWidth: 4,
+    borderColor: '#F59E0B',
+  },
+  dots: { position: 'absolute', bottom: -14, flexDirection: 'row', gap: 4 },
+  dot: { borderWidth: 2, borderColor: '#F59E0B' },
   signBoard: { backgroundColor: '#C98A4B', borderWidth: 3, borderColor: '#7A4A1E' },
   signText: { color: '#FFFFFF', fontWeight: '900' },
 });
