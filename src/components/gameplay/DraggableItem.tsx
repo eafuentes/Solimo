@@ -18,6 +18,7 @@ import { armItem, celebrateZone, disarmItem, remeasureZones, setHoverZone, zoneA
 import { DropZoneLayout } from './DropZone';
 import { useLayout } from '@/lib/layout';
 import { useGameScene } from '@/lib/gameScene';
+import { useGameFit } from '@/lib/gameFit';
 
 export interface DraggableItemModel {
   id: string;
@@ -68,6 +69,7 @@ export function DraggableItem({
   const { scale } = useLayout();
   const size = Math.round(baseSize * scale);
   const scene = useGameScene();
+  const fit = useGameFit();
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const startX = useSharedValue(0);
@@ -119,8 +121,8 @@ export function DraggableItem({
     const center = zoneId ? zoneCenter(zoneId) : null;
     if (result === 'correct' && center && zoneId) {
       // Glide into the middle of the zone, then pop in, and the zone gulps it
-      translateX.value = withSpring(translateX.value + (center.x - fromX), { damping: 16, stiffness: 160 });
-      translateY.value = withSpring(translateY.value + (center.y - fromY), { damping: 16, stiffness: 160 });
+      translateX.value = withSpring(translateX.value + (center.x - fromX) / fit, { damping: 16, stiffness: 160 });
+      translateY.value = withSpring(translateY.value + (center.y - fromY) / fit, { damping: 16, stiffness: 160 });
       absorb.value = withDelay(180, withTiming(1, { duration: 320, easing: Easing.in(Easing.back(2)) }));
       setTimeout(() => celebrateZone(zoneId), 420);
       return;
@@ -128,11 +130,11 @@ export function DraggableItem({
     if (result === 'wrong' && center && (translateX.value === 0 && translateY.value === 0)) {
       // Tapped, not dragged: hop toward the zone, wobble, and come back
       translateX.value = withSequence(
-        withTiming((center.x - fromX) * 0.35, { duration: 180 }),
+        withTiming(((center.x - fromX) / fit) * 0.35, { duration: 180 }),
         withDelay(260, withSpring(0, HOME))
       );
       translateY.value = withSequence(
-        withTiming((center.y - fromY) * 0.35, { duration: 180 }),
+        withTiming(((center.y - fromY) / fit) * 0.35, { duration: 180 }),
         withDelay(260, withSpring(0, HOME))
       );
       wobble.value = withDelay(
@@ -197,8 +199,8 @@ export function DraggableItem({
       runOnJS(startDrag)();
     })
     .onUpdate((e) => {
-      translateX.value = startX.value + e.translationX;
-      translateY.value = startY.value + e.translationY;
+      translateX.value = startX.value + e.translationX / fit;
+      translateY.value = startY.value + e.translationY / fit;
       runOnJS(hoverAt)(e.absoluteX, e.absoluteY);
     })
     .onEnd((e) => {

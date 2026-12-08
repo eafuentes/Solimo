@@ -207,6 +207,10 @@ export async function resetProgress(): Promise<void> {
     'solimo_review', // spaced-repetition queue (src/lib/review.ts)
     'solimo_studio', // Coloring Studio artwork (src/lib/studio.ts)
     'solimo_tickets', // tickets and shop prizes (src/lib/tickets.ts)
+    'solimo_camp', // camp builds and items placed on the meadow (src/lib/camp.ts)
+    'solimo_dailyPath', // today's home trail (src/lib/dailyPath.ts)
+    'solimo_palmPath', // today's Palm Island trail
+    'solimo_kaitenAt', // where Kaiten stood on the meadow
   ]);
 }
 

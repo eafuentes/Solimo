@@ -93,9 +93,10 @@ export function QuestEnd({
     );
     jump.start();
     // The way back appears quickly and then keeps inviting a tap
+    let invite: Animated.CompositeAnimation | undefined;
     const t = setTimeout(() => {
       Animated.spring(btn, { toValue: 1, friction: 6, useNativeDriver: true }).start();
-      Animated.loop(
+      invite = Animated.loop(
         Animated.sequence([
           Animated.timing(pulse, {
             toValue: 1,
@@ -110,11 +111,13 @@ export function QuestEnd({
             useNativeDriver: true,
           }),
         ])
-      ).start();
+      );
+      invite.start();
     }, 1600);
     return () => {
       spin.stop();
       jump.stop();
+      invite?.stop();
       clearTimeout(t);
     };
   }, [title, rays, hop, btn, pulse]);

@@ -128,7 +128,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'umbrella', emoji: '☂️', correct: true },
           { id: '2', label: 'sunglasses', emoji: '🕶️', correct: false },
-          { id: '3', label: 'fan', emoji: '🪨', correct: false },
+          { id: '3', label: 'rock', emoji: '🪨', correct: false },
         ],
       },
       {

@@ -24,7 +24,12 @@ const SAY_NAMES: Record<string, string> = {
 };
 
 /** The pieces of a pattern, in order (the ❓ at the end is the gap) */
-const piecesOf = (pattern: string) => pattern.split(/\s+/).filter((t) => t && t !== '❓');
+const piecesOf = (pattern: string) =>
+  pattern
+    .split(/\s+/)
+    .filter((t) => t && t !== '❓')
+    // "5→❓" (input→output rules): the ❓ is the gap stone drawn after it
+    .map((t) => (t.endsWith('❓') ? t.slice(0, -1) : t));
 
 /**
  * Read the pattern like a chant: "Red, blue, red, blue... what comes next?"

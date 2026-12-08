@@ -275,7 +275,7 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
-    if (stopIndex !== null) void markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home');
+    if (stopIndex !== null) void markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home', activityId);
     // One sticker per finished quest — opened by the child on the end screen
     let cancelled = false;
     awardSticker(activityId as ActivityId)

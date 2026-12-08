@@ -42,16 +42,17 @@ export interface TicketAward {
 const todayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-const EMPTY: TicketState = { balance: 0, lifetime: 0, owned: [], today: { date: '', counts: {} }, islandsDone: [] };
+/** A fresh state every time: callers push into owned/islandsDone, so nothing may be shared */
+const empty = (): TicketState => ({ balance: 0, lifetime: 0, owned: [], today: { date: todayKey(), counts: {} }, islandsDone: [] });
 
 export async function getTickets(): Promise<TicketState> {
   try {
     const raw = await AsyncStorage.getItem(KEY);
-    const state = raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<TicketState>) } : { ...EMPTY };
-    if (state.today.date !== todayKey()) state.today = { date: todayKey(), counts: {} };
+    const state = raw ? { ...empty(), ...(JSON.parse(raw) as Partial<TicketState>) } : empty();
+    if (state.today?.date !== todayKey()) state.today = { date: todayKey(), counts: {} };
     return state;
   } catch {
-    return { ...EMPTY, today: { date: todayKey(), counts: {} } };
+    return empty();
   }
 }
 

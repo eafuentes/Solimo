@@ -165,18 +165,26 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const [scrollEnabled, setScrollEnabled] = useState(true);
   const [bigBursts, setBigBursts] = useState<Array<{ id: number; x: number; y: number; emojis: string[] }>>([]);
 
+  // Shared by overlapping loads (focus and app-active can both fire at launch),
+  // so the welcome gift is given once
+  const welcoming = useRef<Promise<unknown> | null>(null);
+
   const loadCamp = useCallback(async () => {
     let c = await getCamp();
-    if (!c.welcomed) {
-      // A first piece as a welcome gift, so the camp shows what it's for
-      await updateCamp((s) => {
-        s.welcomed = true;
-      });
-      c = await addBuildPiece();
-      setTimeout(() => {
-        setBagBump((k) => k + 1);
-        if (activeRef.current) void say("Psst! I put a surprise in your backpack! Tap the backpack!", 'chat', { interrupt: false });
-      }, 2500);
+    if (!c.welcomed || welcoming.current) {
+      welcoming.current ??= (async () => {
+        // A first piece as a welcome gift, so the camp shows what it's for
+        await updateCamp((s) => {
+          s.welcomed = true;
+        });
+        await addBuildPiece();
+        setTimeout(() => {
+          setBagBump((k) => k + 1);
+          if (activeRef.current) void say("Psst! I put a surprise in your backpack! Tap the backpack!", 'chat', { interrupt: false });
+        }, 2500);
+      })();
+      await welcoming.current;
+      c = await getCamp();
     }
     const [st, t] = await Promise.all([getStickerCollection(), getTickets()]);
     setCamp(c);

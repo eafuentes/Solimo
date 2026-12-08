@@ -3,6 +3,7 @@ import { ScrollView, View, StyleSheet } from 'react-native';
 import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameScene } from '@/lib/gameScene';
+import { GameFitContext } from '@/lib/gameFit';
 
 interface Props {
   children: React.ReactNode;
@@ -63,7 +64,7 @@ export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: P
             fit < 1 && { transform: [{ scale: fit }], marginVertical: (-contentH * (1 - fit)) / 2 },
           ]}
         >
-          {children}
+          <GameFitContext.Provider value={fit}>{children}</GameFitContext.Provider>
         </View>
       </ScrollView>
     </View>

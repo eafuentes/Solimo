@@ -114,10 +114,10 @@ export default function HomeScreen() {
 
   // Say it whenever the trail is shown or changes
   useEffect(() => {
-    if (isLoading || !line) return;
+    if (isLoading || !line || !focused) return;
     const t = setTimeout(() => void say(line, 'chat', { interrupt: false }), 700);
     return () => clearTimeout(t);
-  }, [isLoading, line]);
+  }, [isLoading, line, focused]);
 
   const openStop = (i: number) => {
     if (!path) return;
@@ -125,16 +125,23 @@ export default function HomeScreen() {
     router.push({ pathname: '/activity', params: { activityId: path.stops[i], stop: String(i) } });
   };
 
+  const chestBusy = useRef(false);
   const openChest = async () => {
     if (!path) return;
     if (path.chestOpened) {
       void say('Come back tomorrow for a new treasure!', 'chat');
       return;
     }
-    if (!allDone) return;
+    if (!allDone || chestBusy.current) return;
+    // A double tap must not pay twice: block it now, and only pay if storage
+    // agrees the chest was still closed
+    chestBusy.current = true;
+    const opened = await markChestOpened();
+    chestBusy.current = false;
+    if (!opened) return;
     void playEffect('chime', 0.7);
     setBurstKey((k) => k + 1);
-    const [opened, tickets, camp] = await Promise.all([markChestOpened(), addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
+    const [tickets, camp] = await Promise.all([addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
     setPath({ ...opened });
     setBalance(tickets.balance);
     setCampKey((k) => k + 1);

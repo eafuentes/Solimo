@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -73,16 +73,23 @@ export default function PalmScreen() {
     router.push({ pathname: '/activity', params: { activityId: path.stops[i], stop: String(i), trail: 'palm' } });
   };
 
+  const chestBusy = useRef(false);
   const openChest = async () => {
     if (!path) return;
     if (path.chestOpened) {
       void say('Come back tomorrow for a new treasure!', 'chat');
       return;
     }
-    if (!allDone) return;
+    if (!allDone || chestBusy.current) return;
+    // A double tap must not pay twice: block it now, and only pay if storage
+    // agrees the chest was still closed
+    chestBusy.current = true;
+    const opened = await markChestOpened('palm');
+    chestBusy.current = false;
+    if (!opened) return;
     void playEffect('chime', 0.7);
     setBurstKey((k) => k + 1);
-    const [opened, tickets, camp] = await Promise.all([markChestOpened('palm'), addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
+    const [tickets, camp] = await Promise.all([addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
     setPath({ ...opened });
     setBalance(tickets.balance);
     const b = currentBuild(camp);
