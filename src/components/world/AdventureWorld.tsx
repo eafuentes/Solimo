@@ -808,6 +808,14 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   );
   const onMoveE = useEvent(onMove);
   const onThingTapE = useEvent(onThingTap);
+  const onPinchResizeE = useEvent((uid: string, scale: number) => {
+    void playEffect('pop', 0.35);
+    setCamp((c) => (c ? { ...c, placed: c.placed.map((q) => (q.uid === uid ? { ...q, scale } : q)) } : c));
+    void updateCamp((s) => {
+      const q = s.placed.find((x) => x.uid === uid);
+      if (q) q.scale = scale;
+    });
+  });
   const onDragAtE = useEvent(onDragAt);
   const onDropAtE = useEvent(onDropAt);
   const onDragStateE = useEvent((d: boolean) => setScrollEnabled(!d));
@@ -976,6 +984,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             return (
               <PlacedThing
                 selected={p.uid === selectedUid}
+                onResize={onPinchResizeE}
                 key={p.uid}
                 item={p}
                 x={p.fx * worldW}

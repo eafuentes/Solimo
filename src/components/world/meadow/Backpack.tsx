@@ -3,6 +3,7 @@ import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react
 import { Text } from '@/components/Text';
 import type { BackpackItem, Build, CityBlock } from '@/lib/camp';
 import { playEffect } from '@/lib/sfx';
+import { CityArt, hasCityArt } from './CityArt';
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 export interface Rect {
@@ -123,7 +124,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
           {city.map((c) => (
             <Pressable key={`city-${c.id}`} onPress={() => onCity(c)} accessibilityRole="button" accessibilityLabel={`${c.name}. Tap to build`}>
               <View style={[styles.chip, styles.cityChip, { width: chip, height: chip, borderRadius: chip * 0.25 }]}>
-                <Text style={{ fontSize: chip * 0.55 }}>{c.emoji}</Text>
+                {hasCityArt(c.id) ? <CityArt id={c.id} size={chip * 0.78} /> : <Text style={{ fontSize: chip * 0.55 }}>{c.emoji}</Text>}
                 {c.hammer && (
                   <View style={[styles.hammerTag, { width: chip * 0.36, height: chip * 0.36, borderRadius: chip * 0.18 }]}>
                     <Text style={{ fontSize: chip * 0.2 }}>🔨</Text>
