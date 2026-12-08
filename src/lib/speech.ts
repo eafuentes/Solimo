@@ -164,6 +164,8 @@ let interruptEpoch = 0;
 /** Bumped by waiting lines: only the newest waiting line is spoken */
 let queuedEpoch = 0;
 let lastEndedAt = 0;
+/** When the engine (or a recording) was last told to stop: the next line waits STOP_GAP_MS after it */
+let lastStopAt = 0;
 let quietWaiters: Array<() => void> = [];
 
 function endUtterance(id: number) {
@@ -197,6 +199,14 @@ function stopClip() {
 function stopVoice(wasSpeaking: boolean) {
   if (clipPlaying) stopClip();
   else if (wasSpeaking) Speech.stop();
+  else return;
+  lastStopAt = Date.now();
+}
+
+/** Wait out the gap after the last stop, so the engine doesn't swallow the next line */
+async function afterStopGap(): Promise<void> {
+  const left = lastStopAt + STOP_GAP_MS - Date.now();
+  if (left > 0) await sleep(left);
 }
 
 /** Play a recording for utterance id; resolves the utterance when it ends */
@@ -234,7 +244,7 @@ function untilQuiet(): Promise<void> {
 export function estimateSpeechMs(text: string, rate = 1): number {
   const words = toSpeakable(text).split(/\s+/).filter(Boolean).length;
   const pauses = (text.match(/[.!?,]/g) ?? []).length;
-  return Math.min(9000, Math.round((500 + words * 360 + pauses * 220) / Math.max(rate, 0.5)));
+  return Math.round((500 + words * 360 + pauses * 220) / Math.max(rate, 0.5));
 }
 
 export interface SayOptions {
@@ -267,7 +277,6 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
     if (prev) endUtterance(prev.id);
     current = { id, done: resolveDone, speaking: false };
     if (prev) stopVoice(prev.speaking);
-    if (prev) await sleep(STOP_GAP_MS);
   } else {
     for (;;) {
       await untilQuiet();
@@ -279,6 +288,9 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
     }
     current = { id, done: resolveDone, speaking: false };
   }
+  // Also covers a stopSpeaking() just before this line (leaving a screen, then
+  // the next screen talks at once): without the gap iOS can swallow the line
+  await afterStopGap();
   if (current?.id !== id) return; // someone interrupted us before we began
   if (stale() || !voiceEnabled) {
     endUtterance(id);
@@ -299,53 +311,86 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
   current.speaking = true;
   let started = false;
   let retried = false;
-  // Some platforms occasionally never call back: never leave the game hanging
-  let fallback = setTimeout(() => endUtterance(id), estimateSpeechMs(line, rate) + START_WATCHDOG_MS + 1500);
+  /**
+   * Each Speech.speak() is one attempt. Callbacks from an attempt we gave up
+   * on are ignored: otherwise a slow first attempt that starts after the retry
+   * is heard twice, and every later line queues behind the copy (the voice
+   * runs "behind" the game).
+   */
+  let attempt = 0;
+  // Generous: a normal line always ends through onDone. This only rescues a
+  // broken engine, and ending early would let the next line queue behind it.
+  let fallback = setTimeout(() => end(), estimateSpeechMs(line, rate) * 1.5 + START_WATCHDOG_MS * 2 + 2000);
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   const end = () => {
     clearTimeout(fallback);
     clearTimeout(watchdog);
+    attempt++; // ignore anything the engine still reports for this line
     endUtterance(id);
   };
   const retry = () => {
     retried = true;
+    attempt++;
     clearTimeout(fallback);
-    fallback = setTimeout(() => endUtterance(id), estimateSpeechMs(line, rate) + 1500);
+    fallback = setTimeout(() => end(), estimateSpeechMs(line, rate) * 1.5 + 2000);
+    // Clear the engine first: whatever is in it (a stale line, or our own
+    // dropped attempt) would otherwise play before us, or alongside
+    try {
+      Speech.stop();
+    } catch {
+      // nothing to stop
+    }
+    lastStopAt = Date.now();
     setTimeout(() => {
       if (current?.id === id) speakNow();
     }, STOP_GAP_MS);
   };
-  const speakNow = () =>
+  const speakNow = () => {
+    const mine = ++attempt;
+    const live = () => mine === attempt && current?.id === id;
     Speech.speak(line, {
       language: 'en',
       voice: chosenVoice,
       pitch,
       rate,
       onStart: () => {
-        started = true;
+        if (live()) started = true;
       },
-      onDone: end,
+      onDone: () => {
+        if (live()) end();
+      },
       onStopped: () => {
+        if (!live()) return;
         // Swallowed before it began, and nobody asked for it to stop: retry once
-        if (!started && !retried && current?.id === id) {
+        if (!started && !retried) {
           retry();
           return;
         }
         end();
       },
-      onError: end,
+      onError: () => {
+        if (live()) end();
+      },
     });
-  watchdog = setTimeout(async () => {
+  };
+  const checkStarted = async (graceLeft: number) => {
     if (started || retried || current?.id !== id) return;
-    // Not started yet: if the engine is silent, the line was dropped
     let busy = false;
     try {
       busy = await Speech.isSpeakingAsync();
     } catch {
       // assume dropped
     }
-    if (!busy && !started && current?.id === id) retry();
-  }, START_WATCHDOG_MS);
+    if (started || retried || current?.id !== id) return;
+    // Busy but not started: a slow first start (give it a little longer), or
+    // something stale still talking. Silent: the line was dropped.
+    if (busy && graceLeft > 0) {
+      watchdog = setTimeout(() => void checkStarted(0), graceLeft);
+      return;
+    }
+    retry();
+  };
+  watchdog = setTimeout(() => void checkStarted(800), START_WATCHDOG_MS);
   try {
     speakNow();
   } catch {
