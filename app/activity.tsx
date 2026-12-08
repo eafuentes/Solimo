@@ -94,7 +94,7 @@ export default function ActivityScreen() {
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const { s } = layout;
-  const { activityId, stop } = useLocalSearchParams<{ activityId: string; stop?: string }>();
+  const { activityId, stop, trail } = useLocalSearchParams<{ activityId: string; stop?: string; trail?: string }>();
   // Played as a stop on today's trail (home screen): a short game, and the stop is ticked off
   const stopIndex = stop !== undefined && stop !== '' && !Number.isNaN(Number(stop)) ? Number(stop) : null;
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
@@ -275,7 +275,7 @@ export default function ActivityScreen() {
   useEffect(() => {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
-    if (stopIndex !== null) void markStopDone(stopIndex);
+    if (stopIndex !== null) void markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home');
     // One sticker per finished quest — opened by the child on the end screen
     let cancelled = false;
     awardSticker(activityId as ActivityId)

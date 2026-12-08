@@ -301,7 +301,9 @@ function SeaAndDockImpl({
   dockY,
   size,
   onBoat,
+  label = '🏝️ Palm Island',
 }: {
+  label?: string;
   seaX: number;
   width: number;
   height: number;
@@ -368,7 +370,7 @@ function SeaAndDockImpl({
       <Pressable
         onPress={onBoat}
         accessibilityRole="button"
-        accessibilityLabel="Boat. Sail to the island map"
+        accessibilityLabel={`Boat. Sail to ${label}`}
         style={[styles.abs, { left: seaX - dockLen * 0.75, top: dockY - size * 0.9, width: dockLen + boatW, height: size * 1.4 }]}
       >
         <Svg width={dockLen} height={size * 0.6} style={{ position: 'absolute', left: 0, top: size * 0.7 }}>
@@ -391,22 +393,29 @@ function SeaAndDockImpl({
             ],
           }}
         >
-          <Svg width={boatW} height={size * 1.25} viewBox="0 0 120 100">
-            <Line x1={58} y1={8} x2={58} y2={72} stroke="#6B3F17" strokeWidth={4} />
-            <Path d="M60 10 L104 64 L60 64 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth={2} />
-            <Path d="M56 18 L22 64 L56 64 Z" fill="#FFD93D" stroke="#D4A514" strokeWidth={2} />
-            <Path d="M58 8 L74 13 L58 18 Z" fill="#FF6B6B" />
-            <Path d="M8 70 H112 L98 94 H22 Z" fill="#E85D4A" stroke="#9B2C1F" strokeWidth={3} strokeLinejoin="round" />
-            <Circle cx={40} cy={81} r={4} fill="#FFFFFF" />
-            <Circle cx={60} cy={81} r={4} fill="#FFFFFF" />
-            <Circle cx={80} cy={81} r={4} fill="#FFFFFF" />
-          </Svg>
+          <BoatArt width={boatW} height={size * 1.25} />
         </Animated.View>
         <View style={[styles.boatSign, { left: dockLen * 0.05, top: size * 0.05, paddingHorizontal: size * 0.12, borderRadius: size * 0.12 }]}>
-          <Text style={{ fontSize: size * 0.26, fontWeight: '900', color: '#FFFFFF' }}>🗺️ Islands</Text>
+          <Text style={{ fontSize: size * 0.26, fontWeight: '900', color: '#FFFFFF' }}>{label}</Text>
         </View>
       </Pressable>
     </>
+  );
+}
+
+/** Kaiten's sailboat (120×100 art) */
+export function BoatArt({ width, height }: { width: number; height: number }) {
+  return (
+    <Svg width={width} height={height} viewBox="0 0 120 100">
+      <Line x1={58} y1={8} x2={58} y2={72} stroke="#6B3F17" strokeWidth={4} />
+      <Path d="M60 10 L104 64 L60 64 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth={2} />
+      <Path d="M56 18 L22 64 L56 64 Z" fill="#FFD93D" stroke="#D4A514" strokeWidth={2} />
+      <Path d="M58 8 L74 13 L58 18 Z" fill="#FF6B6B" />
+      <Path d="M8 70 H112 L98 94 H22 Z" fill="#E85D4A" stroke="#9B2C1F" strokeWidth={3} strokeLinejoin="round" />
+      <Circle cx={40} cy={81} r={4} fill="#FFFFFF" />
+      <Circle cx={60} cy={81} r={4} fill="#FFFFFF" />
+      <Circle cx={80} cy={81} r={4} fill="#FFFFFF" />
+    </Svg>
   );
 }
 

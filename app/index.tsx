@@ -7,6 +7,7 @@ import { ParentCornerModal } from '@/components/ParentCornerModal';
 import { ParentGate } from '@/components/ParentGate';
 import { VoiceButton } from '@/components/VoiceButton';
 import { AdventureWorld } from '@/components/world/AdventureWorld';
+import { SeaVoyage } from '@/components/world/SeaVoyage';
 import { isOnboardingDone } from '@/lib/storage';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
@@ -46,6 +47,8 @@ export default function HomeScreen() {
   const [campKey, setCampKey] = useState(0);
   /** False while a game (or the map, shop...) covers home: the meadow goes quiet */
   const [focused, setFocused] = useState(true);
+  /** Sailing to Palm Island */
+  const [sailing, setSailing] = useState(false);
   const plankBump = useRef(new Animated.Value(0)).current;
 
   const loadHome = useCallback(async () => {
@@ -101,7 +104,7 @@ export default function HomeScreen() {
   // What Kaiten says, for where the child is on the trail
   const line = useMemo(() => {
     if (!path) return '';
-    if (path.chestOpened) return 'You found the treasure! Come back tomorrow for a new trail. Or visit the island map!';
+    if (path.chestOpened) return 'You found the treasure! Tap the boat to sail to Palm Island!';
     if (allDone) return 'You did the whole trail! Tap the treasure chest!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
@@ -145,7 +148,12 @@ export default function HomeScreen() {
     );
   };
 
-  const go = (route: '/map' | '/shop' | '/stickers' | '/studio') => {
+  const sail = () => {
+    stopSpeaking();
+    setSailing(true);
+  };
+
+  const go = (route: '/map' | '/shop' | '/stickers' | '/studio' | '/palm') => {
     stopSpeaking();
     router.push(route);
   };
@@ -233,7 +241,7 @@ export default function HomeScreen() {
             path={path}
             onStopPress={openStop}
             onChestPress={() => void openChest()}
-            onMapPress={() => go('/map')}
+            onSail={sail}
             chestBurstKey={burstKey}
             campKey={campKey}
             onTickets={setBalance}
@@ -260,6 +268,16 @@ export default function HomeScreen() {
         <VoiceButton text={line} />
         <Text style={[styles.bubbleText, { fontSize: s(17) }]}>{line}</Text>
       </View>
+
+      {sailing && (
+        <SeaVoyage
+          to="palm"
+          onDone={() => {
+            router.push({ pathname: '/palm', params: { arriving: '1' } });
+            setTimeout(() => setSailing(false), 600);
+          }}
+        />
+      )}
 
       <ParentGate
         visible={gateVisible}

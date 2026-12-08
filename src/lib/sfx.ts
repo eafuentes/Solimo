@@ -74,6 +74,12 @@ const EFFECTS = {
   crackle: () => require('../../assets/sfx/crackle.wav'),
   /** The rocket taking off */
   whee: () => require('../../assets/sfx/whee.wav'),
+  /** Sailing across the sea */
+  waves: () => require('../../assets/sfx/waves.wav'),
+  /** Parrots on Palm Island */
+  squawk: () => require('../../assets/sfx/squawk.wav'),
+  /** The volcano grumbling */
+  rumble: () => require('../../assets/sfx/rumble.wav'),
 };
 export type Effect = keyof typeof EFFECTS;
 const effectPlayers: Partial<Record<Effect, ReturnType<typeof createAudioPlayer>>> = {};

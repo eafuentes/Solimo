@@ -36,6 +36,7 @@ import { BuildSite, Campfire, Tent, WoodSign } from './meadow/CampZone';
 import { Pond, SeaAndDock } from './meadow/PondZone';
 import { PlacedThing } from './meadow/PlacedThing';
 import { Backpack, type Rect as ScreenRect } from './meadow/Backpack';
+import { TrailStop } from './meadow/TrailStop';
 
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
 const ASPECT = 357 / 800;
@@ -87,7 +88,8 @@ interface Props {
   path: DailyPath;
   onStopPress: (index: number) => void;
   onChestPress: () => void;
-  onMapPress: () => void;
+  /** The boat at the dock: sail to Palm Island */
+  onSail: () => void;
   /** Bumped when the chest opens: tickets burst out of it */
   chestBurstKey: number;
   /** Bumped to reload the camp (after a chest gave a piece, or coming back from a game) */
@@ -102,12 +104,12 @@ interface Props {
  * Home: a meadow wider than the screen. Drag to look around:
  *  - left: Kaiten's Camp, where chest pieces become a treehouse, a castle, a rocket,
  *  - middle: today's trail (three stops and the treasure chest),
- *  - right: a pond full of life, and the dock where the boat sails to the islands.
+ *  - right: a pond full of life, and the dock where the boat sails to Palm Island.
  * Tap anywhere and Kaiten walks there (the view follows him). Everything
  * answers a touch, one bush hides a ticket each day, and what the child wins
  * comes out of the backpack to be placed anywhere.
  */
-export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onMapPress, chestBurstKey, campKey, onTickets, active }: Props) {
+export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, chestBurstKey, campKey, onTickets, active }: Props) {
   const W = width;
   // Read inside timers: a line queued on the meadow must not start inside a game
   const activeRef = useRef(active);
@@ -716,8 +718,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   });
   const onFrogE = useEvent(() => burst(pondC.x, pondC.y - pondRy, ['💚', '✨']));
   const onBoatE = useEvent(() => {
-    void say('All aboard! Off to the islands!', 'chat');
-    walkTo({ x: seaX - dockSize * 0.5, y: dockY + dockSize * 0.35 }, onMapPress);
+    if (walking.current) return;
+    walkTo({ x: seaX - dockSize * 0.5, y: dockY + dockSize * 0.35 }, onSail);
   });
   const onTicketE = useEvent(() => void onTicket());
   const onAddedE = useEvent(onAdded);
@@ -835,72 +837,20 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             </Animated.View>
           </TouchableOpacity>
 
-          {path.stops.map((id, i) => {
-            const island = getIslandByActivityId(id);
-            const p = pt(i + 1);
-            const done = path.done.includes(i);
-            const isNext = i === suggested;
-            const size = isNext ? Math.round(stopSize * 1.12) : stopSize;
-            const postH = size * 0.32;
-            return (
-              <View key={`${id}-${i}`} style={[styles.abs, { left: p.x - size / 2, top: p.y - size / 2 - postH * 0.6, width: size, alignItems: 'center' }]}>
-                {isNext && (
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[
-                      styles.halo,
-                      {
-                        width: size * 1.35,
-                        height: size * 1.35,
-                        borderRadius: size,
-                        top: -size * 0.175,
-                        opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.25, 0.6] }),
-                        transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1.06] }) }],
-                      },
-                    ]}
-                  />
-                )}
-                <TouchableOpacity
-                  onPress={() => onStop(i)}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Stop ${i + 1}: ${island.islandName}${done ? ', done. Play again' : ''}`}
-                  style={[
-                    styles.sign,
-                    {
-                      width: size,
-                      height: size,
-                      borderRadius: size / 2,
-                      borderWidth: Math.max(5, size * 0.07),
-                      borderColor: done ? '#22C55E' : isNext ? '#FFD93D' : '#FFFFFF',
-                    },
-                  ]}
-                >
-                  <Text style={{ fontSize: size * 0.5 }}>{island.emoji}</Text>
-                  {done && <Text style={[styles.flag, { fontSize: size * 0.34, right: -size * 0.12, top: -size * 0.2 }]}>🚩</Text>}
-                </TouchableOpacity>
-                <View style={[styles.post, { width: size * 0.12, height: postH }]} />
-                <View style={[styles.mound, { width: size * 0.8, height: size * 0.16, borderRadius: size }]} />
-                {isNext && (
-                  <Animated.Text
-                    pointerEvents="none"
-                    style={[
-                      styles.abs,
-                      {
-                        fontSize: size * 0.38,
-                        width: size,
-                        textAlign: 'center',
-                        top: -size * 0.62,
-                        transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.12] }) }],
-                      },
-                    ]}
-                  >
-                    👇
-                  </Animated.Text>
-                )}
-              </View>
-            );
-          })}
+          {path.stops.map((id, i) => (
+            <TrailStop
+              key={`${id}-${i}`}
+              id={id}
+              index={i}
+              x={pt(i + 1).x}
+              y={pt(i + 1).y}
+              baseSize={stopSize}
+              done={path.done.includes(i)}
+              isNext={i === suggested}
+              pulse={pulse}
+              onPress={onStop}
+            />
+          ))}
 
           {/* ===== Right: the pond, the sea and the dock ===== */}
           <Pond cx={pondC.x} cy={pondC.y} rx={pondRx} ry={pondRy} onFrog={onFrogE} active={active} />
@@ -1097,7 +1047,7 @@ const MeadowGround = React.memo(function MeadowGround({
 });
 
 /** A footprint that fades */
-function Footprint({ x, y, size, flip }: { x: number; y: number; size: number; flip: boolean }) {
+export function Footprint({ x, y, size, flip }: { x: number; y: number; size: number; flip: boolean }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: 1500, useNativeDriver: true }).start();
@@ -1121,7 +1071,7 @@ function Footprint({ x, y, size, flip }: { x: number; y: number; size: number; f
 }
 
 /** A big friendly arrow at the edge of the screen, pointing to more meadow */
-function EdgeArrow({ side, emoji, size, top, onPress }: { side: 'left' | 'right'; emoji: string; size: number; top: number; onPress: () => void }) {
+export function EdgeArrow({ side, emoji, size, top, onPress }: { side: 'left' | 'right'; emoji: string; size: number; top: number; onPress: () => void }) {
   const nudge = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -1208,21 +1158,6 @@ const TUFTS = [
 
 const styles = StyleSheet.create({
   abs: { position: 'absolute' },
-  halo: { position: 'absolute', backgroundColor: '#FFE873' },
-  sign: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.25,
-    shadowRadius: 0,
-    elevation: 6,
-    zIndex: 2,
-  },
-  flag: { position: 'absolute' },
-  post: { backgroundColor: '#8B5A2B', marginTop: -4, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
-  mound: { backgroundColor: '#4E9F4C', marginTop: -4, opacity: 0.6 },
   shadow: { position: 'absolute', backgroundColor: 'rgba(15, 23, 42, 0.22)' },
   edge: { position: 'absolute', zIndex: 60 },
   edgeBtn: {

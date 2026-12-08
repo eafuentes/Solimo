@@ -16,6 +16,14 @@ import { ISLANDS } from './islandMeta';
  */
 const KEY = 'solimo_dailyPath';
 
+/**
+ * Which trail: home (the meadow) or Palm Island, across the sea. Palm
+ * Island has its own three stops each day (games not on the home trail, one
+ * of them a favorite) and its own chest, with the same rewards.
+ */
+export type TrailId = 'home' | 'palm';
+const KEYS: Record<TrailId, string> = { home: KEY, palm: 'solimo_palmPath' };
+
 /** Right answers needed at a stop: short on purpose */
 export const STOP_LENGTH = 3;
 /** Bonus in the treasure chest */
@@ -41,7 +49,19 @@ function dayIndex(d = new Date()): number {
 }
 
 /** The three stops for a day (pure, so it is the same all day) */
-export function stopsForDay(d = new Date()): ActivityId[] {
+export function stopsForDay(d = new Date(), trail: TrailId = 'home'): ActivityId[] {
+  if (trail === 'palm') {
+    // Different games from the home trail: a favorite first, then two more
+    const home = stopsForDay(d, 'home');
+    const n = dayIndex(d);
+    const rest = ISLANDS.map((i) => i.id).filter((id) => !home.includes(id));
+    const fav = rest.filter((id) => FAVORITES.includes(id));
+    const first = fav.length ? fav[n % fav.length] : rest[0];
+    const others = rest.filter((id) => id !== first);
+    const second = others[n % others.length];
+    const third = others.filter((id) => id !== second)[(n * 2) % Math.max(1, others.length - 1)];
+    return [first, second, third];
+  }
   const first = getTodaysActivityId();
   const n = dayIndex(d);
   const favorites = FAVORITES.filter((f) => f !== first);
@@ -51,10 +71,10 @@ export function stopsForDay(d = new Date()): ActivityId[] {
   return [first, second, third];
 }
 
-export async function getDailyPath(): Promise<DailyPath> {
+export async function getDailyPath(trail: TrailId = 'home'): Promise<DailyPath> {
   const today = localDate();
   try {
-    const raw = await AsyncStorage.getItem(KEY);
+    const raw = await AsyncStorage.getItem(KEYS[trail]);
     if (raw) {
       const saved = JSON.parse(raw) as DailyPath;
       if (saved.date === today && Array.isArray(saved.stops) && saved.stops.length === 3) return saved;
@@ -62,8 +82,8 @@ export async function getDailyPath(): Promise<DailyPath> {
   } catch {
     // start a fresh trail
   }
-  const fresh: DailyPath = { date: today, stops: stopsForDay(), done: [], chestOpened: false };
-  await AsyncStorage.setItem(KEY, JSON.stringify(fresh)).catch(() => {});
+  const fresh: DailyPath = { date: today, stops: stopsForDay(new Date(), trail), done: [], chestOpened: false };
+  await AsyncStorage.setItem(KEYS[trail], JSON.stringify(fresh)).catch(() => {});
   return fresh;
 }
 
@@ -73,16 +93,16 @@ export function currentStop(path: DailyPath): number {
   return path.stops.length;
 }
 
-export async function markStopDone(index: number): Promise<DailyPath> {
-  const path = await getDailyPath();
+export async function markStopDone(index: number, trail: TrailId = 'home'): Promise<DailyPath> {
+  const path = await getDailyPath(trail);
   if (!path.done.includes(index)) path.done.push(index);
-  await AsyncStorage.setItem(KEY, JSON.stringify(path)).catch(() => {});
+  await AsyncStorage.setItem(KEYS[trail], JSON.stringify(path)).catch(() => {});
   return path;
 }
 
-export async function markChestOpened(): Promise<DailyPath> {
-  const path = await getDailyPath();
+export async function markChestOpened(trail: TrailId = 'home'): Promise<DailyPath> {
+  const path = await getDailyPath(trail);
   path.chestOpened = true;
-  await AsyncStorage.setItem(KEY, JSON.stringify(path)).catch(() => {});
+  await AsyncStorage.setItem(KEYS[trail], JSON.stringify(path)).catch(() => {});
   return path;
 }
