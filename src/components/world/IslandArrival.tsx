@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { playEffect } from '@/lib/sfx';
+import { holdForArrival, openArrival } from '@/lib/arrival';
 
 const CONFETTI = ['🎉', '✨', '⭐', '🎊', '💫', '🌟'];
 const PIECES = 14;
@@ -45,6 +46,8 @@ export function IslandArrival({ color, emoji, onDone }: { color: string; emoji: 
   );
 
   useEffect(() => {
+    // The game's first question waits until the color has pulled back
+    holdForArrival();
     void playEffect('chime', 0.6);
     const anim = Animated.sequence([
       Animated.spring(pop, { toValue: 1, friction: 4, tension: 140, useNativeDriver: true }),
@@ -66,9 +69,13 @@ export function IslandArrival({ color, emoji, onDone }: { color: string; emoji: 
     ]);
     anim.start(() => {
       setDone(true);
+      openArrival();
       onDone?.();
     });
-    return () => anim.stop();
+    return () => {
+      anim.stop();
+      openArrival();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, pop, burst]);
 

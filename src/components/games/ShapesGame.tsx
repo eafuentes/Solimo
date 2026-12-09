@@ -819,6 +819,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
               return option.correct ? 'correct' : 'wrong';
             }}
             collected={collected}
+            fill={false}
           />
         </SceneCanvas>
 

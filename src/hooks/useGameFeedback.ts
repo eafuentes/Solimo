@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
 import { say, setCurrentQuestion, stopSpeaking, type VoiceMood } from '@/lib/speech';
+import { arrivalDone } from '@/lib/arrival';
 import * as Haptics from 'expo-haptics';
 import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
@@ -133,8 +134,12 @@ export function useGameFeedback() {
     let cancelled = false;
     // Kaiten repeats it when tapped, or when the child goes quiet
     setCurrentQuestion(text);
+    // Never before the game is on screen (the island landing covers it at first)
     const timeout = setTimeout(() => {
-      void say(text, 'question', { interrupt: false, isCancelled: () => cancelled });
+      void arrivalDone().then(() => {
+        if (cancelled) return;
+        void say(text, 'question', { interrupt: false, isCancelled: () => cancelled });
+      });
     }, delay);
     return () => {
       cancelled = true;
