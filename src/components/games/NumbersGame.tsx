@@ -392,6 +392,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
             onPress={handleTapBasket}
             collected={collected}
+            fill={false}
           />
         </View>
       </Animated.View>

@@ -22,9 +22,15 @@ interface DropZoneProps {
   onPress?: () => DropResult;
   /** What the child has collected here this quest: the zone fills up as they play */
   collected?: string[];
+  /**
+   * Stretch to fill the parent (a row of zones on a board). Off for a zone
+   * standing on its own in the page's column: on iOS a flexing zone there
+   * grows to the whole scroll height.
+   */
+  fill?: boolean;
 }
 
-export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress, collected }: DropZoneProps) {
+export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress, collected, fill = true }: DropZoneProps) {
   const viewRef = useRef<React.ComponentRef<typeof View>>(null);
   const { s, width, height } = useLayout();
   const [hover, setHover] = useState(false);
@@ -84,13 +90,14 @@ export function DropZone({ label, emoji, highlight, onLayout, zoneId, onPress, c
   }, [width, height, measureZone]);
 
   return (
-    <Pressable onPress={handlePress} style={styles.pressable} onPressIn={measureZone}>
+    <Pressable onPress={handlePress} style={fill ? styles.pressable : styles.pressableFixed} onPressIn={measureZone}>
       <Animated.View
         ref={viewRef}
         onLayout={measureZone}
         nativeID={zoneId}
         style={[
           styles.zone,
+          !fill && styles.zoneFixed,
           { minHeight: s(110), transform: [{ scale: Animated.multiply(grow, gulp) }] },
           (highlight || hover) && styles.zoneHighlight,
           (highlight || hover) && styles.zonePulse,
@@ -158,6 +165,16 @@ const styles = StyleSheet.create({
   },
   pressable: {
     flex: 1,
+  },
+  pressableFixed: {
+    flexGrow: 0,
+    flexShrink: 0,
+  },
+  zoneFixed: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    minWidth: 150,
   },
   // A friendly "place" (a big basket, camp, bag) rather than a dashed form box
   zone: {
