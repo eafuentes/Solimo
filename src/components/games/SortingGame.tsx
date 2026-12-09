@@ -13,6 +13,7 @@ import { useGameFeedback } from '../../hooks/useGameFeedback';
 import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
 import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
 import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
+import { useLayout } from '@/lib/layout';
 
 interface SortingItem {
   id: string;
@@ -575,6 +576,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
   reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
@@ -695,29 +697,22 @@ export const SortingGame: React.FC<SortingGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <SceneCanvas title="Sorting Shore — help pack Explorer's bag!">
+        <SceneCanvas title="Sorting Shore — help pack Kaiten's bag!">
           <View style={styles.zoneRow}>
             <DropZone
               zoneId="explorer"
-              label="Explorer's bag"
+              label="Kaiten's bag"
               emoji="🎒"
               highlight={pendingItemId !== null}
               onLayout={(layout) => setZoneLayouts((z) => ({ ...z, explorer: layout }))}
               onPress={handleTapExplorerZone}
               collected={collected}
               />
-            <DropZone
-              zoneId="shore"
-              label="Shore pile"
-              emoji="🏖️"
-              onLayout={(layout) => setZoneLayouts((z) => ({ ...z, shore: layout }))}
-              onPress={() => setPendingItemId(null)}
-            />
           </View>
         </SceneCanvas>
 
         <Text style={styles.tapHint}>
-          👆 Tap the one that belongs in the bag!
+          👆 Tap it to pack it!
         </Text>
 
         <View style={styles.itemsContainer}>
@@ -731,7 +726,7 @@ export const SortingGame: React.FC<SortingGameProps> = ({
                   onDrop={handleDrop}
                   tapTarget="explorer"
                   hint={answerHint.showHint && item.correct}
-                  size={88}
+                  size={s(96)}
                 />
               </View>
               {pendingItemId === item.id && <Text style={styles.selectedTag}>Selected</Text>}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
-import { GameScrollContainer } from '../GameScrollContainer';
+import { GameScrollContainer, gameLayoutWidth } from '../GameScrollContainer';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
 import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { ReviewChip } from '@/components/gameplay/ReviewChip';
@@ -259,7 +259,8 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
 
   // Keep the built order: easy patterns come first (each session's set is already different)
   const orderedQuestions = questions;
-  const { s: scaled, width: layoutWidth } = useLayout();
+  const layout = useLayout();
+  const { s: scaled } = layout;
   // Spaced repetition: due reviews first, missed questions come back later
   const { current: q, kind: questionKind, reportAnswer } = useQuestionQueue({
     activity: 'patterns',
@@ -321,7 +322,7 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   // Stones fit the row on a phone; answers are big enough to see the colors at a glance
   // Row = pieces + the gap stone (1.25 wide) + 8pt gaps, inside the board's padding
   const pieceCount = piecesOf(q.pattern).length;
-  const rowWidth = Math.min(layoutWidth, 760) - 110;
+  const rowWidth = Math.min(gameLayoutWidth(layout), 760) - 110;
   const stoneSize = Math.min(scaled(64), Math.floor((rowWidth - (pieceCount + 1) * scaled(8)) / (pieceCount + 1.25)));
   const answerSize = scaled(96);
 

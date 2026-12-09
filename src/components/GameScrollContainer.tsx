@@ -4,10 +4,13 @@ import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGameScene } from '@/lib/gameScene';
 import { GameFitContext } from '@/lib/gameFit';
+import type { Layout } from '@/lib/layout';
 
 interface Props {
   children: React.ReactNode;
   backgroundColor?: string;
+  /** Let the game grow to fill a big screen (off for games that size themselves). */
+  grow?: boolean;
 }
 
 /**
@@ -24,17 +27,38 @@ interface Props {
  *   to 75%); only beyond that does it scroll.
  */
 const MIN_FIT = 0.75;
+/** Most a game grows on a big screen (an iPad), so tiles stay finger-sized. */
+const MAX_GROW = 1.35;
 const PAD_TOP = 16;
 const PAD_BOTTOM = 24;
 
-export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: Props) {
+/**
+ * On a tall screen with room to spare (an iPad) the game grows, so the cards
+ * and answers fill it instead of leaving the bottom third empty. It depends
+ * only on the screen, never the content: the game is laid out narrower by
+ * the same factor, and a content-driven value would re-wrap the text and
+ * change its own height. Only the shrink-to-fit follows the content.
+ */
+export function gameGrow({ sizeClass, height }: Layout): number {
+  if (sizeClass === 'compact') return 1;
+  return Math.min(MAX_GROW, Math.max(1, (height - 110) / 760));
+}
+
+/** The width a game is laid out in, before it grows (for a row that must fit). */
+export function gameLayoutWidth(layout: Layout): number {
+  return Math.min(layout.contentMaxWidth, (layout.width - layout.gutter * 2) / gameGrow(layout));
+}
+
+export function GameScrollContainer({ children, backgroundColor = '#FFF9E6', grow: canGrow = true }: Props) {
   const insets = useSafeAreaInsets();
-  const { gutter, contentMaxWidth } = useLayout();
+  const layout = useLayout();
+  const { gutter, contentMaxWidth } = layout;
   const scene = useGameScene();
   const [viewH, setViewH] = useState(0);
   const [contentH, setContentH] = useState(0);
   const room = viewH - PAD_TOP - PAD_BOTTOM - insets.bottom;
-  const fit = viewH > 0 && contentH > room ? Math.max(MIN_FIT, room / contentH) : 1;
+  const grow = canGrow ? gameGrow(layout) : 1;
+  const fit = viewH > 0 && contentH > 0 ? Math.max(MIN_FIT, Math.min(grow, room / contentH)) : 1;
 
   return (
     // On an island the scene shows through; elsewhere the plain background
@@ -59,9 +83,10 @@ export function GameScrollContainer({ children, backgroundColor = '#FFF9E6' }: P
           onLayout={(e) => setContentH(Math.round(e.nativeEvent.layout.height))}
           style={[
             styles.inner,
-            { maxWidth: contentMaxWidth },
-            // Layout height is unchanged by the scale: pull the edges in to match
-            fit < 1 && { transform: [{ scale: fit }], marginVertical: (-contentH * (1 - fit)) / 2 },
+            // Laid out narrower by the growth, so once scaled up it is full width
+            { maxWidth: contentMaxWidth, width: grow > 1 ? `${100 / grow}%` : '100%' },
+            // Layout height is unchanged by the scale: move the edges to match
+            fit !== 1 && { transform: [{ scale: fit }], marginVertical: (-contentH * (1 - fit)) / 2 },
           ]}
         >
           <GameFitContext.Provider value={fit}>{children}</GameFitContext.Provider>

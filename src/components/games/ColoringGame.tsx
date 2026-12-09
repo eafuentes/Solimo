@@ -188,7 +188,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const sx = canvasW / 300;
 
   return (
-    <GameScrollContainer backgroundColor="#FFF9E6">
+    <GameScrollContainer backgroundColor="#FFF9E6" grow={false}>
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{prompt}</QuestionText>
         <VoiceButton text={prompt} style={styles.voiceButton} />

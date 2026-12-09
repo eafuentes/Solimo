@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, StyleSheet, Animated, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useLayout } from '@/lib/layout';
 import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
 import { useAnswerHint } from '@/hooks/useAnswerHint';
 import { CountingRow, splitEmoji } from '@/components/gameplay/CountingRow';
@@ -207,6 +208,7 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion, speakHint } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
@@ -353,22 +355,13 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <SceneCanvas title="Number Bridge — collect the answer for Explorer's backpack!">
-          {q.visual && <CountingRow key={`${currentQuestion}-${q.visual}`} visual={q.visual} />}
-          <DropZone
-            zoneId="basket"
-            label="Fix the bridge"
-            emoji="🌉"
-            highlight={pendingNumberId !== null}
-            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
-            onPress={handleTapBasket}
-            collected={collected}
-          />
-        </SceneCanvas>
-
-        <Text style={styles.collectHint}>
-          👆 Pick the right plank for the bridge!
-        </Text>
+        {/* The counting box holds only the things to count: the bridge is
+            the reward below, where the planks go */}
+        {q.visual && (
+          <SceneCanvas title="Number Bridge — count them!">
+            <CountingRow key={`${currentQuestion}-${q.visual}`} visual={q.visual} />
+          </SceneCanvas>
+        )}
 
         <View style={styles.optionsContainer}>
           {options.map((option) => (
@@ -380,12 +373,24 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}
                   tapTarget="basket"
-                  size={84}
+                  size={s(92)}
                   hint={answerHint.showHint && option.correct}
                 />
               </View>
             </Animated.View>
           ))}
+        </View>
+
+        <View style={styles.bridgeZone}>
+          <DropZone
+            zoneId="basket"
+            label="Fix the bridge"
+            emoji="🌉"
+            highlight={pendingNumberId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
+            onPress={handleTapBasket}
+            collected={collected}
+          />
         </View>
       </Animated.View>
     </GameScrollContainer>
@@ -409,18 +414,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  collectHint: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#7A4A1E',
-    marginBottom: 12,
-    textAlign: 'center',
-    // On a pill, so it reads over the island scene
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    overflow: 'hidden',
+  bridgeZone: {
+    marginTop: 20,
+    alignItems: 'center',
   },
   optionsContainer: {
     width: '100%',

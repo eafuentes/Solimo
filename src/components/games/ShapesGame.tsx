@@ -38,8 +38,7 @@ interface ShapesGameProps {
  * Render an SVG shape illustration for the question area.
  * Uses react-native-svg so shapes are crisp on every screen size.
  */
-function ShapeIllustration({ shape }: { shape: string }) {
-  const size = 120;
+export function ShapeIllustration({ shape, size = 120 }: { shape: string; size?: number }) {
   const half = size / 2;
 
   switch (shape) {
@@ -173,6 +172,17 @@ function ShapeIllustration({ shape }: { shape: string }) {
  * - Auto-spoken questions for pre-readers
  * - Positive reinforcement on every attempt
  */
+const SHAPE_NAMES = new Set(['circle', 'square', 'triangle', 'rectangle', 'star', 'diamond', 'oval', 'pentagon', 'hexagon']);
+
+/** "Which is like a BALL?" shows a ball, never the shape that answers it */
+const LIKE_PICTURES: Record<string, string> = {
+  BALL: '⚽', ROOF: '🏠', BOX: '📦', PIZZA: '🍕', KITE: '🪁', EGG: '🥚', MIRROR: '🪞', WINDOW: '🪟',
+};
+function pictureFor(text: string): string | undefined {
+  const m = /like an? ([A-Z]+)/.exec(text);
+  return m ? LIKE_PICTURES[m[1]] : undefined;
+}
+
 /** Static question bank — defined at module scope to avoid re-creation on every render */
 const QUESTIONS: Record<
   AgeBand,
@@ -767,7 +777,10 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   };
 
   // Generated "What shape is a 🍕?" questions show the thing, not the shape
-  const picture = (q as { picture?: string }).picture;
+  const picture = (q as { picture?: string }).picture ?? pictureFor(q.text);
+  // Only "Find the circle" shows the shape itself; for "Which has 3 sides?"
+  // that would give the answer away, so Kaiten's magnifier stands in.
+  const showShape = !picture && /^find /i.test(q.text);
 
   return (
     <GameScrollContainer backgroundColor="#F0F8FF">
@@ -784,13 +797,17 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
               <Text style={styles.picture} accessibilityLabel={q.text}>
                 {picture}
               </Text>
-            ) : (
+            ) : showShape ? (
               <ShapeIllustration shape={q.shape} />
+            ) : (
+              <Text style={styles.picture} accessibilityLabel={q.text}>
+                🔍
+              </Text>
             )}
           </View>
           <DropZone
             zoneId="camp"
-            label="Explorer's camp"
+            label="Kaiten's camp"
             emoji="⛺"
             highlight={pendingShapeId !== null}
             onLayout={(layout) => setZoneLayouts((z) => ({ ...z, camp: layout }))}
@@ -810,7 +827,15 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
               <View>
                 <DraggableItem
-                  item={{ id: option.id, label: option.name, emoji: option.emoji }}
+                  item={{
+                    id: option.id,
+                    label: option.name,
+                    emoji: option.emoji,
+                    // Drawn shapes, not emoji: 🟧 is a square, 💎 a gem, 🥚 an egg
+                    art: SHAPE_NAMES.has(option.name) ? (
+                      <ShapeIllustration shape={option.name} size={Math.round(scaled(100) * 0.46)} />
+                    ) : undefined,
+                  }}
                   disabled={busy || selectedId !== null}
                   dropZones={zoneLayouts}
                   onDrop={handleDrop}

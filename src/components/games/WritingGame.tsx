@@ -501,10 +501,10 @@ export function WritingGame({
             <View style={[styles.actionRow, { marginTop: 16 }]}>
               <TouchableOpacity
                 onPress={() => speakQuestion(currentQ.challenge.word, 0)}
-                style={styles.actionButton}
+                style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                 activeOpacity={0.7}
               >
-                <Text style={styles.actionButtonText}>🔊 Hear again</Text>
+                <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>🔊 Hear again</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -513,7 +513,7 @@ export function WritingGame({
             {/* ─── TRACING (single character) ─── */}
             {/* Instruction */}
             <View style={styles.instructionRow}>
-              <Text style={styles.instructionText} numberOfLines={2}>
+              <Text style={[styles.instructionText, { fontSize: layout.s(22) }]} numberOfLines={2}>
                 {currentChar.instruction}
               </Text>
               <VoiceButton text={currentChar.instruction} voiceType="question" />
@@ -584,7 +584,7 @@ export function WritingGame({
                     onPress={() => setSelectedColor(color)}
                     style={[
                       styles.colorButton,
-                      { backgroundColor: color },
+                      { backgroundColor: color, width: layout.s(36), height: layout.s(36), borderRadius: layout.s(18) },
                       selectedColor === color && styles.colorButtonActive,
                     ]}
                     activeOpacity={0.7}
@@ -594,17 +594,17 @@ export function WritingGame({
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   onPress={handleShowDemo}
-                  style={styles.actionButton}
+                  style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.actionButtonText}>👁️ Show me</Text>
+                  <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>👁️ Show me</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleRetry}
-                  style={styles.actionButton}
+                  style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.actionButtonText}>🔄 Clear</Text>
+                  <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>🔄 Clear</Text>
                 </TouchableOpacity>
               </View>
             </View>

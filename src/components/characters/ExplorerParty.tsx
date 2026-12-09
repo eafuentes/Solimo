@@ -255,7 +255,7 @@ export function ExplorerParty({ size = 'compact', speechLine, baseSize, reactive
         />
       )}
       <Animated.View style={[animatedStyle, { transformOrigin: 'center bottom' }]}>
-        <Pressable onPress={onTap} hitSlop={8} accessibilityRole="button" accessibilityLabel="Play with Explorer and Little Buddy">
+        <Pressable onPress={onTap} hitSlop={8} accessibilityRole="button" accessibilityLabel="Play with Kaiten and Little Buddy">
         <View style={{ width: figW, height: figH, overflow: bust ? 'hidden' : 'visible', borderRadius: bust ? frame / 2 : 0 }}>
           <Image
             source={CUTOUT}

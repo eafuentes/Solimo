@@ -24,6 +24,8 @@ export interface DraggableItemModel {
   id: string;
   label: string;
   emoji?: string;
+  /** A drawing shown in place of the emoji (the emoji still names it elsewhere) */
+  art?: React.ReactNode;
   color?: string;
   payload?: unknown;
 }
@@ -252,7 +254,9 @@ export function DraggableItem({
           ]}
         >
           <View style={styles.shine} />
-          {item.emoji ? (
+          {item.art ? (
+            <View style={{ height: Math.round(size * 0.5), justifyContent: 'center', marginBottom: 2 }}>{item.art}</View>
+          ) : item.emoji ? (
             <Text style={[styles.emoji, { fontSize: Math.round(size * 0.36) }]}>{item.emoji}</Text>
           ) : null}
           <Text

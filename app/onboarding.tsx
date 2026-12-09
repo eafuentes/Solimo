@@ -32,10 +32,10 @@ import { say, stopSpeaking } from '@/lib/speech';
 const STEPS = [
   {
     emoji: '🧭',
-    title: 'Meet the Explorers!',
-    subtitle: 'Explorer and Little Buddy need your help on the map',
+    title: 'Meet Kaiten!',
+    subtitle: 'Kaiten and Little Buddy need your help',
     voiceText:
-      'Welcome to Solimo! Meet Explorer and Little Buddy. They explore eight learning islands every day!',
+      "Hi! I'm Kaiten, and this is Little Buddy! Let's go on an adventure, play games, and build a town together!",
   },
   {
     emoji: '👋',
@@ -44,11 +44,11 @@ const STEPS = [
     voiceText: 'How old are you? Pick your age so we can choose the best island quests for you!',
   },
   {
-    emoji: '🗺️',
-    title: 'Your map is ready!',
-    subtitle: "Tap today's glowing island to start!",
+    emoji: '🚩',
+    title: 'Ready to go!',
+    subtitle: 'Tap a trail stop to play!',
     voiceText:
-      "You're all set! Open the explorer map and tap today's glowing island to start your quest!",
+      "You're all set! Tap a stop on the trail, and I'll walk there with you!",
   },
 ];
 

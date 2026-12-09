@@ -100,7 +100,7 @@ const QUESTIONS: Record<
         instruction: 'What do you sleep on?',
         options: [
           { id: '1', label: 'bed', emoji: '🛏️', correct: true },
-          { id: '2', label: 'table', emoji: '🪑', correct: false },
+          { id: '2', label: 'chair', emoji: '🪑', correct: false },
           { id: '3', label: 'car', emoji: '🚗', correct: false },
         ],
       },
@@ -119,7 +119,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'fly', emoji: '🐦', correct: true },
           { id: '2', label: 'swim', emoji: '🐟', correct: false },
-          { id: '3', label: 'dig', emoji: '🪓', correct: false },
+          { id: '3', label: 'dig', emoji: '🪱', correct: false },
         ],
       },
       {
@@ -412,8 +412,8 @@ const QUESTIONS: Record<
         instruction: 'I have 4 equal sides and 4 right angles. What shape am I?',
         options: [
           { id: '1', label: 'square', emoji: '🟦', correct: true },
-          { id: '2', label: 'rectangle', emoji: '🟧', correct: false },
-          { id: '3', label: 'diamond', emoji: '💎', correct: false },
+          { id: '2', label: 'rectangle', emoji: '▬', correct: false },
+          { id: '3', label: 'diamond', emoji: '🔷', correct: false },
         ],
       },
       {
