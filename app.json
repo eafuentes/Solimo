@@ -2,8 +2,7 @@
   "expo": {
     "name": "Solimo",
     "slug": "solimo",
-    "version": "1.2.0",
-    "sdkVersion": "54.0.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon-app-1024.png",
     "userInterfaceStyle": "light",
@@ -15,11 +14,17 @@
     },
     "ios": {
       "bundleIdentifier": "com.solimo.app",
-      "teamId": "473PWD3Y94",
       "buildNumber": "8",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
-      }
+        "ITSAppUsesNonExemptEncryption": false,
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationPortraitUpsideDown",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
+      "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
@@ -28,11 +33,28 @@
       },
       "package": "com.solimo.app",
       "versionCode": 7,
-      "permissions": ["android.permission.RECORD_AUDIO", "android.permission.MODIFY_AUDIO_SETTINGS"]
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "scheme": "solimo",
-    "platforms": ["ios", "android", "web"],
-    "plugins": ["expo-audio"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Solimo uses the microphone so your family can record Kaiten's voice lines. Recordings stay on this device."
+        }
+      ],
+      "expo-font",
+      "expo-router",
+      "expo-asset"
+    ],
     "owner": "fuentes-studio",
     "extra": {
       "eas": {

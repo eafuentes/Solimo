@@ -1,10 +1,19 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
+import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
+import { useLayout } from '@/lib/layout';
 
 interface SortingItem {
   id: string;
@@ -18,6 +27,8 @@ interface SortingGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /**
@@ -370,7 +381,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '🪨', label: 'rock', correct: false },
           { id: '2', emoji: '🔑', label: 'key', correct: true },
           { id: '3', emoji: '🌿', label: 'leaf', correct: false },
-          { id: '4', emoji: '🧴', label: 'sponge', correct: false },
+          { id: '4', emoji: '🧽', label: 'sponge', correct: false },
         ],
       },
       {
@@ -442,7 +453,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '🕷️', label: 'spider', correct: false },
           { id: '2', emoji: '🐜', label: 'ant', correct: true },
           { id: '3', emoji: '🦀', label: 'crab', correct: false },
-          { id: '4', emoji: '🐛', label: 'worm', correct: false },
+          { id: '4', emoji: '🪱', label: 'worm', correct: false },
         ],
       },
       {
@@ -451,7 +462,7 @@ const QUESTIONS: Record<
         items: [
           { id: '1', emoji: '🫁', label: 'lungs', correct: false },
           { id: '2', emoji: '🧠', label: 'brain', correct: false },
-          { id: '3', emoji: '💪', label: 'stomach', correct: true },
+          { id: '3', emoji: '🦷', label: 'teeth', correct: true },
           { id: '4', emoji: '👁️', label: 'eye', correct: false },
         ],
       },
@@ -460,9 +471,9 @@ const QUESTIONS: Record<
         instruction: 'Which material conducts electricity?',
         items: [
           { id: '1', emoji: '🪵', label: 'wood', correct: false },
-          { id: '2', emoji: '🧱', label: 'rubber', correct: false },
-          { id: '3', emoji: '⚙️', label: 'copper', correct: true },
-          { id: '4', emoji: '🧶', label: 'plastic', correct: false },
+          { id: '2', emoji: '🎈', label: 'rubber', correct: false },
+          { id: '3', emoji: '🪙', label: 'copper', correct: true },
+          { id: '4', emoji: '🥤', label: 'plastic', correct: false },
         ],
       },
       {
@@ -490,7 +501,7 @@ const QUESTIONS: Record<
         instruction: 'Which is not a continent?',
         items: [
           { id: '1', emoji: '🌍', label: 'Africa', correct: false },
-          { id: '2', emoji: '🇱🇷', label: 'Pacific Ocean', correct: true },
+          { id: '2', emoji: '🌊', label: 'Pacific Ocean', correct: true },
           { id: '3', emoji: '🌎', label: 'Asia', correct: false },
           { id: '4', emoji: '🌏', label: 'Europe', correct: false },
         ],
@@ -511,7 +522,7 @@ const QUESTIONS: Record<
         items: [
           { id: '1', emoji: '🪱', label: 'worm', correct: false },
           { id: '2', emoji: '🐶', label: 'dog', correct: true },
-          { id: '3', emoji: '🧪', label: 'jellyfish', correct: false },
+          { id: '3', emoji: '🐙', label: 'octopus', correct: false },
           { id: '4', emoji: '🐜', label: 'ant', correct: false },
         ],
       },
@@ -522,7 +533,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '💧', label: 'water', correct: true },
           { id: '2', emoji: '🥇', label: 'gold', correct: false },
           { id: '3', emoji: '🌬️', label: 'oxygen', correct: false },
-          { id: '4', emoji: '⚡', label: 'iron', correct: false },
+          { id: '4', emoji: '🔩', label: 'iron', correct: false },
         ],
       },
       {
@@ -562,77 +573,169 @@ export const SortingGame: React.FC<SortingGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingItemId, setPendingItemId] = useState<string | null>(null);
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
 
   const questionOrder = useMemo(
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
     [ageBand, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
+    [questionOrder, ageBand]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'sorting',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => `${correctOptionText(q)} (${q.text})`,
+  });
   const q = useMemo(() => {
-    const prompts = [qBase.text, `New challenge: ${qBase.text}`, `Let's sort! ${qBase.text}`];
+    // Just the question: a lead-in is more words to wait through
     return {
       ...qBase,
-      text: prompts[(sessionRound + currentQuestion) % prompts.length],
+      text: qBase.text,
       items: seededShuffle(qBase.items, sessionRound * 1000 + currentQuestion + 37),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const items = useMemo(
+    () => trimOptions(q.items, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.items, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.instruction);
   }, [currentQuestion, speakQuestion, q.instruction]);
 
-  const handleItemPress = async (item: SortingItem & { correct: boolean }) => {
-    if (selectedId) return;
-    setSelectedId(item.id);
-    setAnswerResult(item.correct ? 'correct' : 'wrong');
+  const resolveSort = useCallback(
+    async (item: SortingItem & { correct: boolean }, toExplorerBag: boolean) => {
+      if (busy || selectedId) return;
+      if (!toExplorerBag) {
+        setPendingItemId(item.id);
+        return;
+      }
+      setBusy(true);
+      setSelectedId(item.id);
+      setAnswerResult(item.correct ? 'correct' : 'wrong');
+      reportAnswer(item.correct);
+      setPendingItemId(null);
 
-    if (item.correct) {
-      await handleCorrectAnswer(item.label, onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (item.correct) {
+        setCollected((c) => [...c, item.emoji]);
+        await handleCorrectAnswer(item.label, onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        answerHint.noteMiss();
+        await handleWrongAnswer(item.label, onWrong, q.instruction);
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      await handleWrongAnswer(item.label, onWrong);
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
+          setBusy(false);
+        }, 200);
+      }
+    },
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, q.instruction, reportAnswer]
+  );
+
+  const handleTapItem = (item: SortingItem & { correct: boolean }) => {
+    if (busy || selectedId) return;
+    if (pendingItemId === item.id) {
+      setPendingItemId(null);
+      return;
     }
+    setPendingItemId(item.id);
+  };
+
+  const handleTapExplorerZone = (): DropResult => {
+    if (!pendingItemId || busy || selectedId) return null;
+    const item = items.find((i) => i.id === pendingItemId);
+    if (!item) return null;
+    void resolveSort(item, true);
+    return item.correct ? 'correct' : 'wrong';
+  };
+
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    const item = items.find((i) => i.id === itemId);
+    if (!item || busy || selectedId) return null;
+    if (zoneId === 'explorer') {
+      void resolveSort(item, true);
+      return item.correct ? 'correct' : 'wrong';
+    }
+    setPendingItemId(itemId);
+    return null;
   };
 
   return (
     <GameScrollContainer backgroundColor="#FFF3E0">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
+        <SceneCanvas title="Sorting Shore — help pack Kaiten's bag!">
+          <View style={styles.zoneRow}>
+            <DropZone
+              zoneId="explorer"
+              label="Kaiten's bag"
+              emoji="🎒"
+              highlight={pendingItemId !== null}
+              onLayout={(layout) => setZoneLayouts((z) => ({ ...z, explorer: layout }))}
+              onPress={handleTapExplorerZone}
+              collected={collected}
+              />
+          </View>
+        </SceneCanvas>
+
+        <Text style={styles.tapHint}>
+          👆 Tap it to pack it!
+        </Text>
+
         <View style={styles.itemsContainer}>
-          {q.items.map((item) => (
+          {items.map((item) => (
             <Animated.View key={item.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleItemPress(item)}
-                style={[
-                  styles.itemButton,
-                  selectedId === item.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === item.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={item.label}
-              >
-                <Text style={styles.itemEmoji}>{item.emoji}</Text>
-                <Text style={styles.itemLabel}>{item.label}</Text>
-              </TouchableOpacity>
+              <View>
+                <DraggableItem
+                  item={{ id: item.id, label: item.label, emoji: item.emoji }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  tapTarget="explorer"
+                  hint={answerHint.showHint && item.correct}
+                  size={s(96)}
+                />
+              </View>
+              {pendingItemId === item.id && <Text style={styles.selectedTag}>Selected</Text>}
+              {selectedId === item.id && answerResult === 'correct' && (
+                <Text style={styles.resultTag}>✅</Text>
+              )}
+              {selectedId === item.id && answerResult === 'wrong' && (
+                <Text style={styles.resultTag}>Try again</Text>
+              )}
             </Animated.View>
           ))}
         </View>
@@ -658,50 +761,36 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
+  zoneRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  tapHint: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#92400E',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
   itemsContainer: {
     width: '100%',
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 14,
+    alignItems: 'flex-start',
   },
-  itemButton: {
-    width: 130,
-    paddingVertical: 20,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 3,
-    borderColor: '#FFCC80',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 4,
+  selectedTag: {
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0284C7',
   },
-  itemEmoji: { fontSize: 44, marginBottom: 8 },
-  itemLabel: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#333',
-    textTransform: 'capitalize',
-  },
-  correctHighlight: {
-    borderColor: '#16A34A',
-    backgroundColor: '#DCFCE7',
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
-  },
-  wrongHighlight: {
-    borderColor: '#DC2626',
-    backgroundColor: '#FEE2E2',
-    shadowColor: '#DC2626',
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 10,
+  resultTag: {
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '800',
   },
 });
 

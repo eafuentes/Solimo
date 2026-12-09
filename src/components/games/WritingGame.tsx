@@ -1,17 +1,19 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
-  useWindowDimensions,
 } from 'react-native';
+import { Text } from '@/components/Text';
+import { useLayout } from '@/lib/layout';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AgeBand } from '../../types';
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
 import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
 import { VoiceButton } from '../VoiceButton';
+import { useQuestionQueue } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
 import { TracingCanvas, CRAYON_COLORS } from './writing/TracingCanvas';
 import { StrokeGuide } from './writing/StrokeGuide';
 import {
@@ -29,14 +31,20 @@ import {
   scoreToFeedback,
   TraceScore,
 } from './writing/writingUtils';
+import { useGameScene } from '@/lib/gameScene';
 
 interface WritingGameProps {
   ageBand: AgeBand;
   difficulty: 1 | 2 | 3;
   sessionRound?: number;
+  /** Letters and words missed on earlier days, asked first */
+  reviews?: unknown[];
   onCorrect: () => void;
   onWrong: () => void;
 }
+
+/** A tracing character counts as missed once the child needs this many retries */
+const MISSES_BEFORE_REVIEW = 2;
 
 const TOTAL_QUESTIONS = 5;
 
@@ -62,10 +70,12 @@ export function WritingGame({
   ageBand,
   difficulty,
   sessionRound = 1,
+  reviews,
   onCorrect,
   onWrong,
 }: WritingGameProps) {
-  const { width: screenWidth } = useWindowDimensions();
+  const scene = useGameScene();
+  const layout = useLayout();
   const {
     scaleAnim,
     contentOpacity,
@@ -176,7 +186,21 @@ export function WritingGame({
 
   // ── Derived values ────────────────────────────────────────────
 
-  const currentQ = gameQuestions[questionOrder[currentQuestion] ?? 0];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => gameQuestions[i]).filter(Boolean),
+    [questionOrder, gameQuestions],
+  );
+
+  // Spaced repetition: letters that were hard come back today and on later days
+  const { current: currentQ, kind: questionKind, reportAnswer } = useQuestionQueue<GameQuestion>({
+    activity: 'writing',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => (q.kind === 'spelling' ? `writing:word:${q.challenge.word}` : `writing:char:${q.char.id}`),
+    labelOf: (q) => (q.kind === 'spelling' ? q.challenge.word : q.char.label),
+  });
   const spellingActive = currentQ?.kind === 'spelling';
   const currentChar: CharacterData | undefined =
     currentQ?.kind === 'single' ? currentQ.char : undefined;
@@ -187,8 +211,11 @@ export function WritingGame({
   const passingScore = getPassingScore(difficulty);
   const hintThreshold = getHintThreshold(difficulty);
 
-  // Canvas size: use most of screen width, max 400pt
-  const canvasSize = Math.min(screenWidth - 48, 400);
+  // Canvas: most of the width, but leave vertical room for the toolbar
+  // (matters on landscape iPads). Bigger on iPad for easier finger tracing.
+  const canvasSize = Math.round(
+    Math.min(layout.width - layout.gutter * 2, layout.height * 0.5, 600)
+  );
 
   // ── Speak question on mount / question change ─────────────────
 
@@ -254,6 +281,8 @@ export function WritingGame({
 
         const nextStroke = activeStroke + 1;
         if (nextStroke >= currentChar.strokes.length) {
+          // Clean first try → counts as known (a single wobble counts as neither)
+          if (wrongAttempts === 0) reportAnswer(true);
           handleGenericCorrect(onCorrect, () => {
             fadeToNextQuestion(() => {
               setCurrentQuestion((q) => q + 1);
@@ -268,6 +297,7 @@ export function WritingGame({
         const newWrong = wrongAttempts + 1;
         setWrongAttempts(newWrong);
         onWrong();
+        if (newWrong >= MISSES_BEFORE_REVIEW) reportAnswer(false);
 
         if (newWrong >= hintThreshold && currentChar.hint) {
           speakHint(currentChar.hint);
@@ -290,6 +320,7 @@ export function WritingGame({
       hintThreshold,
       onCorrect,
       onWrong,
+      reportAnswer,
     ],
   );
 
@@ -328,6 +359,7 @@ export function WritingGame({
       // Check if all slots are filled
       if (newSlots.every((s) => s !== null)) {
         const built = newSlots.map((si) => tileLetters[si!]).join('');
+        reportAnswer(built === word);
         if (built === word) {
           // Correct!
           setFeedback({ text: `You spelled "${word}"!`, emoji: '🎉', passed: true });
@@ -357,7 +389,7 @@ export function WritingGame({
         }
       }
     },
-    [currentQ, answerSlots, tileLetters, scrambleWrong, onCorrect, onWrong, shakeAnim],
+    [currentQ, answerSlots, tileLetters, scrambleWrong, onCorrect, onWrong, shakeAnim, reportAnswer],
   );
 
   /** Tap an answer slot → remove letter, send it back to the pool */
@@ -376,7 +408,7 @@ export function WritingGame({
 
   if ((!currentChar && !spellingActive) || !currentQ || gameQuestions.length === 0) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, scene && styles.onScene]}>
         <Text style={styles.emptyText}>🎉 Great practice today!</Text>
       </View>
     );
@@ -388,10 +420,11 @@ export function WritingGame({
   const usedTiles = new Set(answerSlots.filter((s): s is number => s !== null));
 
   return (
-    <GestureHandlerRootView style={styles.container}>
+    <GestureHandlerRootView style={[styles.container, scene && styles.onScene]}>
       <Animated.View
         style={[styles.content, { opacity: contentOpacity, transform: [{ scale: scaleAnim }] }]}
       >
+        <ReviewChip kind={questionKind} />
         {/* ─── SCRAMBLE PUZZLE (spelling) ─── */}
         {spellingActive && currentQ.kind === 'spelling' ? (
           <>
@@ -468,10 +501,10 @@ export function WritingGame({
             <View style={[styles.actionRow, { marginTop: 16 }]}>
               <TouchableOpacity
                 onPress={() => speakQuestion(currentQ.challenge.word, 0)}
-                style={styles.actionButton}
+                style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                 activeOpacity={0.7}
               >
-                <Text style={styles.actionButtonText}>🔊 Hear again</Text>
+                <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>🔊 Hear again</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -480,7 +513,7 @@ export function WritingGame({
             {/* ─── TRACING (single character) ─── */}
             {/* Instruction */}
             <View style={styles.instructionRow}>
-              <Text style={styles.instructionText} numberOfLines={2}>
+              <Text style={[styles.instructionText, { fontSize: layout.s(22) }]} numberOfLines={2}>
                 {currentChar.instruction}
               </Text>
               <VoiceButton text={currentChar.instruction} voiceType="question" />
@@ -525,7 +558,7 @@ export function WritingGame({
             </View>
 
             {/* Toolbar */}
-            <View style={styles.toolbar}>
+            <View style={[styles.toolbar, { maxWidth: Math.max(400, canvasSize) }]}>
               {feedback && (
                 <View
                   style={[
@@ -551,7 +584,7 @@ export function WritingGame({
                     onPress={() => setSelectedColor(color)}
                     style={[
                       styles.colorButton,
-                      { backgroundColor: color },
+                      { backgroundColor: color, width: layout.s(36), height: layout.s(36), borderRadius: layout.s(18) },
                       selectedColor === color && styles.colorButtonActive,
                     ]}
                     activeOpacity={0.7}
@@ -561,17 +594,17 @@ export function WritingGame({
               <View style={styles.actionRow}>
                 <TouchableOpacity
                   onPress={handleShowDemo}
-                  style={styles.actionButton}
+                  style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.actionButtonText}>👁️ Show me</Text>
+                  <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>👁️ Show me</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   onPress={handleRetry}
-                  style={styles.actionButton}
+                  style={[styles.actionButton, { paddingVertical: layout.s(10), paddingHorizontal: layout.s(18) }]}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.actionButtonText}>🔄 Clear</Text>
+                  <Text style={[styles.actionButtonText, { fontSize: layout.s(16) }]}>🔄 Clear</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -587,6 +620,8 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFF9E6',
   },
+  // On Letter Trail the island scene shows through
+  onScene: { backgroundColor: 'transparent' },
   content: {
     flex: 1,
     alignItems: 'center',

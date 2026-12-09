@@ -1,595 +1,402 @@
-import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  useWindowDimensions,
-  StyleSheet,
-  AppState,
-  ScrollView,
-  Animated,
-  ActivityIndicator,
-} from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import {
-  isCompletedToday,
-  getAgeBand,
-  setAgeBand,
-  isSoundEnabled,
-  getStreak,
-  isOnboardingDone,
-} from '../src/lib/storage';
-import { getTodaysActivityId, getActivityName } from '../src/lib/schedule';
-import { ParentCornerModal } from '../src/components/ParentCornerModal';
-import { AgeBand } from '../src/types';
-import * as Icons from '../src/components/icons';
-import { VoiceButton } from '../src/components/VoiceButton';
-import * as Speech from 'expo-speech';
+import { Text } from '@/components/Text';
+import { ParentCornerModal } from '@/components/ParentCornerModal';
+import { ParentGate } from '@/components/ParentGate';
+import { VoiceButton } from '@/components/VoiceButton';
+import { AdventureWorld } from '@/components/world/AdventureWorld';
+import { SeaVoyage } from '@/components/world/SeaVoyage';
+import { isOnboardingDone } from '@/lib/storage';
+import { addBonusTickets, getTickets } from '@/lib/tickets';
+import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
+import { getIslandByActivityId } from '@/lib/islandMeta';
+import { addBuildPiece, currentBuild } from '@/lib/camp';
+import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, type DailyPath } from '@/lib/dailyPath';
+import { useLayout } from '@/lib/layout';
+import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
+import { playEffect } from '@/lib/sfx';
+import { say, stopSpeaking } from '@/lib/speech';
 
-/** Get time-appropriate greeting with emoji — child psychology: familiarity with routine */
-function getTimeGreeting(): { text: string; emoji: string } {
-  const hour = new Date().getHours();
-  if (hour < 12) return { text: 'Good morning', emoji: '🌅' };
-  if (hour < 17) return { text: 'Good afternoon', emoji: '☀️' };
-  return { text: 'Good evening', emoji: '🌙' };
-}
-
-/** Activity-specific hints so kids know what to expect before starting */
-function getActivityHint(id: string): string {
-  const hints: Record<string, string> = {
-    colors: 'Discover beautiful colors! 🎨',
-    shapes: 'Find and learn about shapes! 🔷',
-    numbers: 'Count, add, and have fun! 🔢',
-    patterns: 'Spot the pattern and guess! 🧩',
-    memory: 'Match pairs and train your brain! 🧠',
-    sorting: 'Group things that belong together! 📦',
-    logic: 'Think and solve fun puzzles! 💡',
-    writing: 'Trace letters and numbers with your finger! ✏️',
-  };
-  return hints[id] || 'Short, fun, and easy to finish!';
-}
+/** The balance shown last time, so a rise can be celebrated on the plank */
+let lastShownBalance: number | null = null;
 
 /**
- * Home Screen — the child's daily landing page
+ * Home: today's adventure trail.
  *
- * Design principles (child development & UX):
- * - Large, tappable hero card → reduces friction for young children
- * - Subtle pulse animation → draws attention without overwhelming
- * - Time-of-day greeting → builds routine (important for 3-8 year olds)
- * - Positive reinforcement → streak badges and completion celebrations
- * - Voice-first → pre-readers can navigate independently
- * - Single daily activity → prevents decision fatigue (Hick's Law for kids)
- * - Free Play always accessible → autonomy for motivated learners
+ * The whole screen is the trail (three quick stops and a treasure chest), with
+ * a small row of game buttons on top and Kaiten's speech bubble at the bottom.
+ * Kaiten says what to do, so a child who can't read yet can play alone.
  */
 export default function HomeScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const [completed, setCompleted] = useState(false);
-  const [activityId, setActivityId] = useState<string>('');
-  const [activityName, setActivityName] = useState('');
-  const [parentCornerVisible, setParentCornerVisible] = useState(false);
+  const layout = useLayout();
+  const { s } = layout;
+  const time = useTimeOfDay();
+
   const [isLoading, setIsLoading] = useState(true);
-  const [currentAgeBand, setCurrentAgeBand] = useState<AgeBand>('3-4');
-  const [showAgeSelector, setShowAgeSelector] = useState(false);
-  const [soundEnabled, setSoundEnabledState] = useState(true);
-  const [dailyStreak, setDailyStreak] = useState(0);
-  const hasWelcomedRef = useRef(false);
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const fadeInAnim = useRef(new Animated.Value(0)).current;
+  const [path, setPath] = useState<DailyPath | null>(null);
+  const [balance, setBalance] = useState(0);
+  const [stickerCount, setStickerCount] = useState(0);
+  const [gateVisible, setGateVisible] = useState(false);
+  const [parentCornerVisible, setParentCornerVisible] = useState(false);
+  const [trailBox, setTrailBox] = useState({ w: 0, h: 0 });
+  const [burstKey, setBurstKey] = useState(0);
+  const [campKey, setCampKey] = useState(0);
+  /** False while a game (or the map, shop...) covers home: the meadow goes quiet */
+  const [focused, setFocused] = useState(true);
+  /** Sailing to Palm Island */
+  const [sailing, setSailing] = useState(false);
+  const plankBump = useRef(new Animated.Value(0)).current;
 
-  // ── Data Loading ──────────────────────────────────────────────
-
-  const loadStreak = useCallback(async () => {
-    const streak = await getStreak();
-    setDailyStreak(streak);
-  }, []);
-
-  const loadHome = useCallback(
-    async (showLoading: boolean) => {
-      if (showLoading) setIsLoading(true);
-
-      // Redirect first-time users to onboarding
-      const onboarded = await isOnboardingDone();
-      if (!onboarded) {
-        router.replace('/onboarding');
-        return;
-      }
-
-      const today = getTodaysActivityId();
-      setActivityId(today);
-      setActivityName(getActivityName(today));
-
-      const [completedToday, userAgeBand, sound] = await Promise.all([
-        isCompletedToday(),
-        getAgeBand(),
-        isSoundEnabled(),
-      ]);
-      setCompleted(completedToday);
-      setCurrentAgeBand(userAgeBand);
-      setSoundEnabledState(sound);
-
-      await loadStreak();
-      if (showLoading) setIsLoading(false);
-    },
-    [loadStreak]
-  );
-
-  useEffect(() => {
-    loadHome(true);
-  }, [loadHome]);
+  const loadHome = useCallback(async () => {
+    if (!(await isOnboardingDone())) {
+      router.replace('/onboarding');
+      return;
+    }
+    const [p, tickets, stickers] = await Promise.all([getDailyPath(), getTickets(), getStickerCollection()]);
+    setPath(p);
+    setBalance(tickets.balance);
+    setStickerCount(countOwned(stickers));
+    setCampKey((k) => k + 1);
+    setIsLoading(false);
+  }, [router]);
 
   useFocusEffect(
     useCallback(() => {
-      loadHome(false);
+      void loadHome();
+      setFocused(true);
       return () => {
-        Speech.stop();
+        setFocused(false);
+        stopSpeaking();
       };
     }, [loadHome])
   );
 
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') loadHome(false);
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void loadHome();
     });
     return () => sub.remove();
   }, [loadHome]);
 
-  // ── Animations ────────────────────────────────────────────────
-
-  // Gentle pulse on hero card invites kids to tap
+  // Tickets went up since last time (a stop was finished): bump the plank with a clink
   useEffect(() => {
-    if (isLoading || completed) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.03, duration: 1200, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [isLoading, completed, pulseAnim]);
-
-  // Fade in content after loading for a polished feel
-  useEffect(() => {
-    if (!isLoading) {
-      Animated.timing(fadeInAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }).start();
+    if (isLoading) return;
+    if (lastShownBalance !== null && balance > lastShownBalance) {
+      setTimeout(() => {
+        void playEffect('clink', 0.6);
+        plankBump.setValue(0);
+        Animated.sequence([
+          Animated.timing(plankBump, { toValue: 1, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.spring(plankBump, { toValue: 0, friction: 3, useNativeDriver: true }),
+        ]).start();
+      }, 500);
     }
-  }, [isLoading, fadeInAnim]);
+    lastShownBalance = balance;
+  }, [balance, isLoading, plankBump]);
 
-  // ── Voice Welcome ─────────────────────────────────────────────
+  const next = path ? currentStop(path) : 0;
+  const allDone = !!path && next >= path.stops.length;
 
+  // What Kaiten says, for where the child is on the trail
+  const line = useMemo(() => {
+    if (!path) return '';
+    if (path.chestOpened) return 'You found the treasure! Tap the boat to sail to Palm Island!';
+    if (allDone) return 'You did the whole trail! Tap the treasure chest!';
+    const island = getIslandByActivityId(path.stops[next]).islandName;
+    if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
+    const left = path.stops.length - path.done.length;
+    return `Yay! ${left} more ${left === 1 ? 'stop' : 'stops'} to open the treasure chest!`;
+  }, [path, next, allDone]);
+
+  // Say it whenever the trail is shown or changes
   useEffect(() => {
-    if (isLoading || !soundEnabled || hasWelcomedRef.current || !activityName) return;
-    hasWelcomedRef.current = true;
-    const { text: greeting } = getTimeGreeting();
-    Speech.speak(`${greeting}! Today's adventure is ${activityName}. Tap to play!`, {
-      language: 'en',
-      pitch: 1.18,
-      rate: 0.92,
-    });
-  }, [isLoading, soundEnabled, activityName]);
+    if (isLoading || !line || !focused) return;
+    const t = setTimeout(() => void say(line, 'chat', { interrupt: false }), 700);
+    return () => clearTimeout(t);
+  }, [isLoading, line, focused]);
 
-  // ── Handlers ──────────────────────────────────────────────────
-
-  const iconMap: Record<string, React.FC<any>> = {
-    colors: Icons.ColorIcon,
-    shapes: Icons.ShapeIcon,
-    numbers: Icons.NumberIcon,
-    patterns: Icons.PatternIcon,
-    memory: Icons.MemoryIcon,
-    sorting: Icons.SortingIcon,
-    logic: Icons.LogicIcon,
-    writing: Icons.WritingIcon,
+  const openStop = (i: number) => {
+    if (!path) return;
+    stopSpeaking();
+    router.push({ pathname: '/activity', params: { activityId: path.stops[i], stop: String(i) } });
   };
 
-  const IconComponent = iconMap[activityId];
-  const iconSize = Math.min(width - 64, 200);
-
-  const handleStartPress = () => {
-    Speech.stop();
-    router.push({ pathname: '/activity', params: { activityId } });
+  const chestBusy = useRef(false);
+  const openChest = async () => {
+    if (!path) return;
+    if (path.chestOpened) {
+      void say('Come back tomorrow for a new treasure!', 'chat');
+      return;
+    }
+    if (!allDone || chestBusy.current) return;
+    // A double tap must not pay twice: block it now, and only pay if storage
+    // agrees the chest was still closed
+    chestBusy.current = true;
+    const opened = await markChestOpened();
+    chestBusy.current = false;
+    if (!opened) return;
+    void playEffect('chime', 0.7);
+    setBurstKey((k) => k + 1);
+    const [tickets, camp] = await Promise.all([addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
+    setPath({ ...opened });
+    setBalance(tickets.balance);
+    setCampKey((k) => k + 1);
+    // Every chest also holds a build piece for Kaiten's Camp (until everything is built)
+    const b = currentBuild(camp);
+    void say(
+      b && camp.pieces > 0
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Let's go build it at my camp!`
+        : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
+      'praise'
+    );
   };
 
-  const handlePlaygroundPress = () => {
-    Speech.stop();
-    router.push('/playground');
+  const sail = () => {
+    stopSpeaking();
+    setSailing(true);
   };
 
-  /** Pick an encouraging message once per activity load — stable across re-renders */
-  const encouragingMessage = useMemo(() => {
-    const messages = [
-      "You're doing great! Ready to learn?",
-      "Let's have some fun learning today!",
-      'One bright activity, plenty of fun!',
-      'Ready for an adventure?',
-      "Let's make learning magical!",
-      "Today's going to be awesome!",
-      'Every day is a new adventure!',
-    ];
-    return messages[Math.floor(Math.random() * messages.length)];
-  }, [activityId]);
-
-  const handleAgeBandChange = async (band: AgeBand) => {
-    setCurrentAgeBand(band);
-    await setAgeBand(band);
-    setShowAgeSelector(false);
+  const go = (route: '/map' | '/shop' | '/stickers' | '/studio' | '/palm') => {
+    stopSpeaking();
+    router.push(route);
   };
 
-  // ── Render ────────────────────────────────────────────────────
-
-  if (isLoading) {
+  if (isLoading || !path) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top, justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>✨</Text>
-        <ActivityIndicator size="large" color="#FFD93D" />
-        <Text style={{ fontSize: 18, color: '#888', marginTop: 12 }}>Getting ready...</Text>
+      <View style={[styles.container, styles.center, { paddingTop: insets.top }]}>
+        <ActivityIndicator size="large" color="#FFFFFF" />
       </View>
     );
   }
 
-  const greeting = getTimeGreeting();
+  const btn = s(50);
+  const sidePad = Math.max(12, insets.left, insets.right);
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      {/* Settings button */}
-      <View style={styles.topSection}>
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-          <TouchableOpacity
-            onPress={() => setParentCornerVisible(true)}
-            style={styles.settingsButton}
-            activeOpacity={0.6}
-            accessibilityLabel="Parent settings"
-            accessibilityRole="button"
+    <View style={[styles.container, { backgroundColor: GROUND[time] }]}>
+      {/* Sky band behind the buttons */}
+      <View pointerEvents="none" style={[styles.sky, { height: insets.top + btn + s(28), backgroundColor: SKY[time] }]}>
+        {time === 'night' && (
+          <>
+            <Text style={[styles.skyThing, { fontSize: s(26), top: insets.top + s(6), left: '46%' }]}>🌙</Text>
+            {STARS.map((st, i) => (
+              <Text key={i} style={[styles.skyThing, { fontSize: s(10), top: insets.top + st.y * (btn + s(10)), left: `${st.x * 100}%`, opacity: 0.9 }]}>
+                ✦
+              </Text>
+            ))}
+          </>
+        )}
+        {time === 'sunset' && (
+          <View style={[styles.sun, { width: s(44), height: s(44), borderRadius: s(22), top: insets.top + btn * 0.55, left: '45%' }]} />
+        )}
+      </View>
+
+      {/* Top row: tickets (opens the shop), then map, stickers, coloring, grown-ups */}
+      <View style={[styles.hud, { paddingTop: insets.top + s(8), paddingLeft: sidePad, paddingRight: sidePad }]}>
+        <TouchableOpacity
+          onPress={() => go('/shop')}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={`${balance} tickets. Open the shop`}
+        >
+          <Animated.View
+            style={[
+              styles.plank,
+              {
+                height: btn,
+                paddingHorizontal: s(14),
+                borderRadius: s(16),
+                transform: [{ scale: plankBump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }],
+              },
+            ]}
           >
-            <Text style={{ fontSize: 28 }}>⚙️</Text>
+            <Text style={{ fontSize: s(24) }}>🎟️</Text>
+            <Text style={[styles.plankText, { fontSize: s(24) }]}>{balance}</Text>
+          </Animated.View>
+        </TouchableOpacity>
+        <View style={[styles.hudRight, { gap: s(8) }]}>
+          <HudButton
+            size={btn}
+            color="#FF8FB1"
+            shade="#D9608A"
+            emoji="📒"
+            label={`Sticker book, ${stickerCount} of ${STICKERS.length}`}
+            onPress={() => go('/stickers')}
+          />
+          <HudButton size={btn} color="#A78BFA" shade="#6D28D9" emoji="🖍️" label="Coloring studio" onPress={() => go('/studio')} />
+          <TouchableOpacity
+            onPress={() => setGateVisible(true)}
+            style={[styles.lockBtn, { width: btn * 0.8, height: btn * 0.8, borderRadius: btn * 0.4 }]}
+            accessibilityRole="button"
+            accessibilityLabel="Grown-ups"
+          >
+            <Text style={{ fontSize: s(16) }}>🔒</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Main scrollable content */}
-      <Animated.View style={{ flex: 1, opacity: fadeInAnim }}>
-        <ScrollView
-          style={styles.mainContent}
-          contentContainerStyle={styles.mainContentScroll}
-          showsVerticalScrollIndicator={false}
-        >
-          <Text style={styles.heroTitle}>
-            {greeting.emoji} {greeting.text}!
-          </Text>
-          <Text style={styles.heroSubtitle}>{encouragingMessage}</Text>
+      {/* The trail fills the space between the buttons and Kaiten's bubble */}
+      <View style={styles.trailArea} onLayout={(e) => setTrailBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+        {trailBox.w > 0 && (
+          <AdventureWorld
+            width={trailBox.w}
+            height={trailBox.h}
+            path={path}
+            onStopPress={openStop}
+            onChestPress={() => void openChest()}
+            onSail={sail}
+            chestBurstKey={burstKey}
+            campKey={campKey}
+            onTickets={setBalance}
+            active={focused}
+          />
+        )}
+      </View>
 
-          {dailyStreak > 0 && (
-            <View style={styles.streakBadge}>
-              <Text>🔥</Text>
-              <Text style={styles.streakText}>
-                Streak: {dailyStreak} day{dailyStreak > 1 ? 's' : ''}
-              </Text>
-            </View>
-          )}
+      {/* Kaiten's speech bubble: tap the speaker to hear it again */}
+      <View
+        style={[
+          styles.bubble,
+          {
+            marginLeft: sidePad,
+            marginRight: sidePad,
+            marginBottom: insets.bottom + s(10),
+            padding: s(12),
+            borderRadius: s(22),
+            gap: s(10),
+            maxWidth: 640,
+          },
+        ]}
+      >
+        <VoiceButton text={line} />
+        <Text style={[styles.bubbleText, { fontSize: s(17) }]}>{line}</Text>
+      </View>
 
-          {/* ✨ Hero Card — tappable! Kids can tap the icon to start playing */}
-          <TouchableOpacity
-            onPress={handleStartPress}
-            activeOpacity={0.85}
-            style={{ width: '100%' }}
-            accessibilityLabel={`Play ${activityName}`}
-            accessibilityRole="button"
-          >
-            <Animated.View
-              style={[styles.activityCard, !completed && { transform: [{ scale: pulseAnim }] }]}
-            >
-              <View style={styles.activityBadge}>
-                <Text style={styles.activityBadgeText}>
-                  {completed ? '✅ COMPLETED' : "TODAY'S ADVENTURE"}
-                </Text>
-              </View>
-              {IconComponent && (
-                <View style={styles.iconContainer}>
-                  <IconComponent size={iconSize} />
-                </View>
-              )}
-              <Text style={styles.activityName}>
-                {activityName.charAt(0).toUpperCase() + activityName.slice(1)}
-              </Text>
-              <Text style={styles.activityHint}>{getActivityHint(activityId)}</Text>
-
-              {!completed ? (
-                <View style={styles.tapIndicator}>
-                  <Text style={styles.tapIndicatorText}>👆 Tap to play!</Text>
-                </View>
-              ) : (
-                <View style={styles.tapIndicatorCompleted}>
-                  <Text style={styles.tapIndicatorCompletedText}>Tap to play again</Text>
-                </View>
-              )}
-
-              <View style={styles.voiceRow}>
-                <VoiceButton text={`Today's adventure is ${activityName}. Tap to play!`} />
-                <Text style={styles.voiceRowText}>Tap to hear</Text>
-              </View>
-            </Animated.View>
-          </TouchableOpacity>
-
-          {completed && (
-            <View style={styles.completedContainer}>
-              <Text style={styles.completedText}>✨ Great job today!</Text>
-            </View>
-          )}
-
-          {/* Playground — always visible for free practice */}
-          <TouchableOpacity
-            onPress={handlePlaygroundPress}
-            style={styles.playgroundButton}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.playgroundButtonText}>🎮 Free Play</Text>
-          </TouchableOpacity>
-
-          <Text style={styles.descriptionText}>One bright activity per day ✨</Text>
-
-          <TouchableOpacity
-            onPress={() => setShowAgeSelector(true)}
-            style={styles.ageSelectorButton}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.ageSelectorButtonText}>👧 I'm {currentAgeBand} years old</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </Animated.View>
-
-      {/* Age selector modal */}
-      {showAgeSelector && (
-        <TouchableOpacity
-          style={styles.ageModalOverlay}
-          activeOpacity={1}
-          onPress={() => setShowAgeSelector(false)}
-        >
-          <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()}>
-            <View style={styles.ageModalContent}>
-              <Text style={styles.ageModalTitle}>How old are you?</Text>
-              <ScrollView contentContainerStyle={styles.ageOptionsContainer}>
-                {(['3-4', '5-6', '7-8', '9-10'] as AgeBand[]).map((band) => (
-                  <TouchableOpacity
-                    key={band}
-                    onPress={() => handleAgeBandChange(band)}
-                    style={[
-                      styles.ageOption,
-                      currentAgeBand === band ? styles.ageOptionActive : styles.ageOptionInactive,
-                    ]}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.ageOptionText}>{band} years</Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </View>
-          </TouchableOpacity>
-        </TouchableOpacity>
+      {sailing && (
+        <SeaVoyage
+          to="palm"
+          onDone={() => {
+            router.push({ pathname: '/palm', params: { arriving: '1' } });
+            setTimeout(() => setSailing(false), 600);
+          }}
+        />
       )}
 
+      <ParentGate
+        visible={gateVisible}
+        onCancel={() => setGateVisible(false)}
+        onPass={() => {
+          setGateVisible(false);
+          setParentCornerVisible(true);
+        }}
+      />
       <ParentCornerModal
         visible={parentCornerVisible}
         onClose={() => {
           setParentCornerVisible(false);
-          loadHome(false);
+          void loadHome();
         }}
       />
     </View>
   );
 }
 
+function HudButton({
+  size,
+  color,
+  shade,
+  emoji,
+  label,
+  onPress,
+}: {
+  size: number;
+  color: string;
+  shade: string;
+  emoji: string;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <TouchableOpacity
+      onPress={() => {
+        void playEffect('tap', 0.45);
+        onPress();
+      }}
+      activeOpacity={0.8}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[
+        styles.hudBtn,
+        { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color, shadowColor: shade },
+      ]}
+    >
+      <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
+    </TouchableOpacity>
+  );
+}
+
+/** The strip of grass under the meadow, by time of day */
+const GROUND = { day: '#7CC46F', sunset: '#86B866', night: '#3F6F55' } as const;
+
+/** Stars in the night sky band (fractions of its width and height) */
+const STARS = [
+  { x: 0.33, y: 0.2 },
+  { x: 0.4, y: 0.7 },
+  { x: 0.56, y: 0.3 },
+  { x: 0.62, y: 0.8 },
+  { x: 0.28, y: 0.85 },
+];
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFF9E6',
-  },
-  topSection: {
-    paddingTop: 8,
-    paddingRight: 16,
-    paddingBottom: 8,
-  },
-  settingsButton: {
-    padding: 12,
-    borderRadius: 50,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
-  },
-  mainContent: { flex: 1 },
-  mainContentScroll: {
-    paddingHorizontal: 24,
-    paddingVertical: 24,
-    alignItems: 'center',
-  },
-  heroTitle: {
-    fontSize: 34,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    textAlign: 'center',
-    marginBottom: 4,
-  },
-  heroSubtitle: {
-    fontSize: 15,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 20,
-  },
-  streakBadge: {
-    backgroundColor: '#FEF08A',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    marginBottom: 12,
+  container: { flex: 1, backgroundColor: '#7CC46F' },
+  center: { justifyContent: 'center', alignItems: 'center' },
+  sky: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: '#BDEBFF' },
+  skyThing: { position: 'absolute', color: '#FFF7CC' },
+  sun: { position: 'absolute', backgroundColor: '#FF8C42', borderWidth: 4, borderColor: '#FFD27A' },
+  hud: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 10, zIndex: 5 },
+  hudRight: { flexDirection: 'row', alignItems: 'center' },
+  plank: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    backgroundColor: '#B7742F',
+    borderWidth: 3,
+    borderColor: '#7A4A1E',
+    shadowColor: '#6B3F17',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
   },
-  streakText: { fontSize: 14, fontWeight: '700', color: '#92400E' },
-  activityCard: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 28,
-    padding: 20,
+  plankText: { color: '#FFFFFF', fontWeight: '900' },
+  hudBtn: {
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 10,
-    marginBottom: 20,
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
   },
-  activityBadge: {
-    backgroundColor: '#E0F2FE',
-    borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#7DD3FC',
-  },
-  activityBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#0284C7',
-    letterSpacing: 0.4,
-  },
-  iconContainer: {
-    marginBottom: 16,
-    padding: 24,
-    backgroundColor: '#FFF7D6',
-    borderRadius: 28,
-  },
-  activityName: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    textAlign: 'center',
-    letterSpacing: -0.5,
-  },
-  activityHint: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  tapIndicator: {
-    marginTop: 16,
-    backgroundColor: '#FFD93D',
-    paddingVertical: 10,
-    paddingHorizontal: 24,
-    borderRadius: 20,
-  },
-  tapIndicatorText: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#1a1a1a',
-  },
-  tapIndicatorCompleted: {
-    marginTop: 12,
-  },
-  tapIndicatorCompletedText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#888',
-  },
-  voiceRow: {
-    marginTop: 12,
+  lockBtn: { backgroundColor: 'rgba(255,255,255,0.6)', alignItems: 'center', justifyContent: 'center' },
+  trailArea: { flex: 1 },
+  bubble: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  voiceRowText: { fontSize: 12, color: '#666', fontWeight: '600' },
-  completedContainer: {
-    backgroundColor: '#A8E6CF',
-    paddingHorizontal: 32,
-    paddingVertical: 14,
-    borderRadius: 24,
+    alignSelf: 'center',
+    backgroundColor: '#FFFFFF',
     borderWidth: 3,
-    borderColor: '#5FD3B0',
-    marginBottom: 16,
+    borderColor: '#1E3A8A',
+    shadowColor: '#1E3A8A',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 5,
   },
-  completedText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#2d6a4f',
-    textAlign: 'center',
-  },
-  playgroundButton: {
-    backgroundColor: '#3B82F6',
-    paddingVertical: 18,
-    paddingHorizontal: 32,
-    borderRadius: 30,
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 8,
-    marginBottom: 8,
-    minWidth: 280,
-  },
-  playgroundButtonText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: 'white',
-    textAlign: 'center',
-  },
-  descriptionText: {
-    fontSize: 14,
-    color: '#888',
-    textAlign: 'center',
-    marginTop: 20,
-  },
-  ageSelectorButton: {
-    marginTop: 24,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    backgroundColor: '#E0F2FE',
-    borderRadius: 20,
-    borderWidth: 2,
-    borderColor: '#0284C7',
-  },
-  ageSelectorButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0284C7',
-    textAlign: 'center',
-  },
-  ageModalOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  ageModalContent: {
-    backgroundColor: 'white',
-    borderRadius: 32,
-    padding: 32,
-    width: '100%',
-    maxHeight: '80%',
-  },
-  ageModalTitle: {
-    fontSize: 36,
-    fontWeight: '900',
-    color: '#1a1a1a',
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  ageOptionsContainer: { gap: 14, paddingBottom: 8 },
-  ageOption: {
-    paddingVertical: 18,
-    paddingHorizontal: 24,
-    borderRadius: 20,
-    borderWidth: 3,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ageOptionActive: { backgroundColor: '#FFD93D', borderColor: '#F59E0B' },
-  ageOptionInactive: { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
-  ageOptionText: { fontSize: 24, fontWeight: '800', color: '#1a1a1a' },
+  bubbleText: { flex: 1, fontWeight: '800', color: '#1E3A8A' },
 });

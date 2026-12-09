@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from '@/components/Text';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
 import { shuffleArray } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { memoryPairCount, memoryPeekMs } from '../../lib/difficulty';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 interface MemoryGameProps {
   ageBand: AgeBand;
@@ -85,6 +90,12 @@ function getEmojiSets(ageBand: AgeBand): string[][] {
  * - "Find the matching pair!" is universally understood
  * - Celebrates each match with speech + animation
  * - No time pressure — kids learn at their own pace
+ *
+ * Smarter play:
+ * - Board size follows the level (one pair fewer or more than the age's base)
+ * - Lower levels start with a short peek at every card
+ * - A non-match only counts as a mistake when the child had already seen
+ *   the partner card. Flipping unknown cards is exploring, not failing.
  */
 export const MemoryGame: React.FC<MemoryGameProps> = ({
   ageBand,
@@ -93,7 +104,15 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   onCorrect,
   onWrong,
 }) => {
-  const { speak, speakQuestion, handleGenericCorrect, handleGenericWrong } = useGameFeedback();
+  const { speakQuestion, handleGenericCorrect, handleGenericWrong } = useGameFeedback();
+  // The level is fixed for a whole board (read when the board is dealt)
+  const difficultyRef = useRef(difficulty);
+  difficultyRef.current = difficulty;
+  const [peeking, setPeeking] = useState(false);
+  const [peekMs, setPeekMs] = useState(0);
+  /** Cards the child has seen face-up at least once */
+  const seenRef = useRef<Set<string>>(new Set());
+  const { scale } = useLayout();
 
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [flippedIds, setFlippedIds] = useState<string[]>([]);
@@ -102,6 +121,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   const cardsRef = useRef<MemoryCard[]>([]);
   const flippedIdsRef = useRef<string[]>([]);
   const lockedRef = useRef(false);
+  const firstPartnerSeenRef = useRef(false);
 
   useEffect(() => {
     cardsRef.current = cards;
@@ -118,7 +138,14 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   // Initialize cards with a random emoji theme
   useEffect(() => {
     const sets = getEmojiSets(ageBand);
-    const emojis = sets[(Math.max(sessionRound, 1) - 1) % sets.length];
+    const setIndex = (Math.max(sessionRound, 1) - 1) % sets.length;
+    const level = difficultyRef.current;
+    const pairCount = memoryPairCount(ageBand, level);
+    // Base theme first; borrow from the next theme when the board is bigger
+    const pool = [...sets[setIndex], ...sets[(setIndex + 1) % sets.length]].filter(
+      (e, i, all) => all.indexOf(e) === i
+    );
+    const emojis = pool.slice(0, pairCount);
     const pairs: MemoryCard[] = [];
 
     emojis.forEach((emoji, idx) => {
@@ -142,12 +169,36 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       anims[card.id] = new Animated.Value(0);
     });
     flipAnims.current = anims;
+    seenRef.current = new Set();
+
+    // Peek: show every card for a moment, then hide them
+    const peek = memoryPeekMs(ageBand, level);
+    setPeekMs(peek);
+    if (peek <= 0) {
+      setPeeking(false);
+      return;
+    }
+    setPeeking(true);
+    lockedRef.current = true;
+    setLocked(true);
+    shuffled.forEach((card) => anims[card.id].setValue(1));
+    const timer = setTimeout(() => {
+      shuffled.forEach((card) =>
+        Animated.spring(anims[card.id], { toValue: 0, friction: 8, tension: 100, useNativeDriver: true }).start()
+      );
+      setPeeking(false);
+      lockedRef.current = false;
+      setLocked(false);
+    }, peek);
+    return () => clearTimeout(timer);
   }, [ageBand, sessionRound]);
 
   // Speak the instruction on mount
   useEffect(() => {
-    return speakQuestion('Find the matching pairs!');
-  }, [speakQuestion]);
+    return speakQuestion(
+      peekMs > 0 ? 'Look carefully! Remember where they are.' : 'Find the matching pairs!'
+    );
+  }, [speakQuestion, peekMs]);
 
   const flipCard = useCallback((id: string, toFlipped: boolean) => {
     const anim = flipAnims.current[id];
@@ -170,6 +221,10 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
       const currentFlipped = flippedIdsRef.current;
       if (currentFlipped.includes(card.id)) return;
 
+      // Was this card's partner already seen before this turn? (for fair mistakes)
+      const partnerSeenBefore = currentCards.some(
+        (c) => c.pairId === card.pairId && c.id !== card.id && seenRef.current.has(c.id)
+      );
       // Flip this card
       const newFlipped = [...currentFlipped, card.id];
       setFlippedIds(newFlipped);
@@ -181,6 +236,9 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
         cardsRef.current = next;
         return next;
       });
+
+      if (newFlipped.length === 1) firstPartnerSeenRef.current = partnerSeenBefore;
+      seenRef.current.add(card.id);
 
       if (newFlipped.length === 2) {
         lockedRef.current = true;
@@ -211,8 +269,12 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
           setLocked(false);
           lockedRef.current = false;
         } else {
-          // No match — flip back after a brief reveal
-          await handleGenericWrong(onWrong);
+          // No match. It's a mistake only if the child had already seen where
+          // the first card's partner was; otherwise they were exploring.
+          const slip = firstPartnerSeenRef.current;
+          if (slip) {
+            await handleGenericWrong(onWrong);
+          }
           setTimeout(() => {
             flipCard(firstId, false);
             flipCard(secondId, false);
@@ -227,7 +289,7 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
             flippedIdsRef.current = [];
             setLocked(false);
             lockedRef.current = false;
-          }, 600);
+          }, slip ? 600 : 1000);
         }
       }
     },
@@ -235,14 +297,18 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
   );
 
   // Determine grid columns and card size based on card count & age
-  const cardSize = cards.length <= 6 ? 84 : cards.length <= 8 ? 76 : cards.length <= 10 ? 68 : 62;
-  const numColumns = cards.length <= 6 ? 3 : cards.length <= 8 ? 4 : cards.length <= 10 ? 5 : 4;
+  const n = cards.length;
+  const baseCardSize = n <= 4 ? 96 : n <= 6 ? 84 : n <= 8 ? 76 : n <= 10 ? 68 : 64;
+  const cardSize = Math.round(baseCardSize * scale);
+  const numColumns = n <= 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : n <= 10 ? 5 : n <= 12 ? 4 : 5;
 
   return (
     <GameScrollContainer backgroundColor="#E8F5E9">
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>🧠 Find the matching pairs!</Text>
-        <VoiceButton text="Find the matching pairs!" style={styles.voiceButton} />
+        <QuestionText style={styles.questionText}>
+          {peeking ? '👀 Look carefully…' : '🌲 Treasure Forest — match the chests!'}
+        </QuestionText>
+        <VoiceButton text="Match the treasure chests!" style={styles.voiceButton} />
       </View>
 
       <View style={[styles.grid, { maxWidth: numColumns * (cardSize + 12) }]}>
@@ -270,11 +336,10 @@ export const MemoryGame: React.FC<MemoryGameProps> = ({
                     styles.card,
                     styles.cardBack,
                     { width: cardSize, height: cardSize },
-                    card.matched && styles.cardMatched,
                     { transform: [{ rotateY: frontInterpolate }] },
                   ]}
                 >
-                  <Text style={styles.cardBackText}>❓</Text>
+                  <ChestLid size={cardSize} />
                 </Animated.View>
 
                 <Animated.View
@@ -336,29 +401,57 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   cardBack: {
-    backgroundColor: '#7C4DFF',
+    backgroundColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
   },
+  // The open chest: a cream inside with a gold rim and a chunky wooden edge
   cardFront: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#E0E0E0',
+    backgroundColor: '#FFF8E1',
+    borderWidth: 4,
+    borderColor: '#F2C14E',
+    borderBottomWidth: 9,
+    borderBottomColor: '#8A5523',
   },
   cardMatched: {
-    borderWidth: 3,
-    borderColor: '#16A34A',
-    backgroundColor: '#F0FFF4',
+    borderColor: '#22C55E',
+    borderBottomColor: '#15803D',
+    backgroundColor: '#ECFDF3',
     opacity: 1,
   },
   cardTouchable: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardBackText: {
-    fontSize: 30,
-  },
   cardEmoji: {
     fontSize: 34,
   },
 });
+
+/** A closed treasure chest: what a hidden card looks like in Treasure Forest */
+function ChestLid({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Ellipse cx={50} cy={93} rx={40} ry={5} fill="rgba(0,0,0,0.18)" />
+      {/* body */}
+      <Rect x={8} y={46} width={84} height={44} rx={7} fill="#B7742F" stroke="#5E3510" strokeWidth={3} />
+      <Path d="M14 62 H86 M14 76 H86" stroke="#9A5E24" strokeWidth={2} />
+      {/* lid */}
+      <Path d="M8 48 V36 Q8 12 50 12 Q92 12 92 36 V48 Z" fill="#C98A4B" stroke="#5E3510" strokeWidth={3} />
+      <Path d="M18 30 Q50 18 82 30" stroke="#E0AA6E" strokeWidth={3} fill="none" strokeLinecap="round" />
+      {/* rim between lid and body */}
+      <Rect x={8} y={44} width={84} height={7} fill="#7A4A1E" stroke="#5E3510" strokeWidth={2} />
+      {/* gold straps */}
+      <Rect x={20} y={14} width={8} height={76} fill="#F2C14E" stroke="#A16207" strokeWidth={2} />
+      <Rect x={72} y={14} width={8} height={76} fill="#F2C14E" stroke="#A16207" strokeWidth={2} />
+      {/* latch with a keyhole */}
+      <Rect x={40} y={38} width={20} height={22} rx={4} fill="#FFD34D" stroke="#A16207" strokeWidth={2.5} />
+      <Circle cx={50} cy={47} r={3} fill="#5E3510" />
+      <Path d="M50 48 V54" stroke="#5E3510" strokeWidth={3} strokeLinecap="round" />
+      {/* sparkle */}
+      <Path d="M84 8 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#FFFFFF" />
+    </Svg>
+  );
+}
 
 export default MemoryGame;

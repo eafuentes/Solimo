@@ -1,10 +1,20 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, StyleSheet, Animated, Pressable } from 'react-native';
+import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useLayout } from '@/lib/layout';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
+import { CountingRow, splitEmoji } from '@/components/gameplay/CountingRow';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle } from '../../lib/gameUtils';
+import { createSeededRng, getSessionQuestionOrder, seededInt, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback, getHintThreshold } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface NumberOption {
   id: string;
@@ -19,6 +29,8 @@ interface NumbersGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 interface NumberQuestion {
@@ -67,7 +79,8 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
       const item = items[i % items.length];
       const count = seededInt(rng, 1, 6);
       questions.push({
-        text: `How many ${count === 1 ? item.singular : item.plural}?`,
+        // "How many apples?" is the natural question even when the answer is 1
+        text: `How many ${item.plural}?`,
         visual: Array.from({ length: count }, () => item.emoji).join(''),
         options: makeNumberOptions(count, rng),
       });
@@ -76,8 +89,9 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
     for (let i = 0; i < 6; i++) {
       const isAddition = rng() > 0.35;
       if (isAddition) {
-        const a = seededInt(rng, 1, 8);
-        const b = seededInt(rng, 1, 8);
+        // Sums up to 10: what a 5-6 year old can count on their fingers
+        const a = seededInt(rng, 1, 5);
+        const b = seededInt(rng, 1, 5);
         const correct = a + b;
         questions.push({
           text: `What is ${a} + ${b}?`,
@@ -159,12 +173,13 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
         const correct = a - b;
         questions.push({ text: `What is ${a} - ${b}?`, options: makeNumberOptions(correct, rng) });
       } else {
+        // Two different numbers, and the answers are exactly those two
         const a = seededInt(rng, 4, 15);
-        const b = seededInt(rng, 4, 15);
+        const b = a + seededInt(rng, 1, 6) * (a > 9 ? -1 : 1);
         const correct = Math.max(a, b);
         questions.push({
           text: `Which is BIGGER: ${a} or ${b}?`,
-          options: makeNumberOptions(correct, rng),
+          options: [a, b].map((value, index) => ({ id: `${index + 1}`, label: `${value}`, value, correct: value === correct })),
         });
       }
     }
@@ -192,20 +207,48 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion, speakHint } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
   const [wrongAttempts, setWrongAttempts] = useState(0);
+  const answerHint = useAnswerHint(currentQuestion);
+  // Treasures collected in the basket this quest
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
   const [hintGiven, setHintGiven] = useState(false);
+  const [pendingNumberId, setPendingNumberId] = useState<string | null>(null);
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
   const questions = useMemo(() => buildNumbersQuestions(ageBand, sessionRound), [ageBand, sessionRound]);
 
   const questionOrder = useMemo(
     () => getSessionQuestionOrder(questions.length, sessionRound),
     [questions.length, sessionRound]
   );
-  const q = questions[questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => questions[i]),
+    [questionOrder, questions]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: q, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'numbers',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.visual ? `counting ${correctOptionText(q)}` : q.text.replace(/^What is /, '').replace(/\?$/, ''),
+  });
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   const spokenText = q.voiceText ?? q.text;
 
@@ -219,84 +262,137 @@ export const NumbersGame: React.FC<NumbersGameProps> = ({
     setHintGiven(false);
   }, [currentQuestion]);
 
-  const handleOptionPress = async (option: NumberOption) => {
-    if (selectedId) return;
-    setSelectedId(option.id);
-    setAnswerResult(option.correct ? 'correct' : 'wrong');
+  const submitNumber = useCallback(
+    async (option: NumberOption) => {
+      if (busy || selectedId) return;
+      setBusy(true);
+      setSelectedId(option.id);
+      setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
+      setPendingNumberId(null);
 
-    if (option.correct) {
-      setWrongAttempts(0);
-      await handleCorrectAnswer(option.label, onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (option.correct) {
+        setWrongAttempts(0);
+        setCollected((c) => [...c, (q.visual && splitEmoji(q.visual)[0]) || '💎']);
+        await handleCorrectAnswer(option.label, onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        const newAttempts = wrongAttempts + 1;
+        setWrongAttempts(newAttempts);
+        answerHint.noteMiss();
+        await handleWrongAnswer(option.label, onWrong, spokenText);
+
+        if (!hintGiven && newAttempts >= getHintThreshold(difficulty)) {
+          setHintGiven(true);
+          const hint = q.text.includes('+')
+            ? `Try adding the numbers together!`
+            : q.text.includes('-')
+              ? `Try taking the small number away from the big one!`
+              : q.text.includes('×')
+                ? `Try multiplying the numbers!`
+                : q.text.includes('÷')
+                  ? `Think about how many times one number fits into the other!`
+                  : q.text.includes('BIGGER')
+                    ? `Look carefully at both numbers. Which one is more?`
+                    : q.text.includes('half') || q.text.includes('third') || q.text.includes('quarter')
+                      ? `Try splitting the big number into equal parts!`
+                      : q.visual
+                        ? `Try counting each one slowly!`
+                        : `Take your time and think about it!`;
+          await speakHint(hint);
+        }
+
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      const newAttempts = wrongAttempts + 1;
-      setWrongAttempts(newAttempts);
-      await handleWrongAnswer(option.label, onWrong);
-
-      if (!hintGiven && newAttempts >= getHintThreshold(difficulty)) {
-        setHintGiven(true);
-        const hint = q.text.includes('+')
-          ? `Try adding the numbers together!`
-          : q.text.includes('-')
-          ? `Try taking the small number away from the big one!`
-          : q.text.includes('×')
-          ? `Try multiplying the numbers!`
-          : q.text.includes('÷')
-          ? `Think about how many times one number fits into the other!`
-          : q.text.includes('BIGGER')
-          ? `Look carefully at both numbers. Which one is more?`
-          : q.text.includes('half') || q.text.includes('third') || q.text.includes('quarter')
-          ? `Try splitting the big number into equal parts!`
-          : q.visual
-          ? `Try counting each one slowly!`
-          : `Take your time and think about it!`;
-        await speakHint(hint);
+          setBusy(false);
+        }, 200);
       }
+    },
+    [
+      busy,
+      selectedId,
+      wrongAttempts,
+      hintGiven,
+      difficulty,
+      q,
+      handleCorrectAnswer,
+      handleWrongAnswer,
+      speakHint,
+      onCorrect,
+      onWrong,
+      fadeToNextQuestion,
+      reportAnswer,
+    ]
+  );
 
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
-    }
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'basket' || busy || selectedId) return null;
+    const option = options.find((o) => o.id === itemId);
+    if (!option) return null;
+    void submitNumber(option);
+    return option.correct ? 'correct' : 'wrong';
+  };
+
+  const handleTapBasket = (): DropResult => {
+    if (!pendingNumberId || busy || selectedId) return null;
+    const option = options.find((o) => o.id === pendingNumberId);
+    if (!option) return null;
+    void submitNumber(option);
+    return option.correct ? 'correct' : 'wrong';
   };
 
   return (
     <GameScrollContainer backgroundColor="#FFFDE7">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={spokenText} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
+        {/* The counting box holds only the things to count: the bridge is
+            the reward below, where the planks go */}
         {q.visual && (
-          <View style={styles.visualSection}>
-            <Text style={styles.visualEmoji}>{q.visual}</Text>
-          </View>
+          <SceneCanvas title="Number Bridge — count them!">
+            <CountingRow key={`${currentQuestion}-${q.visual}`} visual={q.visual} />
+          </SceneCanvas>
         )}
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleOptionPress(option)}
-                style={[
-                  styles.optionButton,
-                  selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={`Number ${option.label}`}
-              >
-                <Text style={styles.optionNumber}>{option.label}</Text>
-              </TouchableOpacity>
+              <View>
+                <DraggableItem
+                  item={{ id: option.id, label: option.label }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  tapTarget="basket"
+                  size={s(92)}
+                  hint={answerHint.showHint && option.correct}
+                />
+              </View>
             </Animated.View>
           ))}
+        </View>
+
+        <View style={styles.bridgeZone}>
+          <DropZone
+            zoneId="basket"
+            label="Fix the bridge"
+            emoji="🌉"
+            highlight={pendingNumberId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, basket: layout }))}
+            onPress={handleTapBasket}
+            collected={collected}
+          />
         </View>
       </Animated.View>
     </GameScrollContainer>
@@ -320,16 +416,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
-  visualSection: {
+  bridgeZone: {
+    marginTop: 20,
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 28,
-    minHeight: 80,
-  },
-  visualEmoji: {
-    fontSize: 48,
-    letterSpacing: 8,
-    textAlign: 'center',
   },
   optionsContainer: {
     width: '100%',

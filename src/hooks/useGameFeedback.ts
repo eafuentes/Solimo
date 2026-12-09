@@ -1,8 +1,11 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { Animated, Platform } from 'react-native';
-import * as Speech from 'expo-speech';
+import { say, setCurrentQuestion, stopSpeaking, type VoiceMood } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
+import { useSetAtom } from 'jotai';
 import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
+import { characterMoodAtom, celebrationTickAtom } from '@/atoms/characterMood';
+import { GENERIC_ENCOURAGEMENT, GENERIC_SUCCESS } from '@/lib/kaitenLines';
 
 /**
  * Voice settings tuned for children's engagement
@@ -10,11 +13,11 @@ import { playCorrectSfx, playWrongSfx } from '../lib/sfx';
  * - success: High energy celebration voice
  * - encouragement: Gentle, supportive tone for wrong answers
  */
-export const VOICE_PRESETS = {
-  question: { pitch: 1.38, rate: 0.82 },
-  success: { pitch: 1.45, rate: 0.88 },
-  encouragement: { pitch: 1.35, rate: 0.82 },
-} as const;
+export const VOICE_PRESETS: Record<'question' | 'success' | 'encouragement', VoiceMood> = {
+  question: 'question',
+  success: 'praise',
+  encouragement: 'gentle',
+};
 
 /** Positive reinforcement messages - varied to keep kids engaged */
 const SUCCESS_MESSAGES = [
@@ -30,47 +33,41 @@ const SUCCESS_MESSAGES = [
   (label: string) => `${label}! Fantastic!`,
 ];
 
-/** Gentle encouragement messages - never negative, always supportive */
-const ENCOURAGEMENT_MESSAGES = [
-  (label: string) => `${label}. Nice try!`,
-  (label: string) => `${label}. You're so close!`,
-  (label: string) => `${label}. Great effort!`,
-  (label: string) => `${label}. Keep going!`,
-  (label: string) => `${label}. You can do it!`,
-  (label: string) => `${label}. Almost there!`,
-  (label: string) => `${label}. Let's try again!`,
-  (label: string) => `${label}. You're doing great!`,
-  (label: string) => `${label}. Keep it up!`,
-  (label: string) => `${label}. Try once more!`,
-];
+/**
+ * Minimum time on a correct answer before moving on, so the payoff (the
+ * item landing, the balloon painting, the sparkles) is seen even with the
+ * voice off.
+ */
+const MIN_CELEBRATION_MS = 1000;
+/**
+ * Move on after this long even if the praise is still being said: the next
+ * question appears while the voice finishes, and its own line waits for the
+ * praise to end (so nothing is cut off, and nobody sits waiting).
+ */
+const MAX_WAIT_FOR_PRAISE_MS = 1300;
+/** Same for "try again" lines: the child can try again while they're spoken */
+const MAX_WAIT_FOR_NUDGE_MS = 700;
 
-/** Pattern-style encouragement (no label context needed) */
-const GENERIC_ENCOURAGEMENT = [
-  'Nice try! You can do it!',
-  'So close! Keep going!',
-  'Great effort! Try again!',
-  "You've got this!",
-  'Almost there! Give it another go!',
-  'Boop! Let’s try again!',
-  'Ooh, close! Try once more!',
-  'Keep going! You’re doing great!',
-  'Let’s give it another go!',
-  'Nice effort! Try again!',
-];
+const upTo = (p: Promise<void>, ms: number) =>
+  Promise.race([p, new Promise<void>((r) => setTimeout(r, ms))]);
 
-const GENERIC_SUCCESS = [
-  'Yes! Correct!',
-  'Nice! You got it!',
-  'Yay! Perfect!',
-  'Awesome job!',
-  'Cool! You did it!',
-  'Wow! Great job!',
-  'Amazing! Nailed it!',
-  'Fantastic! Keep going!',
-];
+/** The chime is ~0.2s: start speaking just after it so the first word isn't masked */
+const afterChime = () => new Promise<void>((r) => setTimeout(r, 200));
 
+async function enjoyTheMoment(startedAt: number): Promise<void> {
+  const left = MIN_CELEBRATION_MS - (Date.now() - startedAt);
+  if (left > 0) await new Promise((r) => setTimeout(r, left));
+}
+
+const lastPicked = new Map<unknown[], number>();
+
+/** Random, but never the same line twice in a row */
 function pickRandom<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
+  const last = lastPicked.get(arr);
+  let i = Math.floor(Math.random() * arr.length);
+  if (arr.length > 1 && i === last) i = (i + 1) % arr.length;
+  lastPicked.set(arr, i);
+  return arr[i];
 }
 
 function formatLabel(label: string): string {
@@ -96,76 +93,54 @@ export function getHintThreshold(difficulty: 1 | 2 | 3): number {
  * - Consistent animation patterns across games
  */
 export function useGameFeedback() {
+  const setCharacterMood = useSetAtom(characterMoodAtom);
+  const bumpCelebration = useSetAtom(celebrationTickAtom);
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const contentOpacity = useRef(new Animated.Value(1)).current;
+
+  const triggerCelebrate = useCallback(() => {
+    setCharacterMood('cheer');
+    bumpCelebration((n) => n + 1);
+    setTimeout(() => setCharacterMood('idle'), 1200);
+  }, [setCharacterMood, bumpCelebration]);
+
+  const triggerNudge = useCallback(() => {
+    setCharacterMood('nudge');
+    setTimeout(() => setCharacterMood('idle'), 900);
+  }, [setCharacterMood]);
 
   // Stop speech on unmount to prevent orphaned audio
   useEffect(() => {
     return () => {
-      Speech.stop();
+      stopSpeaking();
+      setCurrentQuestion(null);
     };
   }, []);
 
-  /** Speak text with a preset voice configuration, waits for completion */
+  /** Speak text in a preset mood; resolves when it has been said */
   const speak = useCallback(
-    (text: string, preset: keyof typeof VOICE_PRESETS = 'question'): Promise<void> => {
-      const settings = VOICE_PRESETS[preset];
-      return new Promise((resolve) => {
-        try {
-          Speech.speak(text, {
-            language: 'en',
-            pitch: settings.pitch,
-            rate: settings.rate,
-            onDone: () => resolve(),
-            onError: () => resolve(),
-            onStopped: () => resolve(),
-          });
-        } catch (e) {
-          console.warn('Speech error:', e);
-          resolve();
-        }
-      });
-    },
+    (text: string, preset: keyof typeof VOICE_PRESETS = 'question'): Promise<void> =>
+      say(text, VOICE_PRESETS[preset]),
     []
   );
 
-  /** Speak text but never block the game flow if callbacks don't fire */
-  const speakWithTimeout = useCallback(
-    async (text: string, preset: keyof typeof VOICE_PRESETS, timeoutMs = 2000) => {
-      await Promise.race([
-        speak(text, preset),
-        new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
-      ]);
-    },
-    [speak]
-  );
-
   /**
-   * Stop any in-progress speech and pause briefly so iOS AVSpeechSynthesizer
-   * fully releases the audio session before a new utterance is queued.
+   * Speak a question once the screen has settled. It waits for the praise for
+   * the last answer to finish (never cuts it off), takes a breath, then asks.
+   * Returns a cleanup that withdraws the line if the question changes first.
    */
-  const stopAndPause = useCallback(async () => {
-    Speech.stop();
-    await new Promise<void>((r) => setTimeout(r, 150));
+  const speakQuestion = useCallback((text: string, delay = 250) => {
+    let cancelled = false;
+    // Kaiten repeats it when tapped, or when the child goes quiet
+    setCurrentQuestion(text);
+    const timeout = setTimeout(() => {
+      void say(text, 'question', { interrupt: false, isCancelled: () => cancelled });
+    }, delay);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
   }, []);
-
-  /** Auto-speak a question with a small delay for component settling */
-  const speakQuestion = useCallback(
-    (text: string, delay = 500) => {
-      let cancelled = false;
-      const timeout = setTimeout(async () => {
-        Speech.stop();
-        await new Promise<void>((r) => setTimeout(r, 150)); // let iOS finish stop
-        if (!cancelled) speak(text, 'question');
-      }, delay);
-      return () => {
-        cancelled = true;
-        clearTimeout(timeout);
-        Speech.stop();
-      };
-    },
-    [speak]
-  );
 
   /** Play a bouncy success animation */
   const playSuccessAnimation = useCallback(() => {
@@ -214,78 +189,87 @@ export function useGameFeedback() {
   );
 
   /**
+   * Reward first, words second: sound, haptic, sparkle and the character's
+   * cheer fire the instant the child answers. Delayed reward weakens the
+   * link between the action and the praise for young children.
+   */
+  const rewardNow = useCallback(() => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    void playCorrectSfx();
+    playSuccessAnimation();
+    triggerCelebrate();
+  }, [playSuccessAnimation, triggerCelebrate]);
+
+  const nudgeNow = useCallback(() => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    void playWrongSfx();
+    playErrorAnimation();
+    triggerNudge();
+  }, [playErrorAnimation, triggerNudge]);
+
+  /**
    * Handle a correct answer with celebration
-   * @param label - The label to include in the success message
+   * @param label - What the child picked (spoken back: "Red! Yay!")
    * @param onCorrect - Callback after feedback completes
    * @param onAdvance - Callback to advance to next question
    */
   const handleCorrectAnswer = useCallback(
     async (label: string, onCorrect: () => void, onAdvance?: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = formatLabel(label);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await speakWithTimeout(message, 'success');
-      void playCorrectSfx();
-      playSuccessAnimation();
-      setTimeout(() => {
-        onCorrect();
-        onAdvance?.();
-      }, 450);
+      const started = Date.now();
+      rewardNow(); // the instant they answer
+      await afterChime();
+      await upTo(say(pickRandom(SUCCESS_MESSAGES)(formatLabel(label)), 'praise'), MAX_WAIT_FOR_PRAISE_MS);
+      await enjoyTheMoment(started);
+      onCorrect();
+      onAdvance?.();
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation]
+    [rewardNow]
   );
 
   /**
-   * Handle a wrong answer with gentle encouragement
-   * @param label - The label to include in the encouragement
+   * Handle a wrong answer with gentle encouragement.
+   * @param label - What the child picked
    * @param onWrong - Callback after feedback completes
+   * @param retryPrompt - The question again. When given, the child hears the
+   *   target right after their pick ("That's yellow. Find the BLUE color!"),
+   *   so the correct word is the last thing they hear — not the wrong one.
    */
   const handleWrongAnswer = useCallback(
-    async (label: string, onWrong: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = `${formatLabel(label)}. Try again!`;
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      await speakWithTimeout(message, 'encouragement');
-      void playWrongSfx();
-      playErrorAnimation();
-      setTimeout(() => {
-        onWrong();
-      }, 350);
+    async (label: string, onWrong: () => void, retryPrompt?: string) => {
+      nudgeNow();
+      await afterChime();
+      const message = retryPrompt
+        ? `That's ${label}. ${retryPrompt}`
+        : `${formatLabel(label)}. ${pickRandom(GENERIC_ENCOURAGEMENT)}`;
+      await upTo(say(message, 'gentle'), MAX_WAIT_FOR_NUDGE_MS);
+      onWrong();
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation]
+    [nudgeNow]
   );
 
   /** Handle correct with generic (no label) message */
   const handleGenericCorrect = useCallback(
     async (onCorrect: () => void, onAdvance?: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = pickRandom(GENERIC_SUCCESS);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      await speakWithTimeout(message, 'success');
-      void playCorrectSfx();
-      playSuccessAnimation();
-      setTimeout(() => {
-        onCorrect();
-        onAdvance?.();
-      }, 450);
+      const started = Date.now();
+      rewardNow();
+      await afterChime();
+      await upTo(say(pickRandom(GENERIC_SUCCESS), 'praise'), MAX_WAIT_FOR_PRAISE_MS);
+      await enjoyTheMoment(started);
+      onCorrect();
+      onAdvance?.();
     },
-    [stopAndPause, speakWithTimeout, playSuccessAnimation]
+    [rewardNow]
   );
 
   /** Handle wrong with generic (no label) message */
   const handleGenericWrong = useCallback(
     async (onWrong: () => void) => {
-      await stopAndPause();       // stop question speech + let iOS settle
-      const message = pickRandom(GENERIC_ENCOURAGEMENT);
-      if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      await speakWithTimeout(message, 'encouragement');
-      void playWrongSfx();
-      playErrorAnimation();
-      setTimeout(() => {
-        onWrong();
-      }, 350);
+      nudgeNow();
+      await afterChime();
+      await upTo(say(pickRandom(GENERIC_ENCOURAGEMENT), 'gentle'), MAX_WAIT_FOR_NUDGE_MS);
+      onWrong();
     },
-    [stopAndPause, speakWithTimeout, playErrorAnimation]
+    [nudgeNow]
   );
 
   /**
@@ -295,16 +279,10 @@ export function useGameFeedback() {
    */
   const speakHint = useCallback(
     async (hint: string) => {
-      await stopAndPause();       // stop prior speech + let iOS settle
       if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      // Await the actual speech promise (resolves on onDone/onStopped/onError).
-      // Safety timeout of 10s only as a fallback if callbacks never fire.
-      await Promise.race([
-        speak(hint, 'encouragement'),
-        new Promise<void>((r) => setTimeout(r, 10000)),
-      ]);
+      await say(hint, 'gentle');
     },
-    [stopAndPause, speak]
+    []
   );
 
   return {
@@ -320,5 +298,7 @@ export function useGameFeedback() {
     handleGenericCorrect,
     handleGenericWrong,
     speakHint,
+    triggerCelebrate,
+    triggerNudge,
   };
 }

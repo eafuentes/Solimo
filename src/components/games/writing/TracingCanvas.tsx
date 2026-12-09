@@ -148,7 +148,11 @@ export const TracingCanvas = function TracingCanvas({
     );
   }, []);
 
+  // runOnJS: these callbacks update React state and refs, so they must run on
+  // the JS thread. Without it the worklets plugin turns them into UI-thread
+  // worklets, and the first touch crashes the app on iOS/Android.
   const panGesture = Gesture.Pan()
+    .runOnJS(true)
     .minDistance(0)
     .enabled(!disabled)
     .onBegin((e) => {

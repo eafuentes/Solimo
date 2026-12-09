@@ -1,10 +1,18 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Animated, Pressable } from 'react-native';
+import { Text } from '@/components/Text';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
+import { useGameScene } from '@/lib/gameScene';
 
 interface LogicOption {
   id: string;
@@ -19,6 +27,8 @@ interface LogicGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /**
@@ -90,7 +100,7 @@ const QUESTIONS: Record<
         instruction: 'What do you sleep on?',
         options: [
           { id: '1', label: 'bed', emoji: '🛏️', correct: true },
-          { id: '2', label: 'table', emoji: '🪑', correct: false },
+          { id: '2', label: 'chair', emoji: '🪑', correct: false },
           { id: '3', label: 'car', emoji: '🚗', correct: false },
         ],
       },
@@ -109,7 +119,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'fly', emoji: '🐦', correct: true },
           { id: '2', label: 'swim', emoji: '🐟', correct: false },
-          { id: '3', label: 'dig', emoji: '🪓', correct: false },
+          { id: '3', label: 'dig', emoji: '🪱', correct: false },
         ],
       },
       {
@@ -118,7 +128,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'umbrella', emoji: '☂️', correct: true },
           { id: '2', label: 'sunglasses', emoji: '🕶️', correct: false },
-          { id: '3', label: 'fan', emoji: '🪨', correct: false },
+          { id: '3', label: 'rock', emoji: '🪨', correct: false },
         ],
       },
       {
@@ -135,7 +145,7 @@ const QUESTIONS: Record<
         instruction: 'What helps you see at night?',
         options: [
           { id: '1', label: 'flashlight', emoji: '🔦', correct: true },
-          { id: '2', label: 'pillow', emoji: '🛏️', correct: false },
+          { id: '2', label: 'teddy', emoji: '🧸', correct: false },
           { id: '3', label: 'cookie', emoji: '🍪', correct: false },
         ],
       },
@@ -145,7 +155,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'scissors', emoji: '✂️', correct: true },
           { id: '2', label: 'spoon', emoji: '🥄', correct: false },
-          { id: '3', label: 'brush', emoji: '🪥', correct: false },
+          { id: '3', label: 'toothbrush', emoji: '🪥', correct: false },
         ],
       },
     ],
@@ -235,9 +245,9 @@ const QUESTIONS: Record<
         text: 'How many LEGS does a spider have?',
         instruction: 'How many legs does a spider have?',
         options: [
-          { id: '1', label: '6', emoji: '🐜', correct: false },
-          { id: '2', label: '8', emoji: '🕷️', correct: true },
-          { id: '3', label: '4', emoji: '🐶', correct: false },
+          { id: '1', label: '6', emoji: '6️⃣', correct: false },
+          { id: '2', label: '8', emoji: '8️⃣', correct: true },
+          { id: '3', label: '4', emoji: '4️⃣', correct: false },
         ],
       },
       {
@@ -402,8 +412,8 @@ const QUESTIONS: Record<
         instruction: 'I have 4 equal sides and 4 right angles. What shape am I?',
         options: [
           { id: '1', label: 'square', emoji: '🟦', correct: true },
-          { id: '2', label: 'rectangle', emoji: '🟧', correct: false },
-          { id: '3', label: 'diamond', emoji: '💎', correct: false },
+          { id: '2', label: 'rectangle', emoji: '▬', correct: false },
+          { id: '3', label: 'diamond', emoji: '🔷', correct: false },
         ],
       },
       {
@@ -531,9 +541,12 @@ export const LogicGame: React.FC<LogicGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
+  const { s: scaled } = useLayout();
+  const scene = useGameScene();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
 
@@ -541,15 +554,34 @@ export const LogicGame: React.FC<LogicGameProps> = ({
     () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
     [ageBand, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => QUESTIONS[ageBand][i]),
+    [questionOrder, ageBand]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'logic',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.instruction,
+  });
   const q = useMemo(() => {
-    const prompts = [qBase.text, `Think about this: ${qBase.text}`, `Brain boost: ${qBase.text}`];
     return {
       ...qBase,
-      text: prompts[(sessionRound + currentQuestion) % prompts.length],
+      // Just the question: lead-ins ("Think about this:") are only more to read
+      text: qBase.text,
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 53),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.instruction);
@@ -559,6 +591,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
     if (selectedId) return;
     setSelectedId(option.id);
     setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
 
     if (option.correct) {
       await handleCorrectAnswer(option.label, onCorrect, () => {
@@ -569,7 +602,7 @@ export const LogicGame: React.FC<LogicGameProps> = ({
         });
       });
     } else {
-      await handleWrongAnswer(option.label, onWrong);
+      await handleWrongAnswer(option.label, onWrong, q.instruction);
       setTimeout(() => {
         setSelectedId(null);
         setAnswerResult(null);
@@ -579,29 +612,44 @@ export const LogicGame: React.FC<LogicGameProps> = ({
 
   return (
     <GameScrollContainer backgroundColor="#E3F2FD">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.instruction} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%' }}>
+        <SceneCanvas title="Lookout Hill">
+          <ExplorerParty size="compact" speechLine={q.instruction} />
+          <Text style={[styles.sceneHint, { fontSize: scaled(14) }]}>👇 Tap the right answer!</Text>
+        </SceneCanvas>
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
+              <Pressable
                 onPress={() => handleOptionPress(option)}
+                disabled={selectedId !== null}
                 style={[
-                  styles.optionButton,
+                  styles.sceneClue,
+                  { paddingVertical: scaled(20), minHeight: scaled(72) },
+                  scene && {
+                    backgroundColor: scene.tile.face,
+                    borderColor: scene.tile.edge,
+                    borderWidth: 4,
+                    borderBottomWidth: 9,
+                    borderRadius: 22,
+                    shadowOpacity: 0,
+                    elevation: 0,
+                  },
                   selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
                   selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
                 ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={option.label}
               >
-                <Text style={styles.optionEmoji}>{option.emoji}</Text>
-                <Text style={styles.optionLabel}>{option.label}</Text>
-              </TouchableOpacity>
+                <Text style={[styles.optionEmoji, { fontSize: scaled(40) }]}>{option.emoji}</Text>
+                <Text style={[styles.optionLabel, { fontSize: scaled(20) }, scene && { color: scene.tile.text, fontWeight: '900' }]}>
+                  {option.label}
+                </Text>
+              </Pressable>
             </Animated.View>
           ))}
         </View>
@@ -629,6 +677,30 @@ const styles = StyleSheet.create({
   },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
   optionsContainer: { width: '100%', gap: 14 },
+  sceneHint: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0284C7',
+    marginTop: 8,
+  },
+  sceneClue: {
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#90CAF9',
+    flexDirection: 'row',
+    gap: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 4,
+    width: '100%',
+  },
   optionButton: {
     paddingVertical: 20,
     paddingHorizontal: 16,

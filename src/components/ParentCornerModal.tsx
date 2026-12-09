@@ -1,14 +1,37 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, Modal, TouchableOpacity, Switch, StyleSheet, Animated } from 'react-native';
+import {
+  View,
+  Modal,
+  TouchableOpacity,
+  Switch,
+  StyleSheet,
+  Animated,
+  Alert,
+  ScrollView,
+  Platform,
+} from 'react-native';
+import { Text } from '@/components/Text';
+import { hasNiceVoice } from '@/lib/speech';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AgeBand } from '../types';
 import {
   getAgeBand,
   setAgeBand,
   isSoundEnabled,
   setSoundEnabled,
+  isVoiceEnabled,
+  setVoiceEnabled,
   resetProgress,
   clearTodaysCompletion,
 } from '../lib/storage';
+import { useLayout } from '@/lib/layout';
+import { getPracticeItems, ReviewItem } from '@/lib/review';
+import { getIslandByActivityId } from '@/lib/islandMeta';
+import { useRouter } from 'expo-router';
+import { RECORDABLE_GROUPS } from '@/lib/kaitenLines';
+import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
+
+const RECORDABLE = RECORDABLE_GROUPS.flatMap((g) => g.lines);
 
 interface ParentCornerModalProps {
   visible: boolean;
@@ -16,37 +39,36 @@ interface ParentCornerModalProps {
 }
 
 /**
- * Parent corner modal
- * Accessed via lock icon + 2 second press
- * Controls age band, sound, and reset
+ * Parent Corner — settings for grown-ups.
+ * Only reachable through <ParentGate>. Destructive actions ask to confirm.
  */
-export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({
-  visible,
-  onClose,
-}: ParentCornerModalProps) => {
-  const slideAnim = useRef(new Animated.Value(100)).current;
+export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, onClose }) => {
+  const insets = useSafeAreaInsets();
+  const { s, height } = useLayout();
+  const slideAnim = useRef(new Animated.Value(1)).current;
   const [ageBand, setAgeBandLocal] = useState<AgeBand>('3-4');
   const [soundEnabled, setSoundEnabledLocal] = useState(true);
+  const [voiceEnabled, setVoiceEnabledLocal] = useState(true);
+  const [practice, setPractice] = useState<ReviewItem[]>([]);
+  const router = useRouter();
+  useVoiceLinesVersion();
+  const recorded = RECORDABLE.filter(hasRecording).length;
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (visible) {
-      Promise.all([getAgeBand(), isSoundEnabled()]).then(([age, sound]) => {
+      Promise.all([getAgeBand(), isSoundEnabled(), isVoiceEnabled()]).then(([age, sound, voice]) => {
         setAgeBandLocal(age);
         setSoundEnabledLocal(sound);
+        setVoiceEnabledLocal(voice);
       });
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
-    } else {
-      Animated.timing(slideAnim, {
-        toValue: 100,
-        duration: 300,
-        useNativeDriver: true,
-      }).start();
+      getPracticeItems().then(setPractice);
     }
-  }, [visible]);
+    Animated.timing(slideAnim, {
+      toValue: visible ? 0 : 1,
+      duration: 280,
+      useNativeDriver: true,
+    }).start();
+  }, [visible, slideAnim]);
 
   const handleAgeBandChange = async (band: AgeBand) => {
     setAgeBandLocal(band);
@@ -58,9 +80,9 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({
     await setSoundEnabled(enabled);
   };
 
-  const handleReset = async () => {
-    await resetProgress();
-    onClose();
+  const handleVoiceChange = async (enabled: boolean) => {
+    setVoiceEnabledLocal(enabled);
+    await setVoiceEnabled(enabled);
   };
 
   const handleResetToday = async () => {
@@ -68,173 +90,237 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({
     onClose();
   };
 
-  const styles = StyleSheet.create({
-    overlay: {
-      flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      justifyContent: 'flex-end',
-      paddingHorizontal: 24,
-      paddingBottom: 32,
-    },
-    modalContent: {
-      backgroundColor: 'white',
-      borderRadius: 32,
-      padding: 32,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: -8 },
-      shadowOpacity: 0.2,
-      shadowRadius: 20,
-      elevation: 20,
-    },
-    title: {
-      fontSize: 32,
-      fontWeight: '900',
-      color: '#1a1a1a',
-      marginBottom: 32,
-    },
-    sectionLabel: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: '#333',
-      marginBottom: 12,
-    },
-    ageBandContainer: {
-      marginBottom: 32,
-      gap: 10,
-    },
-    ageBandButton: {
-      paddingVertical: 14,
-      paddingHorizontal: 16,
-      borderRadius: 16,
-      borderWidth: 3,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    ageBandButtonActive: {
-      backgroundColor: '#DBEAFE',
-      borderColor: '#3B82F6',
-    },
-    ageBandButtonInactive: {
-      backgroundColor: '#F3F4F6',
-      borderColor: '#D1D5DB',
-    },
-    ageBandText: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: '#1a1a1a',
-    },
-    soundSection: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 32,
-      paddingVertical: 12,
-    },
-    resetButton: {
-      backgroundColor: '#EF4444',
-      paddingVertical: 16,
-      borderRadius: 16,
-      marginBottom: 12,
-      shadowColor: '#EF4444',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 6,
-    },
-    resetButtonText: {
-      color: 'white',
-      fontSize: 18,
-      fontWeight: '700',
-      textAlign: 'center',
-    },
-    closeButton: {
-      backgroundColor: '#F3F4F6',
-      paddingVertical: 16,
-      borderRadius: 16,
-    },
-    closeButtonText: {
-      color: '#1a1a1a',
-      fontSize: 18,
-      fontWeight: '700',
-      textAlign: 'center',
-    },
-  });
+  const handleResetAll = () => {
+    Alert.alert(
+      'Reset all progress?',
+      'This clears flags, stickers, campfires, difficulty and best scores. Settings are kept. This cannot be undone.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: async () => {
+            await resetProgress();
+            onClose();
+          },
+        },
+      ]
+    );
+  };
 
   return (
-    <Modal visible={visible} transparent animationType="none">
-      <TouchableOpacity activeOpacity={1} onPress={onClose} style={styles.overlay}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      supportedOrientations={['portrait', 'landscape']}
+    >
+      <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
         <Animated.View
           style={[
-            styles.modalContent,
+            styles.sheet,
             {
-              transform: [
-                {
-                  translateY: slideAnim.interpolate({
-                    inputRange: [0, 100],
-                    outputRange: [0, 600],
-                  }),
-                },
-              ],
+              maxHeight: height - insets.top - insets.bottom - 32,
+              transform: [{ translateY: slideAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 600] }) }],
             },
           ]}
-          onStartShouldSetResponder={() => true}
-          onResponderTerminationRequest={() => false}
         >
-          <Text style={styles.title}>Parent Corner</Text>
+          <ScrollView contentContainerStyle={{ padding: s(24) }} bounces={false}>
+            <Text style={[styles.title, { fontSize: s(28) }]}>Parent Corner</Text>
 
-          {/* Age band selector */}
-          <View>
-            <Text style={styles.sectionLabel}>Age Band</Text>
-            <View style={styles.ageBandContainer}>
+            <Text style={[styles.sectionLabel, { fontSize: s(16) }]}>Age band</Text>
+            <View style={styles.ageGrid}>
               {(['3-4', '5-6', '7-8', '9-10'] as AgeBand[]).map((band) => (
                 <TouchableOpacity
                   key={band}
                   onPress={() => handleAgeBandChange(band)}
                   style={[
                     styles.ageBandButton,
+                    { paddingVertical: s(12) },
                     ageBand === band ? styles.ageBandButtonActive : styles.ageBandButtonInactive,
                   ]}
                   activeOpacity={0.7}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: ageBand === band }}
                 >
-                  <Text style={styles.ageBandText}>{band} years</Text>
+                  <Text style={[styles.ageBandText, { fontSize: s(16) }]}>{band} years</Text>
                 </TouchableOpacity>
               ))}
             </View>
-          </View>
 
-          {/* Sound toggle */}
-          <View style={styles.soundSection}>
-            <Text style={styles.sectionLabel}>Sound</Text>
-            <Switch
-              value={soundEnabled}
-              onValueChange={handleSoundChange}
-              trackColor={{ false: '#D1D5DB', true: '#A8E6CF' }}
-              thumbColor={soundEnabled ? '#5FD3B0' : '#F3F4F6'}
-            />
-          </View>
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Voice</Text>
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>
+                  Reads questions and praise aloud. Recommended for kids who don't read yet.
+                </Text>
+                {voiceEnabled && Platform.OS === 'ios' && !hasNiceVoice() && (
+                  <Text style={[styles.switchHint, styles.voiceTip, { fontSize: s(12) }]}>
+                    💡 For Kaiten's best voice, download “Evan (Enhanced)” or “Nathan (Enhanced)” in
+                    Settings → Accessibility → Spoken Content → Voices → English, then reopen Solimo.
+                  </Text>
+                )}
+              </View>
+              <Switch
+                value={voiceEnabled}
+                onValueChange={handleVoiceChange}
+                trackColor={{ false: '#D1D5DB', true: '#A8E6CF' }}
+                thumbColor={voiceEnabled ? '#5FD3B0' : '#F3F4F6'}
+              />
+            </View>
 
-          {/* Reset button */}
-          <TouchableOpacity
-            onPress={handleResetToday}
-            style={[styles.resetButton, { backgroundColor: '#F59E0B' }]}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.resetButtonText}>Reset Today Only</Text>
-          </TouchableOpacity>
+            {/* Record the child as Kaiten */}
+            <TouchableOpacity
+              style={styles.switchRow}
+              onPress={() => {
+                onClose();
+                router.push('/voice');
+              }}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Record Kaiten's voice"
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>🎙️ Kaiten’s voice</Text>
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>
+                  {recorded === 0
+                    ? 'Record your child saying Kaiten’s lines, so Kaiten talks in a real kid’s voice.'
+                    : `${recorded} of ${RECORDABLE.length} lines in your child’s voice. Tap to record more.`}
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { fontSize: s(22) }]}>›</Text>
+            </TouchableOpacity>
 
-          {/* Full reset button */}
-          <TouchableOpacity onPress={handleReset} style={styles.resetButton} activeOpacity={0.8}>
-            <Text style={styles.resetButtonText}>Reset All Progress</Text>
-          </TouchableOpacity>
+            <View style={styles.switchRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Sound effects</Text>
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>Dings for right and wrong answers.</Text>
+              </View>
+              <Switch
+                value={soundEnabled}
+                onValueChange={handleSoundChange}
+                trackColor={{ false: '#D1D5DB', true: '#A8E6CF' }}
+                thumbColor={soundEnabled ? '#5FD3B0' : '#F3F4F6'}
+              />
+            </View>
 
-          {/* Close button */}
-          <TouchableOpacity onPress={onClose} style={styles.closeButton} activeOpacity={0.6}>
-            <Text style={styles.closeButtonText}>Close</Text>
-          </TouchableOpacity>
+            {/* What the child is practicing (spaced repetition queue) */}
+            <View style={styles.practiceSection}>
+              <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Practicing now</Text>
+              <Text style={[styles.switchHint, { fontSize: s(13), marginBottom: 10 }]}>
+                {practice.length === 0
+                  ? 'Nothing yet. Questions your child misses will show up here and come back 1, 3 and 7 days later until mastered.'
+                  : 'Missed questions come back 1, 3 and 7 days later. Dots show progress toward mastery.'}
+              </Text>
+              {practice.slice(0, 8).map((item) => {
+                const island = getIslandByActivityId(item.activity);
+                return (
+                  <View key={`${item.ageBand}:${item.key}`} style={styles.practiceRow}>
+                    <Text style={{ fontSize: s(18) }}>{island.emoji}</Text>
+                    <Text style={[styles.practiceLabel, { fontSize: s(14) }]} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                    <Text style={[styles.practiceDots, { fontSize: s(12) }]}>
+                      {[1, 2, 3].map((b) => (b < item.box ? '●' : '○')).join(' ')}
+                    </Text>
+                  </View>
+                );
+              })}
+              {practice.length > 8 && (
+                <Text style={[styles.switchHint, { fontSize: s(13) }]}>+{practice.length - 8} more</Text>
+              )}
+            </View>
+
+            <TouchableOpacity
+              onPress={handleResetToday}
+              style={[styles.button, styles.buttonAmber, { paddingVertical: s(14) }]}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.buttonText, { fontSize: s(16) }]}>Let today's quest be played again</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleResetAll}
+              style={[styles.button, styles.buttonRed, { paddingVertical: s(14) }]}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.buttonText, { fontSize: s(16) }]}>Reset all progress…</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={onClose}
+              style={[styles.button, styles.buttonClose, { paddingVertical: s(14) }]}
+              activeOpacity={0.6}
+            >
+              <Text style={[styles.buttonText, styles.closeText, { fontSize: s(16) }]}>Close</Text>
+            </TouchableOpacity>
+          </ScrollView>
         </Animated.View>
-      </TouchableOpacity>
+      </View>
     </Modal>
   );
 };
+
+const styles = StyleSheet.create({
+  voiceTip: { marginTop: 6, color: '#92400E' },
+  chevron: { color: '#94A3B8', fontWeight: '700' },
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  sheet: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: 'white',
+    borderRadius: 28,
+    overflow: 'hidden',
+  },
+  title: { fontWeight: '900', color: '#1a1a1a', marginBottom: 20 },
+  sectionLabel: { fontWeight: '700', color: '#333', marginBottom: 10 },
+  ageGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
+  ageBandButton: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    borderRadius: 14,
+    borderWidth: 3,
+    alignItems: 'center',
+  },
+  ageBandButtonActive: { backgroundColor: '#DBEAFE', borderColor: '#3B82F6' },
+  ageBandButtonInactive: { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
+  ageBandText: { fontWeight: '700', color: '#1a1a1a' },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  switchHint: { color: '#64748B' },
+  practiceSection: {
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  practiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 6,
+  },
+  practiceLabel: { flex: 1, color: '#1a1a1a', fontWeight: '600' },
+  practiceDots: { color: '#8B5CF6', letterSpacing: 1 },
+  button: { borderRadius: 14, marginTop: 12 },
+  buttonAmber: { backgroundColor: '#F59E0B' },
+  buttonRed: { backgroundColor: '#EF4444' },
+  buttonClose: { backgroundColor: '#F3F4F6' },
+  buttonText: { color: 'white', fontWeight: '700', textAlign: 'center' },
+  closeText: { color: '#1a1a1a' },
+});
 
 export default ParentCornerModal;

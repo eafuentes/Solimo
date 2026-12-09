@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 /**
  * Get difficulty-based count for memory-like games
  */
@@ -109,4 +111,33 @@ function getWeekNumber(): number {
   v.setDate(1);
   const week = Math.round((ms - v.getTime()) / (7 * 24 * 60 * 60 * 1000)) + 1;
   return week;
+}
+
+/**
+ * Adaptive choice count. At difficulty 1 a question shows only the right
+ * answer and one distractor, so a struggling child gets a real 50/50 to
+ * rebuild confidence; at 2–3 every option is shown. Order is preserved and
+ * the kept distractor is chosen deterministically from the seed.
+ */
+export function trimOptions<T extends { correct: boolean }>(
+  options: T[],
+  difficulty: number,
+  seed: number
+): T[] {
+  if (difficulty > 1 || options.length <= 2) return options;
+  const wrong = options.filter((o) => !o.correct);
+  if (wrong.length === 0) return options;
+  const keep = wrong[Math.abs(seed) % wrong.length];
+  return options.filter((o) => o.correct || o === keep);
+}
+
+/**
+ * The difficulty that was current when this question appeared. Difficulty
+ * can change right after an answer (before the next question fades in);
+ * locking it per question stops options from changing mid-celebration.
+ */
+export function useDifficultyForQuestion(difficulty: number, questionKey: number): number {
+  const ref = useRef({ key: questionKey, difficulty });
+  if (ref.current.key !== questionKey) ref.current = { key: questionKey, difficulty };
+  return ref.current.difficulty;
 }

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
@@ -9,6 +8,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityId, AgeBand } from '../src/types';
@@ -23,12 +23,30 @@ import {
   saveLocalGameResult,
   LocalBestResult,
 } from '../src/lib/storage';
-import { DifficultyManager } from '../src/lib/difficulty';
+import { DifficultyManager, memoryPairCount } from '../src/lib/difficulty';
 import { getActivityName } from '../src/lib/schedule';
 import { ProgressStars } from '../src/components/ProgressStars';
-import * as Speech from 'expo-speech';
+import { ExplorerParty } from '@/components/characters/ExplorerParty';
+import { CelebrationBurst } from '@/components/gameplay/CelebrationBurst';
+import { celebrationTickAtom } from '@/atoms/characterMood';
+import { useAtomValue } from 'jotai';
+import { useLayout } from '@/lib/layout';
+import { awardSticker, StickerAward } from '@/lib/stickers';
+import { getDueReviews } from '@/lib/review';
+import { newGrowth } from '@/lib/islandGrowth';
+import { QuestEnd } from '@/components/rewards/QuestEnd';
+import { rememberTouch } from '@/lib/touch';
+import { awardTickets, type TicketAward } from '@/lib/tickets';
+import { getIslandByActivityId, getIslandDisplayName } from '@/lib/islandMeta';
+import { IslandArrival } from '@/components/world/IslandArrival';
+import { STOP_LENGTH, markStopDone } from '@/lib/dailyPath';
+import { unlockNextCity, type CityBlock } from '@/lib/camp';
+import { GameSceneContext, SCENES } from '@/lib/gameScene';
+import { IslandBackdrop } from '@/components/world/IslandBackdrop';
+import { addIslandFlag } from '../src/lib/storage';
+import { say, stopSpeaking } from '@/lib/speech';
 import * as Haptics from 'expo-haptics';
-import { ColorsGame } from '../src/components/games/ColorsGame';
+import { ColoringGame } from '../src/components/games/ColoringGame';
 import { ShapesGame } from '../src/components/games/ShapesGame';
 import { NumbersGame } from '../src/components/games/NumbersGame';
 import { PatternsGame } from '../src/components/games/PatternsGame';
@@ -36,6 +54,7 @@ import { MemoryGame } from '../src/components/games/MemoryGame';
 import { SortingGame } from '../src/components/games/SortingGame';
 import { LogicGame } from '../src/components/games/LogicGame';
 import { WritingGame } from '../src/components/games/WritingGame';
+import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
 
 /**
  * How many correct answers a game+age-band session requires.
@@ -43,34 +62,22 @@ import { WritingGame } from '../src/components/games/WritingGame';
  * the requirement at the number of pairs available.
  * All other games cycle questions via modulo, so 5 is always reachable.
  */
-function getRequiredCorrect(activity: string, age: AgeBand): number {
-  if (activity === 'memory') {
-    const pairCounts: Record<AgeBand, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 6 };
-    return pairCounts[age];
-  }
-  return 5;
+/**
+ * Treasures per quest. Short enough to finish before attention runs out
+ * (little ones: 3), ending on a high so they want another island, and
+ * tickets reward trying a new one.
+ */
+const QUEST_LENGTH: Record<AgeBand, number> = { '3-4': 3, '5-6': 4, '7-8': 5, '9-10': 5 };
+
+function getRequiredCorrect(activity: string, age: AgeBand, boardLevel: number): number {
+  if (activity === 'memory') return memoryPairCount(age, boardLevel);
+  // Tracing letters is slow work: fewer of them
+  if (activity === 'writing') return Math.min(3, QUEST_LENGTH[age] ?? 4);
+  return QUEST_LENGTH[age] ?? 5;
 }
 
 const TIMER_SECONDS_7_8 = 90;
 const TIMER_SECONDS_9_10 = 75;
-
-/** Varied celebration messages so every session feels fresh */
-const CELEBRATION_MESSAGES = [
-  'Wonderful! Great job! You are a star!',
-  'Amazing work! You did fantastic today!',
-  'Incredible! You are so smart!',
-  'Brilliant! You nailed it!',
-  'Super job! You are a champion!',
-  'Wow! That was awesome!',
-  'You rock! What a great session!',
-];
-
-const TIMEOUT_MESSAGES = [
-  'Time is up! Great effort! Keep practicing!',
-  'Time is up! You did really well!',
-  'Time is up! That was a great try!',
-  'Time is up! Practice makes perfect!',
-];
 
 /**
  * Activity screen — the game session wrapper
@@ -83,20 +90,41 @@ const TIMEOUT_MESSAGES = [
  * - Provides back navigation at all times
  */
 export default function ActivityScreen() {
+  const celebrationTick = useAtomValue(celebrationTickAtom);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { activityId } = useLocalSearchParams<{ activityId: string }>();
+  const layout = useLayout();
+  const { s } = layout;
+  const { activityId, stop, trail } = useLocalSearchParams<{ activityId: string; stop?: string; trail?: string }>();
+  // Played as a stop on today's trail (home screen): a short game, and the stop is ticked off
+  const stopIndex = stop !== undefined && stop !== '' && !Number.isNaN(Number(stop)) ? Number(stop) : null;
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
   const [difficulty, setDifficulty] = useState(1);
+  // Level when the session started: fixes the Memory board size for the session
+  const [boardLevel, setBoardLevel] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  // The landing animation plays once, when the child arrives from the map
+  const [arriving, setArriving] = useState(true);
   const [difficultyManager, setDifficultyManager] = useState<DifficultyManager | null>(null);
   const [sessionComplete, setSessionComplete] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [sessionRound, setSessionRound] = useState(1);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [timedOut, setTimedOut] = useState(false);
+  // Speed challenge (ages 7+): finishing in time earns a bonus; running out never ends the quest
+  const [timerExpired, setTimerExpired] = useState(false);
   const [bestResult, setBestResult] = useState<LocalBestResult | null>(null);
+  const [wrongCount, setWrongCount] = useState(0);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
+  const comboRef = useRef(0);
+  const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
+  /** A town piece this quest unlocked: undefined while it's being worked out */
+  const [newBuilding, setNewBuilding] = useState<CityBlock | null | undefined>(undefined);
+  const [ticketAward, setTicketAward] = useState<TicketAward | null>(null);
+  // Spaced repetition: questions missed on earlier days, asked first
+  const [reviews, setReviews] = useState<unknown[]>([]);
+  const comboAnim = useRef(new Animated.Value(0)).current;
 
   // Celebration animations
   const scaleAnim = useRef(new Animated.Value(0)).current;
@@ -108,17 +136,20 @@ export default function ActivityScreen() {
       if (!activityId) return;
       const userAgeBand = await getAgeBand();
       setAgeBand(userAgeBand);
-      const [userDifficulty, nextRound, storedBest] = await Promise.all([
-        getDifficultyLevel(activityId),
+      const [userDifficulty, nextRound, storedBest, due] = await Promise.all([
+        getDifficultyLevel(activityId, userAgeBand),
         getNextSessionRound(activityId, userAgeBand),
         getLocalBestResult(activityId, userAgeBand),
+        getDueReviews(activityId as ActivityId, userAgeBand),
       ]);
+      setReviews(due.map((r) => r.payload));
       setDifficulty(userDifficulty);
+      setBoardLevel(userDifficulty);
       setDifficultyManager(new DifficultyManager(userDifficulty));
       setSessionRound(nextRound);
       setBestResult(storedBest);
       setElapsedSeconds(0);
-      setTimedOut(false);
+      setTimerExpired(false);
       setIsLoading(false);
     }
     load();
@@ -127,7 +158,8 @@ export default function ActivityScreen() {
   // Writing should never be timed — it contradicts fine motor development
   const isTimedMode = activityId !== 'writing' && (ageBand === '7-8' || ageBand === '9-10');
   const timerSeconds = ageBand === '9-10' ? TIMER_SECONDS_9_10 : TIMER_SECONDS_7_8;
-  const requiredCorrect = getRequiredCorrect(activityId ?? '', ageBand);
+  const fullLength = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
+  const requiredCorrect = stopIndex !== null && activityId !== 'memory' ? Math.min(fullLength, STOP_LENGTH) : fullLength;
 
   const difficultyManagerRef = useRef<DifficultyManager | null>(null);
   difficultyManagerRef.current = difficultyManager;
@@ -136,12 +168,32 @@ export default function ActivityScreen() {
   const correctCountRef = useRef(0);
   correctCountRef.current = correctCount;
 
+  /** "3 in a row!" — a short burst of extra celebration for momentum */
+  const showCombo = useCallback(
+    (count: number) => {
+      setComboBanner({ count, key: Date.now() });
+      if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+      comboAnim.setValue(0);
+      Animated.sequence([
+        Animated.spring(comboAnim, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
+        Animated.delay(1100),
+        Animated.timing(comboAnim, { toValue: 0, duration: 250, useNativeDriver: true }),
+      ]).start(() => setComboBanner(null));
+    },
+    [comboAnim]
+  );
+
   const handleCorrect = useCallback(async () => {
-    if (timedOut) return;
     const newCount = correctCountRef.current + 1;
     correctCountRef.current = newCount;
     setCorrectCount(newCount);
     setTotalAttempts((prev) => prev + 1);
+
+    comboRef.current += 1;
+    setBestCombo((b) => Math.max(b, comboRef.current));
+    if (comboRef.current === 3 || comboRef.current === 5 || comboRef.current === 8) {
+      showCombo(comboRef.current);
+    }
 
     const dm = difficultyManagerRef.current;
     if (!dm) return;
@@ -153,15 +205,16 @@ export default function ActivityScreen() {
     }
 
     if (newCount >= requiredCorrect) {
-      Speech.stop();
+      stopSpeaking();
       await markCompletedToday();
       await incrementStreak();
       setSessionComplete(true);
     }
-  }, [timedOut, activityId, requiredCorrect]);
+  }, [activityId, requiredCorrect, showCombo]);
 
   const handleWrong = useCallback(() => {
-    if (timedOut) return;
+    comboRef.current = 0;
+    setWrongCount((w) => w + 1);
     setTotalAttempts((prev) => prev + 1);
     const dm = difficultyManagerRef.current;
     if (!dm) return;
@@ -171,36 +224,28 @@ export default function ActivityScreen() {
       setDifficulty(newLevel);
       if (activityId) void setDifficultyLevel(activityId, newLevel);
     }
-  }, [timedOut, activityId]);
+  }, [activityId]);
 
   // Stop speech when leaving
   useEffect(() => {
     return () => {
-      Speech.stop();
+      stopSpeaking();
     };
   }, []);
 
   // Timer mode for older kids (age 7-8, 9-10)
   useEffect(() => {
-    if (isLoading || sessionComplete || !isTimedMode) return;
+    if (isLoading || sessionComplete || !isTimedMode || timerExpired) return;
 
     const interval = setInterval(() => {
       setElapsedSeconds((prev) => {
         const next = prev + 1;
 
-        // Haptic pulse at 10-second warning
-        if (next === timerSeconds - 10 && Platform.OS !== 'web') {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-        }
-
+        // Time running out is NOT a failure: the clock just stops and the
+        // child keeps playing at their own pace. Only the speed bonus is missed.
         if (next >= timerSeconds) {
           clearInterval(interval);
-          setTimedOut(true);
-          setSessionComplete(true);
-          Speech.stop();
-          if (Platform.OS !== 'web') {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          }
+          setTimerExpired(true);
           return timerSeconds;
         }
         return next;
@@ -208,7 +253,7 @@ export default function ActivityScreen() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isLoading, sessionComplete, isTimedMode, timerSeconds]);
+  }, [isLoading, sessionComplete, isTimedMode, timerSeconds, timerExpired]);
 
   // Persist local best result on session completion
   useEffect(() => {
@@ -230,51 +275,53 @@ export default function ActivityScreen() {
     isTimedMode,
   ]);
 
-  // Celebration animations + speech
   useEffect(() => {
-    if (!sessionComplete) return;
-
-    Animated.parallel([
-      Animated.spring(scaleAnim, {
-        toValue: 1,
-        friction: 4,
-        tension: 40,
-        useNativeDriver: true,
-      }),
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        useNativeDriver: true,
-      }),
-      Animated.timing(confettiAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-      }),
-    ]).start();
-
-    setTimeout(() => {
-      const message = timedOut
-        ? TIMEOUT_MESSAGES[Math.floor(Math.random() * TIMEOUT_MESSAGES.length)]
-        : CELEBRATION_MESSAGES[Math.floor(Math.random() * CELEBRATION_MESSAGES.length)];
-      Speech.speak(message, {
-        language: 'en',
-        pitch: 1.65,
-        rate: 0.95,
+    if (!sessionComplete || !activityId) return;
+    void addIslandFlag(activityId as ActivityId);
+    let cancelled = false;
+    // A trail stop finished for the first time today unlocks a new town piece
+    const unlock =
+      stopIndex !== null
+        ? markStopDone(stopIndex, trail === 'palm' ? 'palm' : 'home', activityId).then((r) => (r.newly ? unlockNextCity() : null))
+        : Promise.resolve(null);
+    unlock
+      .catch(() => null)
+      .then((b) => {
+        if (!cancelled) setNewBuilding(b);
       });
-    }, 500);
-  }, [sessionComplete, timedOut]);
+    // One sticker per finished quest — opened by the child on the end screen
+    awardSticker(activityId as ActivityId)
+      .then((award) => {
+        if (!cancelled) setStickerAward(award);
+      })
+      .catch((error) => console.warn('Sticker award error:', error));
+    // Tickets toward a prize in the Explorer Shop
+    awardTickets(activityId as ActivityId, { mistakes: wrongCount, bestCombo })
+      .then((award) => {
+        if (!cancelled) setTicketAward(award);
+      })
+      .catch((error) => console.warn('Ticket award error:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionComplete, activityId]);
 
   const activityName = activityId ? getActivityName(activityId as ActivityId) : '';
+  const islandName = activityId ? getIslandDisplayName(activityId as ActivityId) : '';
+  const island = activityId ? getIslandByActivityId(activityId as ActivityId) : null;
+  const ink = island && isLightColor(island.accentColor) ? '#1E293B' : '#FFFFFF';
 
   // ── Loading state ──
 
   if (isLoading) {
     return (
-      <View style={[styles.loadingContainer, { paddingTop: insets.top }]}>
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>🎮</Text>
-        <ActivityIndicator size="large" color="#FFD93D" />
-        <Text style={styles.loadingText}>Loading {activityName || 'activity'}...</Text>
+      // In the island's color, so the dive from the map flows straight into the landing
+      <View
+        style={[styles.loadingContainer, { paddingTop: insets.top }, island && { backgroundColor: island.accentColor }]}
+      >
+        <Text style={{ fontSize: 48, marginBottom: 16 }}>{island?.emoji ?? '🎮'}</Text>
+        <ActivityIndicator size="large" color={ink} />
+        <Text style={[styles.loadingText, island && [styles.loadingTextOnColor, { color: ink }]]}>Sailing to {islandName || activityName || 'the island'}...</Text>
       </View>
     );
   }
@@ -282,111 +329,49 @@ export default function ActivityScreen() {
   // ── Celebration screen ──
 
   if (sessionComplete) {
-    const accuracy = totalAttempts > 0 ? Math.round((correctCount / totalAttempts) * 100) : 100;
-    const starRating = accuracy >= 90 ? 3 : accuracy >= 70 ? 2 : 1;
-    const remaining = Math.max(0, timerSeconds - elapsedSeconds);
+    const resetForReplay = async () => {
+      stopSpeaking();
+      setSessionComplete(false);
+      correctCountRef.current = 0;
+      comboRef.current = 0;
+      setCorrectCount(0);
+      setTotalAttempts(0);
+      setWrongCount(0);
+      setBestCombo(0);
+      setElapsedSeconds(0);
+      setTimerExpired(false);
+      setStickerAward(null);
+      setNewBuilding(undefined);
+      setTicketAward(null);
+      scaleAnim.setValue(0);
+      fadeAnim.setValue(0);
+      confettiAnim.setValue(0);
+      const [nextRound, due] = await Promise.all([
+        getNextSessionRound(activityId, ageBand),
+        getDueReviews(activityId as ActivityId, ageBand),
+      ]);
+      setReviews(due.map((r) => r.payload));
+      setBoardLevel(difficulty);
+      setSessionRound(nextRound);
+    };
 
     return (
-      <ScrollView
-        style={[styles.completionScroll, { backgroundColor: '#F0FDF4' }]}
-        contentContainerStyle={[
-          styles.completionScrollContent,
-          { paddingTop: insets.top + 32, paddingBottom: insets.bottom + 24 },
-        ]}
-        bounces={false}
-        showsVerticalScrollIndicator={false}
-      >
-      <Animated.View
-        style={[
-          styles.completionContainer,
-          { transform: [{ scale: scaleAnim }], opacity: fadeAnim },
-        ]}
-      >
-        {/* Confetti emojis */}
-        <Animated.View
-          style={[
-            styles.confettiRow,
-            {
-              opacity: confettiAnim,
-              transform: [
-                {
-                  translateY: confettiAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-40, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          <Text style={styles.confettiEmoji}>🎉</Text>
-          <Text style={styles.confettiEmoji}>⭐</Text>
-          <Text style={styles.confettiEmoji}>🎊</Text>
-        </Animated.View>
-
-        <Text style={styles.completionEmoji}>🏆</Text>
-        <Text style={styles.completionTitle}>Wonderful!</Text>
-
-        {/* Star rating */}
-        <View style={styles.starRatingRow}>
-          {[1, 2, 3].map((i) => (
-            <Text key={i} style={styles.ratingStar}>
-              {i <= starRating ? '⭐' : '☆'}
-            </Text>
-          ))}
-        </View>
-
-        <Text style={styles.completionText}>
-          {timedOut
-            ? `Time's up! You got ${correctCount} out of ${totalAttempts} correct!`
-            : `You got ${correctCount} out of ${totalAttempts} correct!`}
-        </Text>
-        {isTimedMode && <Text style={styles.completionSubtext}>⏱️ Time left: {remaining}s</Text>}
-        {bestResult && (
-          <Text style={styles.completionSubtext}>
-            🏅 Best: {bestResult.bestAccuracy}%
-            {bestResult.fastestTimeSec !== null ? ` • Fastest: ${bestResult.fastestTimeSec}s` : ''}
-            {'\n'}Plays: {bestResult.plays}
-          </Text>
-        )}
-        <Text style={styles.completionSubtext}>
-          {accuracy >= 90
-            ? '🌟 Perfect! You are amazing!'
-            : accuracy >= 70
-              ? '👏 Great work! Keep it up!'
-              : '💪 Good try! Practice makes perfect!'}
-        </Text>
-
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={styles.homeButton}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.homeButtonText}>🏠 Back to Home</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={async () => {
-            Speech.stop();
-            setSessionComplete(false);
-            correctCountRef.current = 0;
-            setCorrectCount(0);
-            setTotalAttempts(0);
-            setElapsedSeconds(0);
-            setTimedOut(false);
-            scaleAnim.setValue(0);
-            fadeAnim.setValue(0);
-            confettiAnim.setValue(0);
-            const nextRound = await getNextSessionRound(activityId, ageBand);
-            setSessionRound(nextRound);
-          }}
-          style={styles.playAgainButton}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.playAgainButtonText}>🔄 Play Again</Text>
-        </TouchableOpacity>
-      </Animated.View>
-      </ScrollView>
+      <QuestEnd
+        key={sessionRound}
+        islandColor={island?.accentColor ?? '#22C55E'}
+        ink={ink}
+        sticker={stickerAward}
+        building={newBuilding}
+        tickets={ticketAward}
+        grew={stickerAward ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
+        islandName={islandName}
+        backLabel={stopIndex !== null ? '👣 Back to the trail' : '🏕️ Back to camp'}
+        onBack={() => {
+          stopSpeaking();
+          router.back();
+        }}
+        onAgain={() => void resetForReplay()}
+      />
     );
   }
 
@@ -398,12 +383,17 @@ export default function ActivityScreen() {
     sessionRound,
     onCorrect: handleCorrect,
     onWrong: handleWrong,
+    reviews,
+    /** How many treasures this quest needs (the coloring picture sizes itself to it) */
+    questLength: requiredCorrect,
   };
 
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);
+  // Landscape tablets/unfolded phones are short: move the explorer into the
+  // top bar so the game gets the vertical space.
 
   const GameComponent = {
-    colors: ColorsGame,
+    colors: ColoringGame,
     shapes: ShapesGame,
     numbers: NumbersGame,
     patterns: PatternsGame,
@@ -422,17 +412,38 @@ export default function ActivityScreen() {
     );
   }
 
+  const scene = SCENES[activityId as ActivityId] ?? null;
+
   return (
-    <View style={[styles.gameContainer, { paddingTop: insets.top }]}>
-      {/* Top bar: back + progress */}
-      <View style={styles.topBar}>
+    <GameSceneContext.Provider value={scene}>
+    <View
+      style={[styles.gameContainer, { paddingTop: insets.top }]}
+      // Note where each answer is tapped (never takes the touch): the treasure flies from there
+      onStartShouldSetResponderCapture={(e) => {
+        rememberTouch(e.nativeEvent.pageX, e.nativeEvent.pageY);
+        return false;
+      }}
+    >
+      {/* The island itself, behind everything */}
+      {scene && <IslandBackdrop scene={scene} width={layout.width} height={layout.height} />}
+      {/* Top bar: back + progress (+ explorer on landscape tablets) */}
+      <View
+        style={[
+          styles.topBar,
+          {
+            paddingLeft: Math.max(16, insets.left),
+            paddingRight: Math.max(16, insets.right),
+          },
+        ]}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          style={[styles.backButton, { width: s(56), height: s(56), borderRadius: s(14) }]}
           activeOpacity={0.6}
+          accessibilityRole="button"
           accessibilityLabel="Go back"
         >
-          <Text style={styles.backArrow}>←</Text>
+          <Text style={[styles.backArrow, { fontSize: s(22) }]}>←</Text>
         </TouchableOpacity>
         <View style={styles.centerStatus}>
           <ProgressStars current={correctCount} total={requiredCorrect} />
@@ -440,29 +451,61 @@ export default function ActivityScreen() {
             <View
               style={[
                 styles.timerBadge,
-                timeRemaining <= 10
-                  ? styles.timerUrgent
-                  : timeRemaining <= 30
-                    ? styles.timerWarning
-                    : styles.timerNormal,
+                // Calm colors only — no red countdown pressure
+                timerExpired || timeRemaining > 30 ? styles.timerNormal : styles.timerWarning,
               ]}
             >
-              <Text
-                style={[
-                  styles.timerText,
-                  timeRemaining <= 10 && styles.timerTextUrgent,
-                ]}
-              >
-                ⏱️ {timeRemaining}s
+              <Text style={[styles.timerText, { fontSize: s(14) }]}>
+                {timerExpired ? '🐢 No rush!' : `⚡ ${timeRemaining}s`}
               </Text>
             </View>
           )}
         </View>
-        <View style={styles.backButton} />
+        {/* Kaiten lives in the top bar, so the question and answers always fit
+            on screen. Tap him to hear the question again. */}
+        <View style={{ width: s(56), alignItems: 'center' }}>
+          <ExplorerParty size="compact" baseSize={54} reactive />
+        </View>
+      </View>
+      {/* Zero-height anchor so the burst sits just below the bar, not under the notch */}
+      <View style={styles.burstAnchor} pointerEvents="none">
+        <CelebrationBurst trigger={celebrationTick} />
+        {comboBanner && (
+          <Animated.View
+            key={comboBanner.key}
+            style={[
+              styles.comboBanner,
+              {
+                paddingVertical: s(10),
+                paddingHorizontal: s(22),
+                opacity: comboAnim,
+                transform: [
+                  { scale: comboAnim.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] }) },
+                  { rotate: '-4deg' },
+                ],
+              },
+            ]}
+          >
+            <Text style={[styles.comboText, { fontSize: s(24) }]}>🔥 {comboBanner.count} in a row!</Text>
+          </Animated.View>
+        )}
       </View>
       <GameComponent {...gameProps} />
+      {arriving && island && (
+        <IslandArrival color={island.accentColor} emoji={island.emoji} onDone={() => setArriving(false)} />
+      )}
     </View>
+    </GameSceneContext.Provider>
   );
+}
+
+/** Dark text on bright island colors (the yellow bridge), white on the rest */
+function isLightColor(hex: string): boolean {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170;
 }
 
 const styles = StyleSheet.create({
@@ -477,16 +520,23 @@ const styles = StyleSheet.create({
     color: '#888',
     marginTop: 12,
   },
+  loadingTextOnColor: {
+    fontWeight: '800',
+  },
   gameContainer: {
     flex: 1,
-    backgroundColor: '#FFF9E6',
+    backgroundColor: '#DBEAFE',
+    overflow: 'hidden',
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    // The explorers' hearts and stars fall out of the bar over the game
+    zIndex: 30,
+    elevation: 30,
   },
   centerStatus: {
     alignItems: 'center',
@@ -503,115 +553,52 @@ const styles = StyleSheet.create({
   timerWarning: {
     backgroundColor: '#FFF3CD',
   },
-  timerUrgent: {
-    backgroundColor: '#FEE2E2',
-  },
   timerText: {
     fontSize: 14,
     fontWeight: '700',
     color: '#7A4E00',
   },
-  timerTextUrgent: {
-    color: '#DC2626',
-    fontSize: 16,
-    fontWeight: '900',
-  },
   backButton: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 12,
+    backgroundColor: '#4D96FF',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',
+    // A chunky game button: a solid darker edge underneath
+    shadowColor: '#1E40AF',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
   },
   backArrow: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1a1a1a',
-  },
-  completionScroll: {
-    flex: 1,
-  },
-  completionScrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  completionContainer: {
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 500,
-  },
-  confettiRow: {
-    flexDirection: 'row',
-    gap: 16,
-    marginBottom: 16,
-  },
-  confettiEmoji: {
-    fontSize: 40,
-  },
-  completionEmoji: {
-    fontSize: 80,
-    marginBottom: 16,
-  },
-  completionTitle: {
-    fontSize: 48,
+    fontSize: 22,
     fontWeight: '900',
-    color: '#1a1a1a',
-    marginBottom: 12,
+    color: '#FFFFFF',
   },
-  starRatingRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
+  burstAnchor: {
+    height: 0,
+    zIndex: 20,
+    alignItems: 'center',
   },
-  ratingStar: {
-    fontSize: 40,
-  },
-  completionText: {
-    fontSize: 18,
-    color: '#444',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  completionSubtext: {
-    fontSize: 16,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
-  },
-  homeButton: {
-    backgroundColor: '#FFD93D',
-    paddingVertical: 18,
-    paddingHorizontal: 40,
-    borderRadius: 30,
+  comboBanner: {
+    position: 'absolute',
+    top: 60,
+    backgroundColor: '#F97316',
+    borderRadius: 999,
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    marginBottom: 12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    elevation: 12,
   },
-  homeButtonText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1a1a1a',
-    textAlign: 'center',
-  },
-  playAgainButton: {
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 36,
-    borderRadius: 30,
-    borderWidth: 3,
-    borderColor: '#E5E7EB',
-  },
-  playAgainButtonText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#666',
-    textAlign: 'center',
+  comboText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
   },
 });

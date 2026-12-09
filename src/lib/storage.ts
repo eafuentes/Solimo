@@ -1,9 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AgeBand, Difficulty } from '../types';
+import { ActivityId, AgeBand, Difficulty } from '../types';
+import { setVoiceEnabledCache } from './speech';
 
 const KEYS = {
   AGE_BAND: 'solimo_ageBand',
   SOUND_ENABLED: 'solimo_soundEnabled',
+  VOICE_ENABLED: 'solimo_voiceEnabled',
   COMPLETED_DATE: 'solimo_completedDate',
   ACTIVITY_LEVELS: 'solimo_activityLevels',
   STREAK_COUNT: 'solimo_streakCount',
@@ -11,6 +13,8 @@ const KEYS = {
   ONBOARDING_DONE: 'solimo_onboardingDone',
   SESSION_COUNTERS: 'solimo_sessionCounters',
   BEST_RESULTS: 'solimo_bestResults',
+  ISLAND_FLAGS: 'solimo_islandFlags',
+  PLAY_DAYS: 'solimo_playDays',
 };
 
 export interface LocalBestResult {
@@ -50,6 +54,22 @@ export async function isSoundEnabled(): Promise<boolean> {
 
 export async function setSoundEnabled(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(KEYS.SOUND_ENABLED, enabled.toString());
+}
+
+/**
+ * Voice narration (spoken questions, praise, hints). Default: on.
+ * Separate from sound effects so a parent can keep one without the other.
+ */
+export async function isVoiceEnabled(): Promise<boolean> {
+  const value = await AsyncStorage.getItem(KEYS.VOICE_ENABLED);
+  const enabled = value === null ? true : value === 'true';
+  setVoiceEnabledCache(enabled);
+  return enabled;
+}
+
+export async function setVoiceEnabled(enabled: boolean): Promise<void> {
+  setVoiceEnabledCache(enabled);
+  await AsyncStorage.setItem(KEYS.VOICE_ENABLED, enabled.toString());
 }
 
 /**
@@ -98,6 +118,43 @@ export async function isCompletedToday(): Promise<boolean> {
 export async function markCompletedToday(): Promise<void> {
   const today = getLocalDateString();
   await setCompletedDate(today);
+  await recordPlayDay(today);
+}
+
+/** Remember which days had a finished quest (last ~5 weeks). */
+async function recordPlayDay(day: string): Promise<void> {
+  const data = await AsyncStorage.getItem(KEYS.PLAY_DAYS);
+  let days: string[] = [];
+  try {
+    days = data ? (JSON.parse(data) as string[]) : [];
+  } catch {
+    days = [];
+  }
+  if (!days.includes(day)) days.push(day);
+  await AsyncStorage.setItem(KEYS.PLAY_DAYS, JSON.stringify(days.slice(-35)));
+}
+
+/**
+ * Days explored in the current week, Monday → Sunday.
+ *
+ * Shown instead of a consecutive-day streak: a missed day never wipes
+ * progress (loss of a streak is upsetting for young kids), and every
+ * Monday starts a fresh, reachable goal.
+ */
+export async function getWeekExploredDays(now = new Date()): Promise<boolean[]> {
+  const data = await AsyncStorage.getItem(KEYS.PLAY_DAYS);
+  let days: string[] = [];
+  try {
+    days = data ? (JSON.parse(data) as string[]) : [];
+  } catch {
+    days = [];
+  }
+  const set = new Set(days);
+  const mondayOffset = (now.getDay() + 6) % 7; // 0 = Monday
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - mondayOffset + i);
+    return set.has(getLocalDateString(d));
+  });
 }
 
 /**
@@ -108,12 +165,15 @@ export async function clearTodaysCompletion(): Promise<void> {
 }
 
 /**
- * Get difficulty level for an activity (default: 1)
+ * Get difficulty level for an activity.
+ * First time on an activity: 3–4 year olds start at level 1 (two choices),
+ * older kids at level 2 so the first questions aren't too easy.
  */
-export async function getDifficultyLevel(activityId: string): Promise<Difficulty> {
+export async function getDifficultyLevel(activityId: string, ageBand?: AgeBand): Promise<Difficulty> {
   const data = await AsyncStorage.getItem(KEYS.ACTIVITY_LEVELS);
   const levels = data ? JSON.parse(data) : {};
-  return (levels[activityId] || 1) as Difficulty;
+  const startLevel: Difficulty = !ageBand || ageBand === '3-4' ? 1 : 2;
+  return (levels[activityId] || startLevel) as Difficulty;
 }
 
 /**
@@ -133,10 +193,46 @@ export async function setDifficultyLevel(
  * Reset all progress (used in parent corner)
  */
 export async function resetProgress(): Promise<void> {
-  await AsyncStorage.removeItem(KEYS.COMPLETED_DATE);
-  await AsyncStorage.removeItem(KEYS.ACTIVITY_LEVELS);
-  await AsyncStorage.removeItem(KEYS.STREAK_COUNT);
-  await AsyncStorage.removeItem(KEYS.STREAK_LAST_DATE);
+  // Settings (age, sound, voice, onboarding) are kept; all progress is cleared.
+  await AsyncStorage.multiRemove([
+    KEYS.COMPLETED_DATE,
+    KEYS.ACTIVITY_LEVELS,
+    KEYS.STREAK_COUNT,
+    KEYS.STREAK_LAST_DATE,
+    KEYS.ISLAND_FLAGS,
+    KEYS.BEST_RESULTS,
+    KEYS.SESSION_COUNTERS,
+    KEYS.PLAY_DAYS,
+    'solimo_stickers', // sticker collection (src/lib/stickers.ts)
+    'solimo_review', // spaced-repetition queue (src/lib/review.ts)
+    'solimo_studio', // Coloring Studio artwork (src/lib/studio.ts)
+    'solimo_tickets', // tickets and shop prizes (src/lib/tickets.ts)
+    'solimo_camp', // camp builds and items placed on the meadow (src/lib/camp.ts)
+    'solimo_dailyPath', // today's home trail (src/lib/dailyPath.ts)
+    'solimo_palmPath', // today's Palm Island trail
+    'solimo_kaitenAt', // where Kaiten stood on the meadow
+  ]);
+}
+
+/**
+ * Islands the explorer has planted a flag on (visual map progress).
+ */
+export async function getIslandFlags(): Promise<ActivityId[]> {
+  const data = await AsyncStorage.getItem(KEYS.ISLAND_FLAGS);
+  if (!data) return [];
+  try {
+    const parsed = JSON.parse(data) as ActivityId[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addIslandFlag(activityId: ActivityId): Promise<void> {
+  const flags = await getIslandFlags();
+  if (flags.includes(activityId)) return;
+  flags.push(activityId);
+  await AsyncStorage.setItem(KEYS.ISLAND_FLAGS, JSON.stringify(flags));
 }
 
 /**

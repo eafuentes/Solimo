@@ -81,7 +81,7 @@ export function StrokeGuide({ strokePath, playing, onComplete, viewBoxWidth, off
           />
           {/* Animated guide dot */}
           {playing && (
-            <AnimatedCircle cx={cx} cy={cy} r={12} fill="#FF6B6B" opacity={0.9} />
+            <AnimatedCircle cx={cx} cy={cy} r={14} fill="#7DD3FC" stroke="#0284C7" strokeWidth={2} opacity={0.95} />
           )}
           {/* Start indicator */}
           <Circle cx={points[0].x} cy={points[0].y} r={8} fill="#6BCB77" opacity={0.8} />

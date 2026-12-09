@@ -1,11 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { View, StyleSheet, Animated, Pressable } from 'react-native';
+import { Text } from '@/components/Text';
+import { useLayout } from '@/lib/layout';
 import { GameScrollContainer } from '../GameScrollContainer';
+import { useQuestionQueue, correctOptionText } from '@/hooks/useQuestionQueue';
+import { ReviewChip } from '@/components/gameplay/ReviewChip';
+import { QuestionText } from '@/components/gameplay/QuestionText';
 import Svg, { Circle, Rect, Polygon, Ellipse } from 'react-native-svg';
 import { AgeBand } from '../../types';
 import { VoiceButton } from '../VoiceButton';
-import { getSessionQuestionOrder, seededShuffle } from '../../lib/gameUtils';
+import { getSessionQuestionOrder, seededShuffle, trimOptions, useDifficultyForQuestion } from '../../lib/gameUtils';
+import { useAnswerHint } from '@/hooks/useAnswerHint';
+import { generateShapeQuestions } from '@/lib/questionGen/shapes';
 import { useGameFeedback } from '../../hooks/useGameFeedback';
+import { SceneCanvas } from '@/components/gameplay/SceneCanvas';
+import { DropZone, DropZoneLayout } from '@/components/gameplay/DropZone';
+import { DraggableItem, DropResult } from '@/components/gameplay/DraggableItem';
 
 interface ShapeOption {
   id: string;
@@ -20,14 +30,15 @@ interface ShapesGameProps {
   sessionRound?: number;
   onCorrect: () => void;
   onWrong: () => void;
+  /** Questions due for spaced-repetition review, asked first */
+  reviews?: unknown[];
 }
 
 /**
  * Render an SVG shape illustration for the question area.
  * Uses react-native-svg so shapes are crisp on every screen size.
  */
-function ShapeIllustration({ shape }: { shape: string }) {
-  const size = 120;
+export function ShapeIllustration({ shape, size = 120 }: { shape: string; size?: number }) {
   const half = size / 2;
 
   switch (shape) {
@@ -161,6 +172,17 @@ function ShapeIllustration({ shape }: { shape: string }) {
  * - Auto-spoken questions for pre-readers
  * - Positive reinforcement on every attempt
  */
+const SHAPE_NAMES = new Set(['circle', 'square', 'triangle', 'rectangle', 'star', 'diamond', 'oval', 'pentagon', 'hexagon']);
+
+/** "Which is like a BALL?" shows a ball, never the shape that answers it */
+const LIKE_PICTURES: Record<string, string> = {
+  BALL: '⚽', ROOF: '🏠', BOX: '📦', PIZZA: '🍕', KITE: '🪁', EGG: '🥚', DOOR: '🚪', WINDOW: '🪟', DIAMOND: '💎',
+};
+function pictureFor(text: string): string | undefined {
+  const m = /like an? ([A-Z]+)/.exec(text);
+  return m ? LIKE_PICTURES[m[1]] : undefined;
+}
+
 /** Static question bank — defined at module scope to avoid re-creation on every render */
 const QUESTIONS: Record<
   AgeBand,
@@ -332,7 +354,7 @@ const QUESTIONS: Record<
         ],
       },
       {
-        text: 'Which is like a MIRROR?',
+        text: 'Which is like a DOOR?',
         shape: 'rectangle',
         options: [
           { id: '1', name: 'rectangle', emoji: '🟧', correct: true },
@@ -659,85 +681,170 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
   sessionRound = 1,
   onCorrect,
   onWrong,
+  reviews,
 }) => {
   const [currentQuestion, setCurrentQuestion] = useState(0);
+  const { s: scaled } = useLayout();
   const { scaleAnim, contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, fadeToNextQuestion } = useGameFeedback();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [answerResult, setAnswerResult] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingShapeId, setPendingShapeId] = useState<string | null>(null);
+  const [zoneLayouts, setZoneLayouts] = useState<Record<string, DropZoneLayout | undefined>>({});
+  const [busy, setBusy] = useState(false);
+  const answerHint = useAnswerHint(currentQuestion);
+  const [collected, setCollected] = useState<string[]>([]);
+  useEffect(() => setCollected([]), [sessionRound]);
 
+  // Hand-written questions plus generated "What shape is a 🍕?" ones
+  const bank = useMemo(() => [...QUESTIONS[ageBand], ...generateShapeQuestions(ageBand)], [ageBand]);
   const questionOrder = useMemo(
-    () => getSessionQuestionOrder(QUESTIONS[ageBand].length, sessionRound),
-    [ageBand, sessionRound]
+    () => getSessionQuestionOrder(bank.length, sessionRound),
+    [bank, sessionRound]
   );
-  const qBase = QUESTIONS[ageBand][questionOrder[currentQuestion % questionOrder.length]];
+  const orderedQuestions = useMemo(
+    () => questionOrder.map((i) => bank[i]),
+    [questionOrder, bank]
+  );
+  // Spaced repetition: due reviews first, missed questions come back later
+  const { current: qBase, kind: questionKind, reportAnswer } = useQuestionQueue({
+    activity: 'shapes',
+    ageBand,
+    questions: orderedQuestions,
+    reviews,
+    index: currentQuestion,
+    keyOf: (q) => `${q.text}|${(q as { pattern?: string }).pattern ?? ''}|${(q as { visual?: string }).visual ?? ''}|${correctOptionText(q)}`,
+    labelOf: (q) => q.shape,
+  });
   const q = useMemo(() => {
-    const promptStyles = [
-      qBase.text,
-      `Find this shape: ${qBase.text}`,
-      `Quick challenge: ${qBase.text}`,
-    ];
     return {
       ...qBase,
-      text: promptStyles[(sessionRound + currentQuestion) % promptStyles.length],
+      // Just the question: no "Find this shape:" / "Quick challenge:" lead-in.
+      // A child who can't read yet has to hear the whole line before playing,
+      // so every extra word is waiting.
+      text: qBase.text,
       options: seededShuffle(qBase.options, sessionRound * 1000 + currentQuestion + 23),
     };
   }, [qBase, sessionRound, currentQuestion]);
+  // Adaptive: fewer choices at difficulty 1 (locked per question)
+  const qDifficulty = useDifficultyForQuestion(difficulty, currentQuestion);
+  const options = useMemo(
+    () => trimOptions(q.options, qDifficulty, sessionRound * 97 + currentQuestion),
+    [q.options, qDifficulty, sessionRound, currentQuestion]
+  );
 
   useEffect(() => {
     return speakQuestion(q.text);
   }, [currentQuestion, speakQuestion, q.text]);
 
-  const handleOptionPress = async (option: ShapeOption) => {
-    if (selectedId) return;
-    setSelectedId(option.id);
-    setAnswerResult(option.correct ? 'correct' : 'wrong');
+  const buildCamp = useCallback(
+    async (option: ShapeOption) => {
+      if (busy || selectedId) return;
+      setBusy(true);
+      setSelectedId(option.id);
+      setAnswerResult(option.correct ? 'correct' : 'wrong');
+      reportAnswer(option.correct);
+      setPendingShapeId(null);
 
-    if (option.correct) {
-      await handleCorrectAnswer(option.name, onCorrect, () => {
-        fadeToNextQuestion(() => {
+      if (option.correct) {
+        setCollected((c) => [...c, option.emoji]);
+        await handleCorrectAnswer(option.name, onCorrect, () => {
+          fadeToNextQuestion(() => {
+            setSelectedId(null);
+            setAnswerResult(null);
+            setBusy(false);
+            setCurrentQuestion((p) => p + 1);
+          });
+        });
+      } else {
+        answerHint.noteMiss();
+        await handleWrongAnswer(option.name, onWrong, qBase.text);
+        setTimeout(() => {
           setSelectedId(null);
           setAnswerResult(null);
-          setCurrentQuestion((p) => p + 1);
-        });
-      });
-    } else {
-      await handleWrongAnswer(option.name, onWrong);
-      setTimeout(() => {
-        setSelectedId(null);
-        setAnswerResult(null);
-      }, 200);
-    }
+          setBusy(false);
+        }, 200);
+      }
+    },
+    [busy, selectedId, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, fadeToNextQuestion, qBase.text, reportAnswer]
+  );
+
+  const handleDrop = (itemId: string, zoneId: string | null): DropResult => {
+    if (zoneId !== 'camp' || busy || selectedId) return null;
+    const option = options.find((o) => o.id === itemId);
+    if (!option) return null;
+    void buildCamp(option);
+    return option.correct ? 'correct' : 'wrong';
   };
+
+  // Generated "What shape is a 🍕?" questions show the thing, not the shape
+  const picture = (q as { picture?: string }).picture ?? pictureFor(q.text);
+  // Only "Find the circle" shows the shape itself; for "Which has 3 sides?"
+  // that would give the answer away, so Kaiten's magnifier stands in.
+  const showShape = !picture && /^find /i.test(q.text);
 
   return (
     <GameScrollContainer backgroundColor="#F0F8FF">
+      <ReviewChip kind={questionKind} />
       <View style={styles.headerSection}>
-        <Text style={styles.questionText}>{q.text}</Text>
+        <QuestionText style={styles.questionText}>{q.text}</QuestionText>
         <VoiceButton text={q.text} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
-        <View style={styles.illustration}>
-          <ShapeIllustration shape={q.shape} />
-        </View>
+        <SceneCanvas title="Shape Mountains — hunt the shape, then build camp!">
+          <View style={styles.illustration}>
+            {picture ? (
+              <Text style={styles.picture} accessibilityLabel={q.text}>
+                {picture}
+              </Text>
+            ) : showShape ? (
+              <ShapeIllustration shape={q.shape} />
+            ) : (
+              <Text style={styles.picture} accessibilityLabel={q.text}>
+                🔍
+              </Text>
+            )}
+          </View>
+          <DropZone
+            zoneId="camp"
+            label="Kaiten's camp"
+            emoji="⛺"
+            highlight={pendingShapeId !== null}
+            onLayout={(layout) => setZoneLayouts((z) => ({ ...z, camp: layout }))}
+            onPress={(): DropResult => {
+              if (!pendingShapeId || busy || selectedId) return null;
+              const option = options.find((o) => o.id === pendingShapeId);
+              if (!option) return null;
+              void buildCamp(option);
+              return option.correct ? 'correct' : 'wrong';
+            }}
+            collected={collected}
+          />
+        </SceneCanvas>
 
         <View style={styles.optionsContainer}>
-          {q.options.map((option) => (
+          {options.map((option) => (
             <Animated.View key={option.id} style={{ transform: [{ scale: scaleAnim }] }}>
-              <TouchableOpacity
-                onPress={() => handleOptionPress(option)}
-                style={[
-                  styles.optionButton,
-                  selectedId === option.id && answerResult === 'correct' && styles.correctHighlight,
-                  selectedId === option.id && answerResult === 'wrong' && styles.wrongHighlight,
-                ]}
-                activeOpacity={0.7}
-                disabled={selectedId !== null}
-                accessibilityLabel={option.name}
-              >
-                <Text style={styles.optionEmoji}>{option.emoji}</Text>
-                <Text style={styles.optionLabel}>{option.name}</Text>
-              </TouchableOpacity>
+              <View>
+                <DraggableItem
+                  item={{
+                    id: option.id,
+                    label: option.name,
+                    // Rulers and paperclips on "90 degrees" mean nothing: just the words
+                    emoji: /^[📐📏📎🔲]/u.test(option.emoji) ? undefined : option.emoji,
+                    // Drawn shapes, not emoji: 🟧 is a square, 💎 a gem, 🥚 an egg
+                    art: SHAPE_NAMES.has(option.name) ? (
+                      <ShapeIllustration shape={option.name} size={Math.round(scaled(100) * 0.46)} />
+                    ) : undefined,
+                  }}
+                  disabled={busy || selectedId !== null}
+                  dropZones={zoneLayouts}
+                  onDrop={handleDrop}
+                  tapTarget="camp"
+                  size={scaled(100)}
+                  hint={answerHint.showHint && option.correct}
+                />
+              </View>
             </Animated.View>
           ))}
         </View>
@@ -747,6 +854,7 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
 };
 
 const styles = StyleSheet.create({
+  picture: { fontSize: 96, lineHeight: 116, textAlign: 'center' },
   headerSection: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -769,7 +877,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
     minHeight: 130,
   },
-  optionsContainer: { width: '100%', gap: 14 },
+  optionsContainer: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16 },
   optionButton: {
     paddingVertical: 22,
     borderRadius: 20,
