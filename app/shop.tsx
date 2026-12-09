@@ -92,7 +92,7 @@ export default function ShopScreen() {
           onPress={() => router.back()}
           style={[styles.roundButton, { width: s(44), height: s(44), borderRadius: s(22) }]}
           accessibilityRole="button"
-          accessibilityLabel="Back to the map"
+          accessibilityLabel="Go back"
         >
           <Text style={{ fontSize: s(24), fontWeight: '700' }}>←</Text>
         </TouchableOpacity>

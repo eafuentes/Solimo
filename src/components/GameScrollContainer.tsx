@@ -58,7 +58,12 @@ export function GameScrollContainer({ children, backgroundColor = '#FFF9E6', gro
   const [contentH, setContentH] = useState(0);
   const room = viewH - PAD_TOP - PAD_BOTTOM - insets.bottom;
   const grow = canGrow ? gameGrow(layout) : 1;
-  const fit = viewH > 0 && contentH > 0 ? Math.max(MIN_FIT, Math.min(grow, room / contentH)) : 1;
+  // A wide screen (an iPad on its side) is short but has width to spare: the
+  // game keeps its max width, so it can grow to fill the height without
+  // re-wrapping, and here the growth may follow the content.
+  const roomy = canGrow && layout.width - gutter * 2 >= contentMaxWidth * MAX_GROW;
+  const most = roomy ? MAX_GROW : grow;
+  const fit = viewH > 0 && contentH > 0 ? Math.max(MIN_FIT, Math.min(most, room / contentH)) : 1;
 
   return (
     // On an island the scene shows through; elsewhere the plain background

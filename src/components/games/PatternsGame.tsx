@@ -88,12 +88,14 @@ function buildPatternQuestions(ageBand: AgeBand, sessionRound: number): PatternQ
       ['🟡', '🟢'],
     ];
 
+    // Each pair once per session, so the same pattern never comes twice
+    const order = seededShuffle(emojiPairs, seededInt(rng, 1, 99999));
     for (let i = 0; i < 6; i++) {
-      const [a, b] = emojiPairs[seededInt(rng, 0, emojiPairs.length - 1)];
+      const [a, b] = order[i % order.length];
       questions.push({
         text: 'What comes next?',
         pattern: `${a} ${b} ${a} ${b} ❓`,
-        options: makePatternOptions(a, seededShuffle([b, '🟣', '🟠', '💚'], i + sessionRound), i + sessionRound),
+        options: makePatternOptions(a, [b, ...seededShuffle(['🟣', '🟠', '💚'].filter((x) => x !== a && x !== b), i + sessionRound)], i + sessionRound),
       });
     }
   } else if (ageBand === '5-6') {
@@ -111,14 +113,15 @@ function buildPatternQuestions(ageBand: AgeBand, sessionRound: number): PatternQ
       ['🐱', '🐶'],
       ['🟡', '🟢'],
     ];
+    const warmups = seededShuffle(pairs, seededInt(rng, 1, 99999));
     for (let i = 0; i < 6; i++) {
       // Warm up with simple AB patterns (a stop on the trail is only 3 questions)
       if (i < 2) {
-        const [a, b] = pairs[seededInt(rng, 0, pairs.length - 1)];
+        const [a, b] = warmups[i];
         questions.push({
           text: 'What comes next?',
           pattern: `${a} ${b} ${a} ${b} ${a} ❓`,
-          options: makePatternOptions(b, seededShuffle([a, '🟣', '🟠'], i + sessionRound * 5), i + sessionRound * 5),
+          options: makePatternOptions(b, [a, ...seededShuffle(['🟣', '🟠'], i + sessionRound * 5)], i + sessionRound * 5),
         });
         continue;
       }
@@ -135,7 +138,7 @@ function buildPatternQuestions(ageBand: AgeBand, sessionRound: number): PatternQ
         questions.push({
           text: 'What comes next?',
           pattern: `${a} ${b} ${b} ${a} ${b} ❓`,
-          options: makePatternOptions(b, seededShuffle([a, '🔴', '🟣'], i + sessionRound * 7), i + sessionRound * 7),
+          options: makePatternOptions(b, [a, ...seededShuffle(['🔴', '🟣'].filter((x) => x !== a && x !== b), i + sessionRound * 7)], i + sessionRound * 7),
         });
       }
     }
@@ -322,7 +325,8 @@ export const PatternsGame: React.FC<PatternsGameProps> = ({
   // Stones fit the row on a phone; answers are big enough to see the colors at a glance
   // Row = pieces + the gap stone (1.25 wide) + 8pt gaps, inside the board's padding
   const pieceCount = piecesOf(q.pattern).length;
-  const rowWidth = Math.min(gameLayoutWidth(layout), 760) - 110;
+  // Inside the board: its padding (16 each side) and border (5 each side)
+  const rowWidth = gameLayoutWidth(layout) - scaled(16) * 2 - 14;
   const stoneSize = Math.min(scaled(64), Math.floor((rowWidth - (pieceCount + 1) * scaled(8)) / (pieceCount + 1.25)));
   const answerSize = scaled(96);
 

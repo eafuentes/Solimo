@@ -2,7 +2,7 @@
   "expo": {
     "name": "Solimo",
     "slug": "solimo",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon-app-1024.png",
     "userInterfaceStyle": "light",
@@ -14,7 +14,6 @@
     },
     "ios": {
       "bundleIdentifier": "com.solimo.app",
-      "teamId": "473PWD3Y94",
       "buildNumber": "8",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

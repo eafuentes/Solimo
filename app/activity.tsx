@@ -365,7 +365,7 @@ export default function ActivityScreen() {
         tickets={ticketAward}
         grew={stickerAward ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
         islandName={islandName}
-        backLabel={stopIndex !== null ? '👣 Back to the trail' : '🗺️ Back to the map'}
+        backLabel={stopIndex !== null ? '👣 Back to the trail' : '🏕️ Back to camp'}
         onBack={() => {
           stopSpeaking();
           router.back();
@@ -441,7 +441,7 @@ export default function ActivityScreen() {
           style={[styles.backButton, { width: s(56), height: s(56), borderRadius: s(14) }]}
           activeOpacity={0.6}
           accessibilityRole="button"
-          accessibilityLabel="Back to the map"
+          accessibilityLabel="Go back"
         >
           <Text style={[styles.backArrow, { fontSize: s(22) }]}>←</Text>
         </TouchableOpacity>

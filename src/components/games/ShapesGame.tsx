@@ -176,7 +176,7 @@ const SHAPE_NAMES = new Set(['circle', 'square', 'triangle', 'rectangle', 'star'
 
 /** "Which is like a BALL?" shows a ball, never the shape that answers it */
 const LIKE_PICTURES: Record<string, string> = {
-  BALL: '⚽', ROOF: '🏠', BOX: '📦', PIZZA: '🍕', KITE: '🪁', EGG: '🥚', MIRROR: '🪞', WINDOW: '🪟',
+  BALL: '⚽', ROOF: '🏠', BOX: '📦', PIZZA: '🍕', KITE: '🪁', EGG: '🥚', DOOR: '🚪', WINDOW: '🪟', DIAMOND: '💎',
 };
 function pictureFor(text: string): string | undefined {
   const m = /like an? ([A-Z]+)/.exec(text);
@@ -354,7 +354,7 @@ const QUESTIONS: Record<
         ],
       },
       {
-        text: 'Which is like a MIRROR?',
+        text: 'Which is like a DOOR?',
         shape: 'rectangle',
         options: [
           { id: '1', name: 'rectangle', emoji: '🟧', correct: true },
@@ -830,7 +830,8 @@ export const ShapesGame: React.FC<ShapesGameProps> = ({
                   item={{
                     id: option.id,
                     label: option.name,
-                    emoji: option.emoji,
+                    // Rulers and paperclips on "90 degrees" mean nothing: just the words
+                    emoji: /^[📐📏📎🔲]/u.test(option.emoji) ? undefined : option.emoji,
                     // Drawn shapes, not emoji: 🟧 is a square, 💎 a gem, 🥚 an egg
                     art: SHAPE_NAMES.has(option.name) ? (
                       <ShapeIllustration shape={option.name} size={Math.round(scaled(100) * 0.46)} />

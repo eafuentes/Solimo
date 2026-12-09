@@ -89,8 +89,9 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
     for (let i = 0; i < 6; i++) {
       const isAddition = rng() > 0.35;
       if (isAddition) {
-        const a = seededInt(rng, 1, 8);
-        const b = seededInt(rng, 1, 8);
+        // Sums up to 10: what a 5-6 year old can count on their fingers
+        const a = seededInt(rng, 1, 5);
+        const b = seededInt(rng, 1, 5);
         const correct = a + b;
         questions.push({
           text: `What is ${a} + ${b}?`,
@@ -172,12 +173,13 @@ function buildNumbersQuestions(ageBand: AgeBand, sessionRound: number): NumberQu
         const correct = a - b;
         questions.push({ text: `What is ${a} - ${b}?`, options: makeNumberOptions(correct, rng) });
       } else {
+        // Two different numbers, and the answers are exactly those two
         const a = seededInt(rng, 4, 15);
-        const b = seededInt(rng, 4, 15);
+        const b = a + seededInt(rng, 1, 6) * (a > 9 ? -1 : 1);
         const correct = Math.max(a, b);
         questions.push({
           text: `Which is BIGGER: ${a} or ${b}?`,
-          options: makeNumberOptions(correct, rng),
+          options: [a, b].map((value, index) => ({ id: `${index + 1}`, label: `${value}`, value, correct: value === correct })),
         });
       }
     }

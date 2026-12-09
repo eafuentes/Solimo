@@ -145,7 +145,7 @@ const QUESTIONS: Record<
         instruction: 'What helps you see at night?',
         options: [
           { id: '1', label: 'flashlight', emoji: '🔦', correct: true },
-          { id: '2', label: 'pillow', emoji: '🛏️', correct: false },
+          { id: '2', label: 'teddy', emoji: '🧸', correct: false },
           { id: '3', label: 'cookie', emoji: '🍪', correct: false },
         ],
       },
@@ -155,7 +155,7 @@ const QUESTIONS: Record<
         options: [
           { id: '1', label: 'scissors', emoji: '✂️', correct: true },
           { id: '2', label: 'spoon', emoji: '🥄', correct: false },
-          { id: '3', label: 'brush', emoji: '🪥', correct: false },
+          { id: '3', label: 'toothbrush', emoji: '🪥', correct: false },
         ],
       },
     ],
@@ -245,9 +245,9 @@ const QUESTIONS: Record<
         text: 'How many LEGS does a spider have?',
         instruction: 'How many legs does a spider have?',
         options: [
-          { id: '1', label: '6', emoji: '🐜', correct: false },
-          { id: '2', label: '8', emoji: '🕷️', correct: true },
-          { id: '3', label: '4', emoji: '🐶', correct: false },
+          { id: '1', label: '6', emoji: '6️⃣', correct: false },
+          { id: '2', label: '8', emoji: '8️⃣', correct: true },
+          { id: '3', label: '4', emoji: '4️⃣', correct: false },
         ],
       },
       {

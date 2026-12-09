@@ -265,11 +265,23 @@ export function DraggableItem({
               item.emoji
                 ? { fontSize: Math.max(10, Math.round(size * 0.13)) }
                 : styles.labelOnly,
-              !item.emoji && { fontSize: Math.round(size * 0.46) },
+              // Words alone ("90 degrees") get smaller and may wrap; a number stays big
+              !item.emoji && !item.art && {
+                fontSize: Math.round(
+                  size *
+                    Math.min(
+                      0.46,
+                      2.4 / Math.max(1, item.label.length),
+                      // The longest word has to fit on one line of the tile
+                      1.1 / Math.max(1, ...item.label.split(/\s+/).map((w) => w.length))
+                    )
+                ),
+                textAlign: 'center',
+              },
               !item.color && scene && { color: scene.tile.text },
               isDark(item.color) && { color: '#FFFFFF' },
             ]}
-            numberOfLines={1}
+            numberOfLines={item.emoji || item.art ? 1 : 2}
             adjustsFontSizeToFit
           >
             {item.label}

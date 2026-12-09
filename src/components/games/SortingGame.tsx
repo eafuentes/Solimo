@@ -381,7 +381,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '🪨', label: 'rock', correct: false },
           { id: '2', emoji: '🔑', label: 'key', correct: true },
           { id: '3', emoji: '🌿', label: 'leaf', correct: false },
-          { id: '4', emoji: '🧴', label: 'sponge', correct: false },
+          { id: '4', emoji: '🧽', label: 'sponge', correct: false },
         ],
       },
       {
@@ -453,7 +453,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '🕷️', label: 'spider', correct: false },
           { id: '2', emoji: '🐜', label: 'ant', correct: true },
           { id: '3', emoji: '🦀', label: 'crab', correct: false },
-          { id: '4', emoji: '🐛', label: 'worm', correct: false },
+          { id: '4', emoji: '🪱', label: 'worm', correct: false },
         ],
       },
       {
@@ -462,7 +462,7 @@ const QUESTIONS: Record<
         items: [
           { id: '1', emoji: '🫁', label: 'lungs', correct: false },
           { id: '2', emoji: '🧠', label: 'brain', correct: false },
-          { id: '3', emoji: '💪', label: 'stomach', correct: true },
+          { id: '3', emoji: '🦷', label: 'teeth', correct: true },
           { id: '4', emoji: '👁️', label: 'eye', correct: false },
         ],
       },
@@ -471,9 +471,9 @@ const QUESTIONS: Record<
         instruction: 'Which material conducts electricity?',
         items: [
           { id: '1', emoji: '🪵', label: 'wood', correct: false },
-          { id: '2', emoji: '🧱', label: 'rubber', correct: false },
-          { id: '3', emoji: '⚙️', label: 'copper', correct: true },
-          { id: '4', emoji: '🧶', label: 'plastic', correct: false },
+          { id: '2', emoji: '🎈', label: 'rubber', correct: false },
+          { id: '3', emoji: '🪙', label: 'copper', correct: true },
+          { id: '4', emoji: '🥤', label: 'plastic', correct: false },
         ],
       },
       {
@@ -501,7 +501,7 @@ const QUESTIONS: Record<
         instruction: 'Which is not a continent?',
         items: [
           { id: '1', emoji: '🌍', label: 'Africa', correct: false },
-          { id: '2', emoji: '🇱🇷', label: 'Pacific Ocean', correct: true },
+          { id: '2', emoji: '🌊', label: 'Pacific Ocean', correct: true },
           { id: '3', emoji: '🌎', label: 'Asia', correct: false },
           { id: '4', emoji: '🌏', label: 'Europe', correct: false },
         ],
@@ -522,7 +522,7 @@ const QUESTIONS: Record<
         items: [
           { id: '1', emoji: '🪱', label: 'worm', correct: false },
           { id: '2', emoji: '🐶', label: 'dog', correct: true },
-          { id: '3', emoji: '🧪', label: 'jellyfish', correct: false },
+          { id: '3', emoji: '🐙', label: 'octopus', correct: false },
           { id: '4', emoji: '🐜', label: 'ant', correct: false },
         ],
       },
@@ -533,7 +533,7 @@ const QUESTIONS: Record<
           { id: '1', emoji: '💧', label: 'water', correct: true },
           { id: '2', emoji: '🥇', label: 'gold', correct: false },
           { id: '3', emoji: '🌬️', label: 'oxygen', correct: false },
-          { id: '4', emoji: '⚡', label: 'iron', correct: false },
+          { id: '4', emoji: '🔩', label: 'iron', correct: false },
         ],
       },
       {
