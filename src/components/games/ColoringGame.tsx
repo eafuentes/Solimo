@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { View, StyleSheet, Animated } from 'react-native';
+import { View, StyleSheet, Animated, TouchableOpacity } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
 import { QuestionText } from '@/components/gameplay/QuestionText';
@@ -15,13 +15,15 @@ import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
 import { Crayon, PaintStroke, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
 import { paintMapFor } from './coloring/geometry';
+import { saveStudioArt } from '@/lib/studio';
 
 /** Brush width (picture units; the picture is 300 wide): wider on big parts like the sky */
 const brushFor = (samples: number) => Math.max(22, Math.min(40, Math.sqrt(samples * 16) / 5));
 /** Painted this much of a part, it fills in by itself (a big part asks for less) */
-const doneWhilePainting = (samples: number) => (samples > 1200 ? 0.45 : 0.6);
-/** ...or this much when the finger lifts (little ones stop early) */
-const doneOnLift = (samples: number) => (samples > 1200 ? 0.3 : 0.4);
+const doneWhilePainting = (samples: number) => (samples > 1200 ? 0.45 : samples < 150 ? 0.5 : 0.6);
+/** ...or this much when the finger lifts (little ones stop early; small
+ *  parts made of pieces, like petals, need less of each piece) */
+const doneOnLift = (samples: number) => (samples > 1200 ? 0.3 : samples < 150 ? 0.25 : 0.4);
 
 interface ColoringGameProps {
   ageBand: AgeBand;
@@ -32,6 +34,8 @@ interface ColoringGameProps {
   reviews?: unknown[];
   /** Parts to color this quest (shorter quests for little ones) */
   questLength?: number;
+  /** The whole picture is finished (or the child said so): the quest ends */
+  onPictureDone?: () => void;
 }
 
 
@@ -62,15 +66,16 @@ function promptFor(region: Region, ageBand: AgeBand): string {
  *
  * Pick a crayon, paint the part of the picture with a finger: the paint
  * stays inside the part it started in, and once most of it is painted the
- * whole part fills in. Each quest is
- * one picture with five parts to color as asked (named colors for little
- * ones, color mixing at 7–8, opposite colors at 9–10). The other parts are
- * free to color any way the child likes.
+ * whole part fills in. Each quest is one picture with a few parts to color
+ * as asked (named colors for little ones, color mixing at 7–8, opposite
+ * colors at 9–10). Then the child finishes the picture their own way, with
+ * every crayon: the quest ends when every part has color, or when they tap
+ * "I'm done!". The finished picture goes in the Coloring Studio gallery.
  *
  * Gentle by design: the part to color glows for 3–4 year olds (and after a
  * mix-up for everyone), and after two wrong colors the right crayon glows.
  */
-export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect, onWrong, questLength }: ColoringGameProps) {
+export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect, onWrong, questLength, onPictureDone }: ColoringGameProps) {
   const layout = useLayout();
   const { s } = layout;
   const { contentOpacity, speakQuestion, handleCorrectAnswer, handleWrongAnswer, triggerNudge } = useGameFeedback();
@@ -91,6 +96,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const [sparkleAt, setSparkleAt] = useState<{ x: number; y: number; key: number } | null>(null);
   const answerHint = useAnswerHint(step);
   const [strokes, setStrokes] = useState<PaintStroke[]>([]);
+  const [finished, setFinished] = useState(false);
   const paintMap = useMemo(() => paintMapFor(picture), [picture]);
 
   // New picture each quest
@@ -100,27 +106,33 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     setCrayon(null);
     setBusy(false);
     setStrokes([]);
+    setFinished(false);
   }, [picture.id]);
 
   const target = regionsById[picture.quest[step % picture.quest.length]];
   const targetColor = target.color as ColorName;
-  const prompt = promptFor(target, ageBand);
+  // The asked parts are done: now the rest of the picture, any way they like
+  const free = step >= picture.quest.length;
+  const prompt = free ? 'Now color the rest any way you like!' : promptFor(target, ageBand);
 
   // Pick a fresh crayon for each part; show the target glow to the youngest
   useEffect(() => {
     setCrayon(null);
     setFindHelp(false);
   }, [step]);
-  const glowTarget = ageBand === '3-4' || !!picture.alwaysGlow || findHelp || answerHint.showHint;
+  const glowTarget = !free && (ageBand === '3-4' || !!picture.alwaysGlow || findHelp || answerHint.showHint);
+  // Finishing the picture: the parts still white glow softly
+  const blanks = free && !finished ? picture.regions.filter((r) => !fills[r.id]) : [];
   // The line around the part is the color asked for, unless working out the
   // color is the puzzle (mixes and opposites for the older ones)
   const colorNamed = !/MIXED|OPPOSITE/.test(prompt);
-  const glowColor = colorNamed ? CRAYONS[targetColor] : '#F59E0B';
+  const glowColor = colorNamed && !free ? CRAYONS[targetColor] : '#F59E0B';
 
   useEffect(() => speakQuestion(prompt), [prompt, speakQuestion]);
 
   // The crayon box: the right color plus others; more crayons at higher levels
   const crayons = useMemo(() => {
+    if (free) return Object.keys(CRAYONS) as ColorName[];
     const count = difficulty === 1 ? 3 : difficulty === 2 ? 5 : 8;
     const all = (Object.keys(CRAYONS) as ColorName[]).filter((c) => c !== targetColor);
     const pool =
@@ -129,7 +141,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
         : all;
     const picked = seededShuffle(pool, sessionRound * 131 + step * 17).slice(0, count - 1);
     return seededShuffle([targetColor, ...picked], sessionRound * 7 + step);
-  }, [difficulty, targetColor, sessionRound, step]);
+  }, [free, difficulty, targetColor, sessionRound, step]);
 
   // Crayons: all in one row, sized to fit it
   const rowW = Math.min(layout.width, layout.contentMaxWidth) - layout.gutter * 2 - s(24) - 6;
@@ -138,12 +150,12 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   // Canvas: as big as fits with the question above and the crayons below
   // (the picture is 300×240), so nothing is ever below the fold
   const insets = useSafeAreaInsets();
-  const below = crayonSize * 2.1 + crayonSize * 0.35 + s(20) + s(15) * 1.4 + 36; // crayons, lift, box, hint
+  const below = crayonSize * 2.1 + crayonSize * 0.35 + s(20) + s(48) + 36; // crayons, lift, box, hint row
   const above = s(56) + 20 + s(26) * 2.6 + 16; // top bar, question (up to two lines)
   const fitH = layout.height - insets.top - insets.bottom - above - below - s(12) * 1.4 - 24 - 40;
   const canvasW = Math.round(Math.max(200, Math.min(layout.width - layout.gutter * 2 - 8, fitH * 1.25, 640)));
 
-  const glow = useGlow(glowTarget, step);
+  const glow = useGlow(glowTarget || blanks.length > 0, step);
 
   const sparkle = useCallback((r: Region) => {
     setSparkleAt({ x: r.c[0], y: r.c[1], key: Date.now() });
@@ -164,7 +176,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
       setStrokes((all) => all.filter((st) => st.region !== r.id));
       delete coverage.current[r.id];
       sparkle(r);
-      if (r.id !== target.id) return;
+      if (free || r.id !== target.id) return;
       setBusy(true);
       await handleCorrectAnswer(targetColor, onCorrect, () => {
         setStep((n) => n + 1);
@@ -174,16 +186,36 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     [target, targetColor, sparkle, handleCorrectAnswer, onCorrect]
   );
 
+  /** The picture is done: celebrate it, keep it in the gallery, end the quest */
+  const finishPicture = useCallback(
+    (allColored: boolean) => {
+      if (finished) return;
+      setFinished(true);
+      setCrayon(null);
+      void saveStudioArt(picture.id, { fills, done: true });
+      picture.regions.forEach((r, i) => setTimeout(() => sparkle(r), i * 120));
+      void narrate(allColored ? 'You finished the whole picture! It looks so pretty!' : 'What a beautiful picture!', 'praise');
+      setTimeout(() => onPictureDone?.(), 2600);
+    },
+    [finished, picture, fills, sparkle, onPictureDone]
+  );
+
+  // Every part has color: the picture is finished
+  useEffect(() => {
+    if (free && !finished && picture.regions.every((r) => fills[r.id])) finishPicture(true);
+  }, [free, finished, fills, picture.regions, finishPicture]);
+
   /** A finger lands on a part: may it be painted? (says why not, if not) */
   const startOn = useCallback(
     async (r: Region): Promise<boolean> => {
-      if (busy) return false;
+      if (busy || finished) return false;
       if (!crayon) {
         say('Pick a crayon first!');
         triggerNudge();
         return false;
       }
-      if (!picture.quest.includes(r.id)) return true; // free coloring: any color, just for fun
+      // Free coloring (the parts not asked for, and all of it at the end): any color
+      if (free || !picture.quest.includes(r.id)) return true;
       if (r.id !== target.id) {
         const done = !!fills[r.id];
         say(done ? `You already colored ${r.name.toLowerCase()}! Now find ${target.name.toLowerCase()}.` : `That's ${r.name.toLowerCase()}! Find ${target.name.toLowerCase()}.`);
@@ -205,7 +237,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
       setBusy(false);
       return false;
     },
-    [busy, crayon, picture.quest, target, targetColor, fills, handleWrongAnswer, onWrong, prompt, answerHint, triggerNudge]
+    [busy, finished, free, crayon, picture.quest, target, targetColor, fills, handleWrongAnswer, onWrong, prompt, answerHint, triggerNudge]
   );
 
   // The stroke being painted: which part, which grid samples it has covered
@@ -319,6 +351,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
                 fills={fills}
                 width={canvasW}
                 glowRegion={glowTarget ? target : null}
+                glowRegions={blanks}
                 glow={glow}
                 glowColor={glowColor}
                 strokes={strokes}
@@ -333,9 +366,30 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
           </Text>
         </View>
 
-        <Text style={[styles.stepHint, { fontSize: s(15) }]}>
-          {crayon ? `☝️ Paint ${target.name.toLowerCase()} with your finger!` : '👇 Pick a crayon'}
-        </Text>
+        <View style={[styles.hintRow, { height: s(48) }]}>
+          <Text style={[styles.stepHint, { fontSize: s(15) }]}>
+            {finished
+              ? '🎉 All done!'
+              : free
+                ? crayon
+                  ? '☝️ Paint any part you like!'
+                  : '👇 Pick any crayon'
+                : crayon
+                  ? `☝️ Paint ${target.name.toLowerCase()} with your finger!`
+                  : '👇 Pick a crayon'}
+          </Text>
+          {free && !finished && (
+            <TouchableOpacity
+              onPress={() => finishPicture(false)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="I'm done!"
+              style={[styles.doneButton, { height: s(44), paddingHorizontal: s(16), borderRadius: s(22) }]}
+            >
+              <Text style={[styles.doneText, { fontSize: s(16) }]}>✓ I'm done!</Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
         <View style={[coloringStyles.crayonBox, { flexWrap: 'nowrap', gap: crayonGap, paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
           {crayons.map((c) => (
@@ -367,7 +421,16 @@ const styles = StyleSheet.create({
   questionText: { fontSize: 26, fontWeight: '900', color: '#1a1a1a', textAlign: 'center', flex: 1 },
   voiceButton: { paddingVertical: 12, paddingHorizontal: 12 },
   pictureTitle: { marginTop: 4, color: '#64748B', fontWeight: '800' },
-  stepHint: { marginTop: 14, marginBottom: 6, fontWeight: '900', color: '#1E293B', textAlign: 'center' },
+  hintRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
+  stepHint: { fontWeight: '900', color: '#1E293B', textAlign: 'center' },
+  doneButton: {
+    backgroundColor: '#22C55E',
+    borderWidth: 3,
+    borderColor: '#15803D',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  doneText: { color: '#FFFFFF', fontWeight: '900' },
 });
 
 export default ColoringGame;

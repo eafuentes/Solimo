@@ -107,6 +107,9 @@ export default function ActivityScreen() {
   const [arriving, setArriving] = useState(true);
   const [difficultyManager, setDifficultyManager] = useState<DifficultyManager | null>(null);
   const [sessionComplete, setSessionComplete] = useState(false);
+  // Coloring: the asked parts are done, and the child is finishing the picture
+  // their own way. The quest ends when the game says the picture is done.
+  const [finishingPicture, setFinishingPicture] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const [totalAttempts, setTotalAttempts] = useState(0);
   const [sessionRound, setSessionRound] = useState(1);
@@ -183,6 +186,14 @@ export default function ActivityScreen() {
     [comboAnim]
   );
 
+  const completeQuest = useCallback(async () => {
+    stopSpeaking();
+    setFinishingPicture(false);
+    await markCompletedToday();
+    await incrementStreak();
+    setSessionComplete(true);
+  }, []);
+
   const handleCorrect = useCallback(async () => {
     const newCount = correctCountRef.current + 1;
     correctCountRef.current = newCount;
@@ -205,12 +216,13 @@ export default function ActivityScreen() {
     }
 
     if (newCount >= requiredCorrect) {
-      stopSpeaking();
-      await markCompletedToday();
-      await incrementStreak();
-      setSessionComplete(true);
+      if (activityId === 'colors') {
+        setFinishingPicture(true);
+        return;
+      }
+      await completeQuest();
     }
-  }, [activityId, requiredCorrect, showCombo]);
+  }, [activityId, requiredCorrect, showCombo, completeQuest]);
 
   const handleWrong = useCallback(() => {
     comboRef.current = 0;
@@ -235,7 +247,7 @@ export default function ActivityScreen() {
 
   // Timer mode for older kids (age 7-8, 9-10)
   useEffect(() => {
-    if (isLoading || sessionComplete || !isTimedMode || timerExpired) return;
+    if (isLoading || sessionComplete || finishingPicture || !isTimedMode || timerExpired) return;
 
     const interval = setInterval(() => {
       setElapsedSeconds((prev) => {
@@ -253,7 +265,7 @@ export default function ActivityScreen() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isLoading, sessionComplete, isTimedMode, timerSeconds, timerExpired]);
+  }, [isLoading, sessionComplete, finishingPicture, isTimedMode, timerSeconds, timerExpired]);
 
   // Persist local best result on session completion
   useEffect(() => {
@@ -386,6 +398,8 @@ export default function ActivityScreen() {
     reviews,
     /** How many treasures this quest needs (the coloring picture sizes itself to it) */
     questLength: requiredCorrect,
+    /** Coloring: the whole picture is done (or the child said so) */
+    onPictureDone: () => void completeQuest(),
   };
 
   const timeRemaining = Math.max(0, timerSeconds - elapsedSeconds);

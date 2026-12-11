@@ -281,11 +281,24 @@ export function ChestArt({ size, open, gems }: { size: number; open: boolean; ge
 }
 
 /**
- * "Over here!": a glow behind the chest and a finger beside it pointing at it,
- * once it can be opened. (Beside, not above: at the end of the trail the chest
- * sits near the top of the screen.)
+ * "Over here!": a glow behind something to tap and a finger pointing at it.
+ * The finger comes from the side or from above, wherever there's room.
  */
-export function ChestPointer({ x, y, size, pulse }: { x: number; y: number; size: number; pulse: Animated.Value }) {
+export function SpotPointer({
+  x,
+  y,
+  size,
+  pulse,
+  from = 'right',
+}: {
+  /** Center of the thing, in world coordinates */
+  x: number;
+  y: number;
+  size: number;
+  pulse: Animated.Value;
+  from?: 'right' | 'above';
+}) {
+  const finger = size * 0.4;
   return (
     <>
       <Animated.View
@@ -294,7 +307,7 @@ export function ChestPointer({ x, y, size, pulse }: { x: number; y: number; size
           styles.abs,
           {
             left: x - size * 0.75,
-            top: y - size * 0.7,
+            top: y - size * 0.6,
             width: size * 1.5,
             height: size * 1.2,
             borderRadius: size,
@@ -308,17 +321,51 @@ export function ChestPointer({ x, y, size, pulse }: { x: number; y: number; size
         pointerEvents="none"
         style={[
           styles.abs,
-          {
-            left: x + size * 0.55,
-            top: y - size * 0.35,
-            fontSize: size * 0.4,
-            transform: [{ translateX: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.12] }) }],
-          },
+          from === 'right'
+            ? {
+                left: x + size * 0.55,
+                top: y - finger * 0.6,
+                fontSize: finger,
+                transform: [{ translateX: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.12] }) }],
+              }
+            : {
+                left: x - finger * 0.6,
+                top: y - size * 0.6 - finger * 1.3,
+                fontSize: finger,
+                transform: [{ translateY: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.12] }) }],
+              },
         ]}
       >
-        👈
+        {from === 'right' ? '👈' : '👇'}
       </Animated.Text>
     </>
+  );
+}
+
+/** The chest, once it can be opened. (The finger is beside it, not above: at
+ *  the end of the trail the chest sits near the top of the screen.) */
+export function ChestPointer({ x, y, size, pulse, from = 'right' }: { x: number; y: number; size: number; pulse: Animated.Value; from?: 'right' | 'above' }) {
+  return <SpotPointer x={x} y={y - size * 0.1} size={size} pulse={pulse} from={from} />;
+}
+
+/** A little moon over the opened chest: a new trail comes tomorrow */
+export function TomorrowMoon({ x, y, size, pulse }: { x: number; y: number; size: number; pulse: Animated.Value }) {
+  return (
+    <Animated.Text
+      pointerEvents="none"
+      style={[
+        styles.abs,
+        {
+          left: x + size * 0.3,
+          top: y - size * 0.95,
+          fontSize: size * 0.32,
+          opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }),
+          transform: [{ rotate: pulse.interpolate({ inputRange: [0, 1], outputRange: ['-8deg', '8deg'] }) }],
+        },
+      ]}
+    >
+      🌙
+    </Animated.Text>
   );
 }
 

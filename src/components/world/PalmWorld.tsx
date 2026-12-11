@@ -10,7 +10,7 @@ import { playEffect } from '@/lib/sfx';
 import { isSpeaking, say } from '@/lib/speech';
 import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
 import { useEvent } from '@/lib/useEvent';
-import { Burst, ChestArt, ChestBurst, ChestPointer, Firefly, shake, smoothPath } from './meadow/parts';
+import { Burst, ChestArt, ChestBurst, ChestPointer, Firefly, shake, smoothPath, SpotPointer, TomorrowMoon } from './meadow/parts';
 import { TrailStop } from './meadow/TrailStop';
 import { EdgeArrow, Footprint } from './AdventureWorld';
 import { Crab, MapSign, PalmTree, Parrot, Shell, ShoreAndDock, Volcano, Waterfall } from './palm/parts';
@@ -272,6 +272,27 @@ export function PalmWorld({ width, height, path, onStopPress, onChestPress, onSa
     };
   }, [pulse, wiggle, allDone, path.chestOpened]);
 
+  // ---- Guiding: back from the last game, Kaiten leads the way to the chest;
+  // once it's open, on to the boat home
+  const chestWaiting = allDone && !path.chestOpened;
+  const ledToChest = useRef<string | null>(null);
+  useEffect(() => {
+    if (!active || !chestWaiting || ledToChest.current === path.date) return;
+    ledToChest.current = path.date;
+    const t = setTimeout(() => walkTo(besideChest()), 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, chestWaiting, path.date]);
+  const chestWasOpen = useRef(path.chestOpened);
+  useEffect(() => {
+    const opened = path.chestOpened && !chestWasOpen.current;
+    chestWasOpen.current = path.chestOpened;
+    if (!opened) return;
+    const t = setTimeout(() => walkTo(landing), 4200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path.chestOpened]);
+
   // ---- Touches
   const light = () => {
     if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -369,6 +390,15 @@ export function PalmWorld({ width, height, path, onStopPress, onChestPress, onSa
 
           {/* Beach */}
           <ShoreAndDock seaW={seaW} height={H} dockY={dockY} size={dockSize} onBoat={onBoatE} />
+          {path.chestOpened && (
+            <SpotPointer
+              x={Math.max(4, seaW - dockSize * 1.5 - dockSize * 1.6 * 0.55) + dockSize * 0.75}
+              y={dockY - dockSize * 0.28}
+              size={dockSize * 1.5}
+              pulse={pulse}
+              from="above"
+            />
+          )}
           <MapSign x={0.82 * W} y={0.34 * H} size={Math.max(46, u * 0.11)} onPress={onMapE} />
           <PalmTree x={0.52 * W} y={0.3 * H} size={palmSize} onBurst={burstE} />
           <Parrot x={0.52 * W + palmSize * 0.05} y={0.3 * H - palmSize * 1.15} size={Math.max(28, u * 0.065)} onBurst={burstE} />
@@ -386,7 +416,8 @@ export function PalmWorld({ width, height, path, onStopPress, onChestPress, onSa
           <Crab x={1.82 * W} y={0.97 * H} range={W * 0.14} size={crabSize} seed={2} onBurst={burstE} />
 
           {/* The trail */}
-          {allDone && !path.chestOpened && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
+          {chestWaiting && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} from="above" />}
+          {path.chestOpened && <TomorrowMoon x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
           <TouchableOpacity
             onPress={onChest}
             activeOpacity={0.85}
@@ -453,10 +484,25 @@ export function PalmWorld({ width, height, path, onStopPress, onChestPress, onSa
       </ScrollView>
 
       {view.left && (
-        <EdgeArrow side="left" emoji={ZONES[0].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(-1)} />
+        <EdgeArrow
+          side="left"
+          emoji={path.chestOpened ? '⛵' : ZONES[0].emoji}
+          glow={path.chestOpened}
+          size={Math.max(48, u * 0.12)}
+          top={H * 0.42}
+          onPress={() => goZone(-1)}
+        />
       )}
       {view.right && (
-        <EdgeArrow side="right" emoji={ZONES[1].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(1)} />
+        <EdgeArrow
+          side="right"
+          emoji={ZONES[1].emoji}
+          icon={chestWaiting && view.zone === 0 ? <ChestArt size={Math.max(48, u * 0.12) * 0.62} open={false} gems={[]} /> : undefined}
+          glow={chestWaiting && view.zone === 0}
+          size={Math.max(48, u * 0.12)}
+          top={H * 0.42}
+          onPress={() => goZone(1)}
+        />
       )}
     </View>
   );

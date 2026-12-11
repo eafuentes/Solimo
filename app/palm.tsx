@@ -53,8 +53,8 @@ export default function PalmScreen() {
 
   const line = useMemo(() => {
     if (!path) return '';
-    if (path.chestOpened) return 'You found the Palm Island treasure! Tap the boat to sail home.';
-    if (allDone) return 'You did all the games! Now tap the treasure chest by the volcano!';
+    if (path.chestOpened) return "You found the Palm Island treasure! Let's tap the boat and sail home!";
+    if (allDone) return 'You did all the games! Follow me to the treasure chest by the volcano!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `We made it to Palm Island! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
@@ -77,7 +77,7 @@ export default function PalmScreen() {
   const openChest = async () => {
     if (!path) return;
     if (path.chestOpened) {
-      void say('Come back tomorrow for a new treasure!', 'chat');
+      void say("Come back tomorrow for a new treasure! Let's sail home!", 'chat');
       return;
     }
     if (!allDone || chestBusy.current) return;
@@ -95,8 +95,8 @@ export default function PalmScreen() {
     const b = currentBuild(camp);
     void say(
       b && camp.pieces > 0
-        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Sail home to build it!`
-        : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Let's sail home and build it!`
+        : `Treasure! You found ${CHEST_TICKETS} bonus tickets! Let's sail home!`,
       'praise'
     );
   };

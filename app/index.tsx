@@ -38,6 +38,8 @@ export default function HomeScreen() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [path, setPath] = useState<DailyPath | null>(null);
+  /** Palm Island's chest is open too: everything is done for today */
+  const [palmDone, setPalmDone] = useState(false);
   const [balance, setBalance] = useState(0);
   const [stickerCount, setStickerCount] = useState(0);
   const [gateVisible, setGateVisible] = useState(false);
@@ -56,8 +58,9 @@ export default function HomeScreen() {
       router.replace('/onboarding');
       return;
     }
-    const [p, tickets, stickers] = await Promise.all([getDailyPath(), getTickets(), getStickerCollection()]);
+    const [p, palm, tickets, stickers] = await Promise.all([getDailyPath(), getDailyPath('palm'), getTickets(), getStickerCollection()]);
     setPath(p);
+    setPalmDone(palm.chestOpened);
     setBalance(tickets.balance);
     setStickerCount(countOwned(stickers));
     setCampKey((k) => k + 1);
@@ -100,17 +103,19 @@ export default function HomeScreen() {
 
   const next = path ? currentStop(path) : 0;
   const allDone = !!path && next >= path.stops.length;
+  const dayDone = !!path?.chestOpened && palmDone;
 
   // What Kaiten says, for where the child is on the trail
   const line = useMemo(() => {
     if (!path) return '';
-    if (path.chestOpened) return 'You found the treasure! Tap the boat to sail to Palm Island!';
-    if (allDone) return 'You did all the games! Now tap the treasure chest at the end of the path!';
+    if (dayDone) return "We did everything today! Let's build our town, and come back tomorrow for new treasure!";
+    if (path.chestOpened) return "You found the treasure! Now tap the boat, and let's sail to Palm Island!";
+    if (allDone) return 'You did all the games! Follow me to the treasure chest!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
     return `Yay! ${left === 1 ? 'One more game' : `${left} more games`}, and we can open the treasure chest!`;
-  }, [path, next, allDone]);
+  }, [path, next, allDone, dayDone]);
 
   // Say it whenever the trail is shown or changes
   useEffect(() => {
@@ -129,7 +134,7 @@ export default function HomeScreen() {
   const openChest = async () => {
     if (!path) return;
     if (path.chestOpened) {
-      void say('Come back tomorrow for a new treasure!', 'chat');
+      void say(dayDone ? 'Come back tomorrow for a new treasure!' : "Come back tomorrow for a new treasure! Now let's sail to Palm Island!", 'chat');
       return;
     }
     if (!allDone || chestBusy.current) return;
@@ -149,8 +154,8 @@ export default function HomeScreen() {
     const b = currentBuild(camp);
     void say(
       b && camp.pieces > 0
-        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece! Let's go build it at my camp!`
-        : `Treasure! You found ${CHEST_TICKETS} bonus tickets!`,
+        ? `Treasure! ${CHEST_TICKETS} tickets, and a ${b.name} piece for my camp!${palmDone ? '' : " Now let's sail to Palm Island!"}`
+        : `Treasure! You found ${CHEST_TICKETS} bonus tickets!${palmDone ? '' : " Now let's sail to Palm Island!"}`,
       'praise'
     );
   };
@@ -253,6 +258,7 @@ export default function HomeScreen() {
             campKey={campKey}
             onTickets={setBalance}
             active={focused}
+            dayDone={dayDone}
           />
         )}
       </View>

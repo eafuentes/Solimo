@@ -41,6 +41,7 @@ export function PictureArt({
   glowRegion,
   glow,
   glowColor = '#F59E0B',
+  glowRegions,
   strokes,
 }: {
   picture: Picture;
@@ -52,6 +53,8 @@ export function PictureArt({
   glow?: Animated.Value;
   /** Color of the glow line (the color being asked for, when it's named) */
   glowColor?: string;
+  /** More regions to outline (the parts still white, while finishing the picture) */
+  glowRegions?: Region[];
   /** Finger paint, each stroke kept inside the region it started in */
   strokes?: PaintStroke[];
 }) {
@@ -113,6 +116,19 @@ export function PictureArt({
         })}
         {/* An even frame around the page */}
         <Rect x={0} y={0} width={300} height={240} fill="none" stroke={OUTLINE} strokeWidth={stroke * 2} pointerEvents="none" />
+        {glow &&
+          glowRegions?.map((r) => (
+            <AnimatedPath
+              key={`g-${r.id}`}
+              d={r.d}
+              fill="none"
+              stroke={glowColor}
+              strokeWidth={5}
+              strokeLinejoin="round"
+              strokeOpacity={glow as unknown as number}
+              pointerEvents="none"
+            />
+          ))}
         {glowRegion && glow && (
           // A dark edge under the line, so even a yellow line shows on white
           <AnimatedPath

@@ -34,7 +34,7 @@ import {
 } from '@/lib/camp';
 import { getStickerCollection, type StickerCollection } from '@/lib/stickers';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
-import { Burst, Bush, Butterfly, ChestArt, ChestBurst, ChestPointer, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
+import { Burst, Bush, Butterfly, ChestArt, ChestBurst, ChestPointer, SpotPointer, TomorrowMoon, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
 import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
 import { useEvent } from '@/lib/useEvent';
 import { BuildSite, Campfire, Tent, WoodSign } from './meadow/CampZone';
@@ -105,6 +105,8 @@ interface Props {
   onTickets: (balance: number) => void;
   /** False while another screen covers home: no sounds or voice from the meadow */
   active: boolean;
+  /** Both treasure chests (home and Palm Island) are open: the day is done */
+  dayDone?: boolean;
 }
 
 /**
@@ -116,7 +118,7 @@ interface Props {
  * answers a touch, one bush hides a ticket each day, and what the child wins
  * comes out of the backpack to be placed anywhere.
  */
-export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, chestBurstKey, campKey, onTickets, active }: Props) {
+export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, chestBurstKey, campKey, onTickets, active, dayDone = false }: Props) {
   const W = width;
   // Read inside timers: a line queued on the meadow must not start inside a game
   const activeRef = useRef(active);
@@ -124,7 +126,9 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const H = height;
   const worldW = W * 3;
   const u = Math.min(W, H);
-  const time = useTimeOfDay();
+  const clock = useTimeOfDay();
+  // Everything done today: the meadow settles into evening (fireflies come out)
+  const time = dayDone && clock === 'day' ? 'sunset' : clock;
 
   // ---- Trail (middle zone)
   const suggested = currentStop(path);
@@ -498,13 +502,46 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   // Kaiten notices the sunset or the night
   useEffect(() => {
-    if (saidTime || time === 'day' || !camp || !active) return;
+    if (saidTime || clock === 'day' || !camp || !active) return;
     const t = setTimeout(() => {
       saidTime = true;
-      void say(time === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false });
+      void say(clock === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false });
     }, 6000);
     return () => clearTimeout(t);
-  }, [time, camp, active]);
+  }, [clock, camp, active]);
+
+  // ---- Guiding: the next thing to do, shown by going there
+  const chestWaiting = allDone && !path.chestOpened;
+  const boatWaiting = path.chestOpened && !dayDone;
+  // Back from the last game: Kaiten leads the way to the chest (the view follows)
+  const ledToChest = useRef<string | null>(null);
+  useEffect(() => {
+    if (!active || !chestWaiting || ledToChest.current === path.date) return;
+    ledToChest.current = path.date;
+    const t = setTimeout(() => walkTo(besideChest()), 1200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, chestWaiting, path.date]);
+  // The chest just opened: once the treasure has burst out, on to the boat
+  const chestWasOpen = useRef(path.chestOpened);
+  useEffect(() => {
+    const opened = path.chestOpened && !chestWasOpen.current;
+    chestWasOpen.current = path.chestOpened;
+    if (!opened || dayDone) return;
+    const t = setTimeout(() => {
+      if (activeRef.current) walkTo({ x: seaX - dockSize * 2.1, y: dockY + dockSize * 0.7 });
+    }, 4200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path.chestOpened]);
+  // The whole day is done: the backpack bounces, building the town is next
+  const toldDayDone = useRef(false);
+  useEffect(() => {
+    if (!dayDone || !active || toldDayDone.current) return;
+    toldDayDone.current = true;
+    const t = setTimeout(() => setBagBump((k) => k + 1), 2500);
+    return () => clearTimeout(t);
+  }, [dayDone, active]);
 
   const markExplored = () => {
     if (camp && !camp.explored) {
@@ -932,7 +969,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             <Flower key={`f${i}`} x={W + f.x * W} y={f.y * H} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burstE} />
           ))}
 
-          {allDone && !path.chestOpened && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
+          {chestWaiting && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
+          {path.chestOpened && <TomorrowMoon x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
           <TouchableOpacity
             onPress={onChest}
             activeOpacity={0.85}
@@ -979,6 +1017,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             size={dockSize}
             onBoat={onBoatE}
           />
+          {boatWaiting && <SpotPointer x={seaX + dockSize * 0.91} y={dockY - dockSize * 0.28} size={dockSize * 1.5} pulse={pulse} from="above" />}
 
           {/* Bushes everywhere; one hides today's ticket */}
           {bushes.map((b, i) => (
@@ -998,7 +1037,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           {/* Evening and night: the meadow dims, the campfire and windows glow, fireflies come out */}
           {TINT[time] && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: TINT[time] as string }]} />}
           {time !== 'day' && <Glow x={0.46 * W} y={0.93 * H - Math.min(0.17 * W, 0.12 * H) * 0.4} r={Math.min(0.17 * W, 0.12 * H) * (time === 'night' ? 2.4 : 1.6)} />}
-          {time === 'night' &&
+          {(time === 'night' || dayDone) &&
             FIREFLIES.map((f, i) => <Firefly key={`ff${i}`} x={f.x * worldW} y={f.y * H} range={u * 0.08} seed={i} />)}
 
           {/* What the child placed */}
@@ -1083,10 +1122,26 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
       {/* Arrows to the other parts of the meadow (the meadow can also be dragged) */}
       {view.left && (
-        <EdgeArrow side="left" emoji={pieceWaiting && view.zone === 1 ? '🔨' : ZONES[Math.max(0, view.zone - 1)].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(-1)} />
+        <EdgeArrow
+          side="left"
+          emoji={pieceWaiting && view.zone === 1 ? '🔨' : ZONES[Math.max(0, view.zone - 1)].emoji}
+          icon={chestWaiting && view.zone === 2 ? <ChestArt size={Math.max(48, u * 0.12) * 0.62} open={false} gems={[]} /> : undefined}
+          glow={(chestWaiting && view.zone === 2) || (dayDone && pieceWaiting && view.zone === 1)}
+          size={Math.max(48, u * 0.12)}
+          top={H * 0.42}
+          onPress={() => goZone(-1)}
+        />
       )}
       {view.right && (
-        <EdgeArrow side="right" emoji={ZONES[Math.min(2, view.zone + 1)].emoji} size={Math.max(48, u * 0.12)} top={H * 0.42} onPress={() => goZone(1)} />
+        <EdgeArrow
+          side="right"
+          emoji={boatWaiting && view.zone === 1 ? '⛵' : ZONES[Math.min(2, view.zone + 1)].emoji}
+          icon={chestWaiting && view.zone === 0 ? <ChestArt size={Math.max(48, u * 0.12) * 0.62} open={false} gems={[]} /> : undefined}
+          glow={(chestWaiting && view.zone === 0) || (boatWaiting && view.zone === 1)}
+          size={Math.max(48, u * 0.12)}
+          top={H * 0.42}
+          onPress={() => goZone(1)}
+        />
       )}
       {hint && <SwipeHint size={Math.max(44, u * 0.12)} />}
 
@@ -1201,7 +1256,25 @@ export function Footprint({ x, y, size, flip }: { x: number; y: number; size: nu
 }
 
 /** A big friendly arrow at the edge of the screen, pointing to more meadow */
-export function EdgeArrow({ side, emoji, size, top, onPress }: { side: 'left' | 'right'; emoji: string; size: number; top: number; onPress: () => void }) {
+export function EdgeArrow({
+  side,
+  emoji,
+  icon,
+  glow = false,
+  size,
+  top,
+  onPress,
+}: {
+  side: 'left' | 'right';
+  emoji: string;
+  /** Drawn in place of the emoji (the treasure chest) */
+  icon?: React.ReactNode;
+  /** This way is where to go next: the arrow lights up and nudges harder */
+  glow?: boolean;
+  size: number;
+  top: number;
+  onPress: () => void;
+}) {
   const nudge = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -1219,7 +1292,7 @@ export function EdgeArrow({ side, emoji, size, top, onPress }: { side: 'left' | 
       style={[
         styles.edge,
         side === 'left' ? { left: 6 } : { right: 6 },
-        { top, transform: [{ translateX: nudge.interpolate({ inputRange: [0, 1], outputRange: [0, dir * 6] }) }] },
+        { top, transform: [{ translateX: nudge.interpolate({ inputRange: [0, 1], outputRange: [0, dir * (glow ? 14 : 6)] }) }] },
       ]}
     >
       <TouchableOpacity
@@ -1227,9 +1300,9 @@ export function EdgeArrow({ side, emoji, size, top, onPress }: { side: 'left' | 
         activeOpacity={0.8}
         accessibilityRole="button"
         accessibilityLabel={side === 'left' ? 'Go left' : 'Go right'}
-        style={[styles.edgeBtn, { width: size, height: size * 1.25, borderRadius: size * 0.4 }]}
+        style={[styles.edgeBtn, glow && styles.edgeBtnGlow, { width: size, height: size * 1.25, borderRadius: size * 0.4 }]}
       >
-        <Text style={{ fontSize: size * 0.42 }}>{emoji}</Text>
+        {icon ?? <Text style={{ fontSize: size * 0.42 }}>{emoji}</Text>}
         <Text style={[styles.edgeArrow, { fontSize: size * 0.36 }]}>{side === 'left' ? '◀' : '▶'}</Text>
       </TouchableOpacity>
     </Animated.View>
@@ -1302,6 +1375,7 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 4,
   },
+  edgeBtnGlow: { backgroundColor: '#FFE873', borderColor: '#F59E0B' },
   edgeArrow: { color: '#1E3A8A', fontWeight: '900', marginTop: -2 },
 });
 
