@@ -10,7 +10,7 @@ import { playEffect } from '@/lib/sfx';
 import { isSpeaking, say } from '@/lib/speech';
 import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
 import { useEvent } from '@/lib/useEvent';
-import { Burst, ChestArt, ChestBurst, Firefly, shake, smoothPath } from './meadow/parts';
+import { Burst, ChestArt, ChestBurst, ChestPointer, Firefly, shake, smoothPath } from './meadow/parts';
 import { TrailStop } from './meadow/TrailStop';
 import { EdgeArrow, Footprint } from './AdventureWorld';
 import { Crab, MapSign, PalmTree, Parrot, Shell, ShoreAndDock, Volcano, Waterfall } from './palm/parts';
@@ -386,6 +386,7 @@ export function PalmWorld({ width, height, path, onStopPress, onChestPress, onSa
           <Crab x={1.82 * W} y={0.97 * H} range={W * 0.14} size={crabSize} seed={2} onBurst={burstE} />
 
           {/* The trail */}
+          {allDone && !path.chestOpened && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
           <TouchableOpacity
             onPress={onChest}
             activeOpacity={0.85}

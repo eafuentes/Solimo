@@ -212,31 +212,115 @@ export function smoothPath(p: Array<{ x: number; y: number }>): string {
   return d;
 }
 
-/** The chest; each finished stop puts a gem (in its island's color) in a slot on the front */
+const WOOD = '#A0622D';
+const WOOD_LIGHT = '#C27C3A';
+const WOOD_DARK = '#5A3412';
+const GOLD = '#F6C343';
+const GOLD_EDGE = '#B7791F';
+
+/**
+ * A pirate treasure chest: a rounded lid, gold bands and a big gold lock.
+ * Each finished stop puts a gem (in its island's color) in a slot on the lid;
+ * open, it's full of gold coins.
+ */
 export function ChestArt({ size, open, gems }: { size: number; open: boolean; gems: Array<string | null> }) {
   const h = size * 0.9;
+  const gemX = (i: number) => 50 + (i - (gems.length - 1) / 2) * 17;
   return (
     <Svg width={size} height={h} viewBox="0 0 100 90">
       <Ellipse cx={50} cy={86} rx={44} ry={5} fill="#1F5F2A" opacity={0.3} />
-      {open && <Circle cx={50} cy={30} r={30} fill="#FFF3B0" opacity={0.85} />}
-      <Rect x={8} y={40} width={84} height={44} rx={7} fill="#B7742F" stroke="#6B3F17" strokeWidth={4} />
       {open ? (
         <>
-          <Path d="M10 40 L22 8 L90 8 L90 40z" fill="#D18B3E" stroke="#6B3F17" strokeWidth={4} strokeLinejoin="round" />
-          <Circle cx={36} cy={42} r={7} fill="#FFD93D" stroke="#B45309" strokeWidth={2} />
-          <Circle cx={52} cy={38} r={7} fill="#FFD93D" stroke="#B45309" strokeWidth={2} />
-          <Circle cx={66} cy={43} r={7} fill="#FFD93D" stroke="#B45309" strokeWidth={2} />
+          <Circle cx={50} cy={30} r={32} fill="#FFF3B0" opacity={0.85} />
+          {/* The lid, thrown back: its inside shows */}
+          <Path d="M10 46 L16 8 Q50 0 84 8 L90 46 Z" fill={WOOD_DARK} stroke={WOOD_DARK} strokeWidth={3} strokeLinejoin="round" />
+          <Path d="M16 8 Q50 0 84 8" fill="none" stroke={GOLD} strokeWidth={5} strokeLinecap="round" />
+          {/* Gold heaped up inside */}
+          {[
+            [24, 42], [34, 36], [46, 33], [58, 35], [70, 38], [78, 43], [30, 44], [42, 41], [54, 40], [66, 43],
+          ].map(([cx, cy], i) => (
+            <Circle key={i} cx={cx} cy={cy} r={7} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={1.8} />
+          ))}
+          {gems.map((g, i) =>
+            g ? <Path key={i} d={`M${gemX(i)} ${22 + (i % 2) * 6} l6 6 l-6 7 l-6 -7z`} fill={g} stroke="#FFFFFF" strokeWidth={2} /> : null
+          )}
         </>
       ) : (
-        <Path d="M8 40 Q50 2 92 40z" fill="#D18B3E" stroke="#6B3F17" strokeWidth={4} strokeLinejoin="round" />
+        <>
+          {/* Rounded lid */}
+          <Path d="M8 46 V30 Q8 10 50 10 Q92 10 92 30 V46 Z" fill={WOOD_LIGHT} stroke={WOOD_DARK} strokeWidth={3} strokeLinejoin="round" />
+          <Path d="M16 17 L24 13 V46 H16 Z M76 13 L84 17 V46 H76 Z" fill={GOLD} stroke={GOLD_EDGE} strokeWidth={1.8} strokeLinejoin="round" />
+          {/* Gem slots on the lid: one fills in per finished stop */}
+          {gems.map((g, i) => (
+            <Circle key={i} cx={gemX(i)} cy={29} r={6.5} fill={g ?? WOOD_DARK} stroke={g ? '#FFFFFF' : GOLD_EDGE} strokeWidth={g ? 2.5 : 2} />
+          ))}
+        </>
       )}
-      {gems.map((g, i) => (
-        <Circle key={i} cx={30 + i * 20} cy={64} r={7} fill={g ?? '#7A4A1E'} stroke={g ? '#FFFFFF' : '#5A3412'} strokeWidth={g ? 2.5 : 2} />
+      {/* The box: planks, gold bands, a gold rim */}
+      <Rect x={8} y={45} width={84} height={39} rx={5} fill={WOOD} stroke={WOOD_DARK} strokeWidth={3} />
+      <Path d="M10 58 H90 M10 71 H90" stroke="#7A4A1E" strokeWidth={2} />
+      <Rect x={16} y={46} width={8} height={37} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={1.8} />
+      <Rect x={76} y={46} width={8} height={37} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={1.8} />
+      <Rect x={6} y={42} width={88} height={7} rx={2.5} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={1.8} />
+      {[20, 80].map((x) => (
+        <React.Fragment key={x}>
+          <Circle cx={x} cy={55} r={1.6} fill={GOLD_EDGE} />
+          <Circle cx={x} cy={76} r={1.6} fill={GOLD_EDGE} />
+        </React.Fragment>
       ))}
+      {/* The lock */}
+      <Rect x={40} y={42} width={20} height={22} rx={4} fill={GOLD} stroke={GOLD_EDGE} strokeWidth={2} />
+      {!open && (
+        <>
+          <Circle cx={50} cy={51} r={3.4} fill="#3B2410" />
+          <Path d="M48.3 52 h3.4 l1.2 7 h-5.8 z" fill="#3B2410" />
+        </>
+      )}
     </Svg>
   );
 }
 
+/**
+ * "Over here!": a glow behind the chest and a finger beside it pointing at it,
+ * once it can be opened. (Beside, not above: at the end of the trail the chest
+ * sits near the top of the screen.)
+ */
+export function ChestPointer({ x, y, size, pulse }: { x: number; y: number; size: number; pulse: Animated.Value }) {
+  return (
+    <>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.abs,
+          {
+            left: x - size * 0.75,
+            top: y - size * 0.7,
+            width: size * 1.5,
+            height: size * 1.2,
+            borderRadius: size,
+            backgroundColor: '#FFE873',
+            opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] }),
+            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.08] }) }],
+          },
+        ]}
+      />
+      <Animated.Text
+        pointerEvents="none"
+        style={[
+          styles.abs,
+          {
+            left: x + size * 0.55,
+            top: y - size * 0.35,
+            fontSize: size * 0.4,
+            transform: [{ translateX: pulse.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.12] }) }],
+          },
+        ]}
+      >
+        👈
+      </Animated.Text>
+    </>
+  );
+}
 
 /** Tickets and sparkles bursting out of the opened chest */
 export function ChestBurst({ x, y, size, emojis = ['🎟️', '🎟️', '✨'] }: { x: number; y: number; size: number; emojis?: string[] }) {

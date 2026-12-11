@@ -34,7 +34,7 @@ import {
 } from '@/lib/camp';
 import { getStickerCollection, type StickerCollection } from '@/lib/stickers';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
-import { Burst, Bush, Butterfly, ChestArt, ChestBurst, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
+import { Burst, Bush, Butterfly, ChestArt, ChestBurst, ChestPointer, Firefly, Flower, Glow, shake, smoothPath, Tree, Twinkle } from './meadow/parts';
 import { TINT, useTimeOfDay } from '@/lib/timeOfDay';
 import { useEvent } from '@/lib/useEvent';
 import { BuildSite, Campfire, Tent, WoodSign } from './meadow/CampZone';
@@ -630,7 +630,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     } else {
       burst(site.x, site.y - site.size * 0.7, ['✨', '⭐', '✨']);
       const leftToBuild = (camp?.pieces ?? 0) > 0;
-      void say(leftToBuild ? 'Yay! Tap the hammer to build more!' : 'Yay! Open the treasure chest to find more pieces!', 'praise');
+      void say(leftToBuild ? 'Yay! Tap the hammer to build more!' : 'Yay! Play the trail games to win more pieces!', 'praise');
     }
   };
 
@@ -646,7 +646,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       void onPiece();
       return;
     }
-    void say(`Our ${b.name}! Open the treasure chest to find a piece!`, 'chat');
+    void say(`Our ${b.name}! Play the trail games to win a piece for it!`, 'chat');
   };
 
   // Backpack
@@ -932,6 +932,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             <Flower key={`f${i}`} x={W + f.x * W} y={f.y * H} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burstE} />
           ))}
 
+          {allDone && !path.chestOpened && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
           <TouchableOpacity
             onPress={onChest}
             activeOpacity={0.85}

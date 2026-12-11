@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Pressable, Animated, Easing, StyleSheet } from 'react-native';
-import Svg, { Path, Rect, Polygon, G, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Path, Rect, Polygon, G, Defs, LinearGradient, Stop, ClipPath } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import type { Picture, Region } from './pictures';
 
@@ -19,6 +19,16 @@ function piecesOf(d: string): string[] {
   return p;
 }
 
+/** A finger-paint stroke, kept inside one region */
+export interface PaintStroke {
+  key: number;
+  region: string;
+  color: string;
+  d: string;
+  /** Brush width, in picture units */
+  width: number;
+}
+
 /**
  * A coloring-book picture: every region is a tappable shape with a thick
  * outline. Used big (to color) and small (gallery thumbnails).
@@ -30,6 +40,8 @@ export function PictureArt({
   onTapRegion,
   glowRegion,
   glow,
+  glowColor = '#F59E0B',
+  strokes,
 }: {
   picture: Picture;
   fills: Record<string, string>;
@@ -38,12 +50,30 @@ export function PictureArt({
   /** A region to outline in pulsing gold */
   glowRegion?: Region | null;
   glow?: Animated.Value;
+  /** Color of the glow line (the color being asked for, when it's named) */
+  glowColor?: string;
+  /** Finger paint, each stroke kept inside the region it started in */
+  strokes?: PaintStroke[];
 }) {
+  const painted = new Set((strokes ?? []).map((st) => st.region));
   const height = Math.round((width * 240) / 300);
   // Thinner lines on thumbnails so they don't look heavy
   const stroke = width < 160 ? 3.5 : 2.5;
   return (
     <Svg width={width} height={height} viewBox="0 0 300 240">
+      {painted.size > 0 && (
+        <Defs>
+          {picture.regions
+            .filter((r) => painted.has(r.id))
+            .map((r) => (
+              <ClipPath key={r.id} id={`clip-${picture.id}-${r.id}`}>
+                {piecesOf(r.d).map((d, i) => (
+                  <Path key={i} d={d} />
+                ))}
+              </ClipPath>
+            ))}
+        </Defs>
+      )}
       <G>
         {/* Outline (twice as wide, half hidden) then the fill on top: a part made of
             overlapping shapes (a dino's body, neck and head) reads as one shape,
@@ -61,16 +91,45 @@ export function PictureArt({
               {pieces.map((d, i) => (
                 <Path key={`f${i}`} d={d} fill={fills[r.id] ?? BLANK} onPress={onPress} />
               ))}
+              {painted.has(r.id) && (
+                <G clipPath={`url(#clip-${picture.id}-${r.id})`}>
+                  {strokes!
+                    .filter((st) => st.region === r.id)
+                    .map((st) => (
+                      <Path
+                        key={st.key}
+                        d={st.d}
+                        fill="none"
+                        stroke={st.color}
+                        strokeWidth={st.width}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    ))}
+                </G>
+              )}
             </G>
           );
         })}
         {/* An even frame around the page */}
         <Rect x={0} y={0} width={300} height={240} fill="none" stroke={OUTLINE} strokeWidth={stroke * 2} pointerEvents="none" />
         {glowRegion && glow && (
+          // A dark edge under the line, so even a yellow line shows on white
           <AnimatedPath
             d={glowRegion.d}
             fill="none"
-            stroke="#F59E0B"
+            stroke={OUTLINE}
+            strokeWidth={10}
+            strokeLinejoin="round"
+            strokeOpacity={glow.interpolate({ inputRange: [0, 1], outputRange: [0, 0.55] }) as unknown as number}
+            pointerEvents="none"
+          />
+        )}
+        {glowRegion && glow && (
+          <AnimatedPath
+            d={glowRegion.d}
+            fill="none"
+            stroke={glowColor}
             strokeWidth={6}
             strokeLinejoin="round"
             strokeOpacity={glow as unknown as number}

@@ -54,11 +54,11 @@ export default function PalmScreen() {
   const line = useMemo(() => {
     if (!path) return '';
     if (path.chestOpened) return 'You found the Palm Island treasure! Tap the boat to sail home.';
-    if (allDone) return 'You did the whole trail! Tap the treasure chest by the volcano!';
+    if (allDone) return 'You did all the games! Now tap the treasure chest by the volcano!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `We made it to Palm Island! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
-    return `Yay! ${left} more ${left === 1 ? 'stop' : 'stops'} to the volcano treasure!`;
+    return `Yay! ${left === 1 ? 'One more game' : `${left} more games`}, and we can open the volcano treasure chest!`;
   }, [path, next, allDone]);
 
   useEffect(() => {

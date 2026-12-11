@@ -105,11 +105,11 @@ export default function HomeScreen() {
   const line = useMemo(() => {
     if (!path) return '';
     if (path.chestOpened) return 'You found the treasure! Tap the boat to sail to Palm Island!';
-    if (allDone) return 'You did the whole trail! Tap the treasure chest!';
+    if (allDone) return 'You did all the games! Now tap the treasure chest at the end of the path!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
-    return `Yay! ${left} more ${left === 1 ? 'stop' : 'stops'} to open the treasure chest!`;
+    return `Yay! ${left === 1 ? 'One more game' : `${left} more games`}, and we can open the treasure chest!`;
   }, [path, next, allDone]);
 
   // Say it whenever the trail is shown or changes

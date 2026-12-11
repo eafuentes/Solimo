@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { View, StyleSheet, Animated } from 'react-native';
 import { Text } from '@/components/Text';
 import { GameScrollContainer } from '../GameScrollContainer';
@@ -12,7 +13,15 @@ import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
-import { Crayon, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
+import { Crayon, PaintStroke, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
+import { paintMapFor } from './coloring/geometry';
+
+/** Brush width (picture units; the picture is 300 wide): wider on big parts like the sky */
+const brushFor = (samples: number) => Math.max(22, Math.min(40, Math.sqrt(samples * 16) / 5));
+/** Painted this much of a part, it fills in by itself (a big part asks for less) */
+const doneWhilePainting = (samples: number) => (samples > 1200 ? 0.45 : 0.6);
+/** ...or this much when the finger lifts (little ones stop early) */
+const doneOnLift = (samples: number) => (samples > 1200 ? 0.3 : 0.4);
 
 interface ColoringGameProps {
   ageBand: AgeBand;
@@ -51,7 +60,9 @@ function promptFor(region: Region, ageBand: AgeBand): string {
 /**
  * Rainbow Meadow — a real coloring book.
  *
- * Pick a crayon, tap the part of the picture: it fills in. Each quest is
+ * Pick a crayon, paint the part of the picture with a finger: the paint
+ * stays inside the part it started in, and once most of it is painted the
+ * whole part fills in. Each quest is
  * one picture with five parts to color as asked (named colors for little
  * ones, color mixing at 7–8, opposite colors at 9–10). The other parts are
  * free to color any way the child likes.
@@ -79,6 +90,8 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const [findHelp, setFindHelp] = useState(false);
   const [sparkleAt, setSparkleAt] = useState<{ x: number; y: number; key: number } | null>(null);
   const answerHint = useAnswerHint(step);
+  const [strokes, setStrokes] = useState<PaintStroke[]>([]);
+  const paintMap = useMemo(() => paintMapFor(picture), [picture]);
 
   // New picture each quest
   useEffect(() => {
@@ -86,6 +99,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     setFills({});
     setCrayon(null);
     setBusy(false);
+    setStrokes([]);
   }, [picture.id]);
 
   const target = regionsById[picture.quest[step % picture.quest.length]];
@@ -98,6 +112,10 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     setFindHelp(false);
   }, [step]);
   const glowTarget = ageBand === '3-4' || !!picture.alwaysGlow || findHelp || answerHint.showHint;
+  // The line around the part is the color asked for, unless working out the
+  // color is the puzzle (mixes and opposites for the older ones)
+  const colorNamed = !/MIXED|OPPOSITE/.test(prompt);
+  const glowColor = colorNamed ? CRAYONS[targetColor] : '#F59E0B';
 
   useEffect(() => speakQuestion(prompt), [prompt, speakQuestion]);
 
@@ -133,50 +151,148 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
 
   const say = (line: string) => void narrate(line, 'chat');
 
-  const tapRegion = useCallback(
-    async (r: Region) => {
-      if (busy) return;
+  // Paint so far on each part, by color (a new color starts over)
+  const coverage = useRef<Record<string, { color: ColorName; covered: Set<number> }>>({});
+  useEffect(() => {
+    coverage.current = {};
+  }, [picture.id]);
+
+  /** The part is painted enough: fill it all in (and check it, if it was asked for) */
+  const finishRegion = useCallback(
+    async (r: Region, color: ColorName) => {
+      setFills((f) => ({ ...f, [r.id]: CRAYONS[color] }));
+      setStrokes((all) => all.filter((st) => st.region !== r.id));
+      delete coverage.current[r.id];
+      sparkle(r);
+      if (r.id !== target.id) return;
+      setBusy(true);
+      await handleCorrectAnswer(targetColor, onCorrect, () => {
+        setStep((n) => n + 1);
+        setBusy(false);
+      });
+    },
+    [target, targetColor, sparkle, handleCorrectAnswer, onCorrect]
+  );
+
+  /** A finger lands on a part: may it be painted? (says why not, if not) */
+  const startOn = useCallback(
+    async (r: Region): Promise<boolean> => {
+      if (busy) return false;
       if (!crayon) {
         say('Pick a crayon first!');
         triggerNudge();
-        return;
+        return false;
       }
-      const isQuest = picture.quest.includes(r.id);
-      if (!isQuest) {
-        // Free coloring: any color, just for fun
-        setFills((f) => ({ ...f, [r.id]: CRAYONS[crayon] }));
-        sparkle(r);
-        return;
-      }
+      if (!picture.quest.includes(r.id)) return true; // free coloring: any color, just for fun
       if (r.id !== target.id) {
         const done = !!fills[r.id];
         say(done ? `You already colored ${r.name.toLowerCase()}! Now find ${target.name.toLowerCase()}.` : `That's ${r.name.toLowerCase()}! Find ${target.name.toLowerCase()}.`);
         setFindHelp(true);
-        return;
+        return false;
       }
+      if (crayon === targetColor) return true;
+      // Wrong crayon: a splash of it, then it washes off to try again
       setBusy(true);
       setFills((f) => ({ ...f, [r.id]: CRAYONS[crayon] }));
-      if (crayon === targetColor) {
-        sparkle(r);
-        await handleCorrectAnswer(targetColor, onCorrect, () => {
-          setStep((n) => n + 1);
-          setBusy(false);
-        });
-      } else {
-        answerHint.noteMiss();
-        await handleWrongAnswer(crayon, onWrong, prompt);
-        // Wash the wrong color off so they can try again
-        setFills((f) => {
-          const next = { ...f };
-          delete next[r.id];
-          return next;
-        });
-        setCrayon(null);
-        setBusy(false);
+      answerHint.noteMiss();
+      await handleWrongAnswer(crayon, onWrong, prompt);
+      setFills((f) => {
+        const next = { ...f };
+        delete next[r.id];
+        return next;
+      });
+      setCrayon(null);
+      setBusy(false);
+      return false;
+    },
+    [busy, crayon, picture.quest, target, targetColor, fills, handleWrongAnswer, onWrong, prompt, answerHint, triggerNudge]
+  );
+
+  // The stroke being painted: which part, which grid samples it has covered
+  const paint = useRef<{ region: Region; color: ColorName; key: number; pts: string[]; covered: Set<number>; width: number; done: boolean } | null>(null);
+  const frame = useRef<number | null>(null);
+  const strokeKey = useRef(0);
+
+  const flushStroke = useCallback(() => {
+    frame.current = null;
+    const p = paint.current;
+    if (!p) return;
+    const d = p.pts.length === 1 ? `${p.pts[0]} l0.1 0` : p.pts.join(' ');
+    setStrokes((all) => {
+      const rest = all.filter((st) => st.key !== p.key);
+      return [...rest, { key: p.key, region: p.region.id, color: CRAYONS[p.color], d, width: p.width }];
+    });
+  }, []);
+
+  const toPicture = (x: number, y: number) => [x / (canvasW / 300), y / (canvasW / 300)] as const;
+
+  const dab = useCallback(
+    (px: number, py: number, first: boolean) => {
+      const p = paint.current;
+      if (!p || p.done) return;
+      p.pts.push(`${first ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`);
+      const samples = paintMap.samples[p.region.id];
+      const r2 = (p.width / 2) * (p.width / 2);
+      for (let k = 0; k < samples.length; k++) {
+        const dx = samples[k][0] - px;
+        const dy = samples[k][1] - py;
+        if (dx * dx + dy * dy <= r2) p.covered.add(k);
+      }
+      if (frame.current == null) frame.current = requestAnimationFrame(flushStroke);
+      if (p.covered.size >= samples.length * doneWhilePainting(samples.length)) {
+        p.done = true;
+        void finishRegion(p.region, p.color);
       }
     },
-    [busy, crayon, picture.quest, target, targetColor, fills, sparkle, handleCorrectAnswer, handleWrongAnswer, onCorrect, onWrong, prompt, answerHint, triggerNudge]
+    [paintMap, flushStroke, finishRegion]
   );
+
+  const fingerDown = useCallback(
+    async (x: number, y: number) => {
+      const [px, py] = toPicture(x, y);
+      const id = paintMap.regionAt(px, py);
+      const r = id ? regionsById[id] : null;
+      paint.current = null;
+      if (!r || !(await startOn(r)) || !crayon) return;
+      const prev = coverage.current[r.id];
+      const covered = prev && prev.color === crayon ? prev.covered : new Set<number>();
+      coverage.current[r.id] = { color: crayon, covered };
+      const width = brushFor(paintMap.samples[r.id].length);
+      paint.current = { region: r, color: crayon, key: ++strokeKey.current, pts: [], covered, width, done: false };
+      dab(px, py, true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [paintMap, regionsById, startOn, crayon, dab, canvasW]
+  );
+
+  const fingerMove = useCallback(
+    (x: number, y: number) => {
+      if (!paint.current) return;
+      const [px, py] = toPicture(x, y);
+      dab(px, py, false);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dab, canvasW]
+  );
+
+  const fingerUp = useCallback(() => {
+    const p = paint.current;
+    paint.current = null;
+    if (!p || p.done) return;
+    const n = paintMap.samples[p.region.id].length;
+    if (p.covered.size >= n * doneOnLift(n)) {
+      p.done = true;
+      void finishRegion(p.region, p.color);
+    }
+  }, [paintMap, finishRegion]);
+
+  const brushGesture = Gesture.Pan()
+    .runOnJS(true)
+    .minDistance(0)
+    .maxPointers(1)
+    .onBegin((e) => void fingerDown(e.x, e.y))
+    .onUpdate((e) => fingerMove(e.x, e.y))
+    .onFinalize(() => fingerUp());
 
   const pickCrayon = (c: ColorName) => {
     if (busy) return;
@@ -196,14 +312,19 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
         <View style={[coloringStyles.paper, { width: canvasW + 12, padding: 6, borderRadius: s(20) }]}>
-          <PictureArt
-            picture={picture}
-            fills={fills}
-            width={canvasW}
-            onTapRegion={(r) => void tapRegion(r)}
-            glowRegion={glowTarget ? target : null}
-            glow={glow}
-          />
+          <GestureDetector gesture={brushGesture}>
+            <View collapsable={false}>
+              <PictureArt
+                picture={picture}
+                fills={fills}
+                width={canvasW}
+                glowRegion={glowTarget ? target : null}
+                glow={glow}
+                glowColor={glowColor}
+                strokes={strokes}
+              />
+            </View>
+          </GestureDetector>
           {sparkleAt && (
             <Sparkle key={sparkleAt.key} x={6 + sparkleAt.x * sx} y={6 + sparkleAt.y * sx} size={s(30)} />
           )}
@@ -213,7 +334,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
         </View>
 
         <Text style={[styles.stepHint, { fontSize: s(15) }]}>
-          {crayon ? `👆 Now tap ${target.name.toLowerCase()}!` : '👇 Pick a crayon'}
+          {crayon ? `☝️ Paint ${target.name.toLowerCase()} with your finger!` : '👇 Pick a crayon'}
         </Text>
 
         <View style={[coloringStyles.crayonBox, { flexWrap: 'nowrap', gap: crayonGap, paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
