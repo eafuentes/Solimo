@@ -144,7 +144,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const below = crayonSize * 2.1 + crayonSize * 0.35 + s(20) + s(48) + 36; // crayons, lift, box, hint row
   const above = s(56) + 20 + s(26) * 2.6 + 16; // top bar, question (up to two lines)
   const fitH = layout.height - insets.top - insets.bottom - above - below - s(12) * 1.4 - 24 - 40;
-  const canvasW = Math.round(Math.max(200, Math.min(layout.width - layout.gutter * 2 - 8, fitH * 1.25, 640)));
+  const canvasW = Math.round(Math.max(200, Math.min(layout.width - layout.gutter * 2 - 8, fitH * 1.25, 900)));
 
   const glow = useGlow(glowTarget || blanks.length > 0, step);
 
