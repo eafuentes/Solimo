@@ -3,6 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, Pressable, Animated, Pl
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
+import { GestureDetector, ScrollView as GestureScrollView } from 'react-native-gesture-handler';
 import { Text } from '@/components/Text';
 import { useLayout } from '@/lib/layout';
 import { isSpeaking, say, stopSpeaking } from '@/lib/speech';
@@ -18,6 +19,7 @@ import {
   type Region,
 } from '@/components/games/coloring/pictures';
 import { BLANK, Crayon, PictureArt, Sparkle, coloringStyles } from '@/components/games/coloring/parts';
+import { useFingerPaint } from '@/components/games/coloring/useFingerPaint';
 
 const RAINBOW = 'rainbow';
 
@@ -177,7 +179,7 @@ function Easel({
   const praisedFull = useRef(false);
 
   useEffect(() => {
-    void say(`Let's color ${picture.title}! Pick a crayon, then tap the picture.`, 'chat');
+    void say(`Let's color ${picture.title}! Pick a crayon, then paint with your finger!`, 'chat');
   }, [picture.title]);
 
   // Save as they go (lightly debounced), so nothing is ever lost
@@ -201,10 +203,9 @@ function Easel({
     }
   }, [allColored, done]);
 
-  const paint = useCallback(
-    (r: Region) => {
-      const color =
-        crayon === RAINBOW ? RAINBOW_CYCLE[rainbowStep.current++ % RAINBOW_CYCLE.length] : crayon;
+  /** A part is painted enough: it fills in (and can be undone) */
+  const fillRegion = useCallback(
+    (r: Region, color: string) => {
       if (fills[r.id] === color) return;
       setHistory((h) => [...h.slice(-29), fills]);
       setFills((f) => ({ ...f, [r.id]: color }));
@@ -212,11 +213,15 @@ function Easel({
       setConfirmClear(false);
       if (Platform.OS !== 'web') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     },
-    [crayon, fills]
+    [fills]
   );
 
   const undo = () => {
-    if (history.length === 0) return;
+    if (history.length === 0) {
+      clearStrokes();
+      return;
+    }
+    clearStrokes();
     setFills(history[history.length - 1]);
     setHistory(history.slice(0, -1));
   };
@@ -230,12 +235,13 @@ function Easel({
     setConfirmClear(false);
     setHistory((h) => [...h.slice(-29), fills]);
     setFills({});
+    clearStrokes();
     praisedFull.current = false;
   };
 
   const finish = () => {
     if (colored === 0) {
-      void say('Color something first! Pick a crayon and tap the picture.', 'gentle');
+      void say('Color something first! Pick a crayon and paint the picture.', 'gentle');
       return;
     }
     setDone(true);
@@ -267,6 +273,15 @@ function Easel({
       : Math.min(layout.width - sidePad * 2 - 12, (availH - boxH) * 1.25, 760)
   );
   const sx = canvasW / 300;
+
+  const { gesture, strokes, clearStrokes } = useFingerPaint({
+    picture,
+    canvasW,
+    // The magic crayon paints each part the next color of the rainbow
+    begin: () => (crayon === RAINBOW ? RAINBOW_CYCLE[rainbowStep.current++ % RAINBOW_CYCLE.length] : crayon),
+    complete: fillRegion,
+  });
+
 
   const crayonBox = (
     <View
@@ -315,28 +330,34 @@ function Easel({
         <View style={{ width: s(44) }} />
       </View>
 
-      <ScrollView
+      {/* A gesture-handler scroll view: painting on the picture wins over scrolling */}
+      <GestureScrollView
         contentContainerStyle={{ paddingHorizontal: sidePad, paddingBottom: s(16), alignItems: 'center' }}
         showsVerticalScrollIndicator={false}
+        bounces={false}
       >
         <View style={{ flexDirection: side ? 'row' : 'column', alignItems: side ? 'flex-start' : 'center', gap: s(20) }}>
           <View style={{ alignItems: 'center' }}>
             <View style={[coloringStyles.paper, { padding: 6, borderRadius: s(20) }]}>
-              <PictureArt picture={picture} fills={fills} width={canvasW} onTapRegion={paint} />
+              <GestureDetector gesture={gesture}>
+                <View collapsable={false}>
+                  <PictureArt picture={picture} fills={fills} width={canvasW} strokes={strokes} />
+                </View>
+              </GestureDetector>
               {sparkleAt && (
                 <Sparkle key={sparkleAt.key} x={6 + sparkleAt.x * sx} y={6 + sparkleAt.y * sx} size={s(30)} />
               )}
             </View>
 
             <View style={[styles.toolbar, { gap: s(10), marginTop: s(12) }]}>
-              <ToolButton label="↩️ Undo" onPress={undo} disabled={history.length === 0} s={s} />
+              <ToolButton label="↩️ Undo" onPress={undo} disabled={history.length === 0 && strokes.length === 0} s={s} />
               <ToolButton label={confirmClear ? '🧽 Sure?' : '🧽 Clear'} onPress={clearAll} s={s} />
               <ToolButton label="✅ I'm done!" onPress={finish} primary s={s} />
             </View>
           </View>
           {crayonBox}
         </View>
-      </ScrollView>
+      </GestureScrollView>
 
       {showDone && (
         <DoneOverlay picture={picture} fills={fills} onKeepColoring={() => setShowDone(false)} onGallery={onClose} />
