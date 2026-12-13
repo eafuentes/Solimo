@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { View, StyleSheet, Animated, TouchableOpacity } from 'react-native';
 import { Text } from '@/components/Text';
@@ -13,9 +13,9 @@ import { useLayout } from '@/lib/layout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isSpeaking, say as narrate } from '@/lib/speech';
 import { CRAYONS, ColorName, MIXES, OPPOSITES, PICTURES, Region } from './coloring/pictures';
-import { Crayon, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
+import { BLANK, Crayon, PictureArt, Sparkle, coloringStyles, useGlow } from './coloring/parts';
 import { useFingerPaint } from './coloring/useFingerPaint';
-import { saveStudioArt } from '@/lib/studio';
+import { getStudioGallery, saveStudioArt } from '@/lib/studio';
 
 interface ColoringGameProps {
   ageBand: AgeBand;
@@ -167,16 +167,24 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     [free, target, targetColor, sparkle, handleCorrectAnswer, onCorrect]
   );
 
+  // Timers of the finishing party, stopped if the child leaves before it ends
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
   /** The picture is done: celebrate it, keep it in the gallery, end the quest */
   const finishPicture = useCallback(
     (allColored: boolean) => {
       if (finished) return;
       setFinished(true);
       setCrayon(null);
-      void saveStudioArt(picture.id, { fills, done: true });
-      picture.regions.forEach((r, i) => setTimeout(() => sparkle(r), i * 120));
+      // Into the Studio gallery, unless they already colored this one there
+      void getStudioGallery().then((g) => {
+        const mine = g[picture.id];
+        if (!mine || !Object.values(mine.fills).some((c) => c !== BLANK)) void saveStudioArt(picture.id, { fills, done: true });
+      });
+      picture.regions.forEach((r, i) => timers.current.push(setTimeout(() => sparkle(r), i * 120)));
       void narrate(allColored ? 'You finished the whole picture! It looks so pretty!' : 'What a beautiful picture!', 'praise');
-      setTimeout(() => onPictureDone?.(), 2600);
+      timers.current.push(setTimeout(() => onPictureDone?.(), 2600));
     },
     [finished, picture, fills, sparkle, onPictureDone]
   );

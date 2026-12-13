@@ -186,7 +186,11 @@ export default function ActivityScreen() {
     [comboAnim]
   );
 
+  // Once per quest: the picture's own "done" can arrive after the back button already ended it
+  const questCompleted = useRef(false);
   const completeQuest = useCallback(async () => {
+    if (questCompleted.current) return;
+    questCompleted.current = true;
     stopSpeaking();
     setFinishingPicture(false);
     await markCompletedToday();
@@ -344,6 +348,7 @@ export default function ActivityScreen() {
     const resetForReplay = async () => {
       stopSpeaking();
       setSessionComplete(false);
+      questCompleted.current = false;
       correctCountRef.current = 0;
       comboRef.current = 0;
       setCorrectCount(0);
@@ -451,7 +456,9 @@ export default function ActivityScreen() {
         ]}
       >
         <TouchableOpacity
-          onPress={() => router.back()}
+          // Coloring, every asked part done: leaving now still counts (the stop,
+          // the sticker) rather than throwing the quest away
+          onPress={() => (finishingPicture ? void completeQuest() : router.back())}
           style={[styles.backButton, { width: s(56), height: s(56), borderRadius: s(14) }]}
           activeOpacity={0.6}
           accessibilityRole="button"

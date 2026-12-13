@@ -64,10 +64,12 @@ export default function RootLayout() {
         >
           <Stack.Screen name="index" options={{ title: 'Solimo' }} />
           <Stack.Screen name="onboarding" options={{ title: 'Welcome', gestureEnabled: false }} />
-          <Stack.Screen name="activity" options={{ title: 'Activity', animation: 'fade' }} />
+          {/* No edge swipe back from a game or the easel: a finger painting or
+              dragging near the left edge must not leave by accident */}
+          <Stack.Screen name="activity" options={{ title: 'Activity', animation: 'fade', gestureEnabled: false }} />
           <Stack.Screen name="playground" options={{ title: 'Free Play' }} />
           <Stack.Screen name="stickers" options={{ title: 'Sticker Book' }} />
-          <Stack.Screen name="studio" options={{ title: 'Coloring Studio' }} />
+          <Stack.Screen name="studio" options={{ title: 'Coloring Studio', gestureEnabled: false }} />
           <Stack.Screen name="shop" options={{ title: 'Explorer Shop' }} />
           <Stack.Screen name="voice" options={{ title: "Kaiten's voice" }} />
           <Stack.Screen name="map" options={{ title: 'Island map' }} />
