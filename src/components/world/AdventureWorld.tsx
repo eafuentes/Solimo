@@ -3,6 +3,7 @@ import { Animated, Easing, Image, Platform, Pressable, StyleSheet, TouchableOpac
 import { ScrollView } from 'react-native-gesture-handler';
 import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop as GradStop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Text } from '@/components/Text';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import { currentStop, type DailyPath } from '@/lib/dailyPath';
@@ -85,6 +86,8 @@ let peeked = false;
 let announcedFresh: string | undefined;
 /** Kaiten mentions the sunset / the night once per app launch */
 let saidTime = false;
+/** The day-done sunset plays once a day (kept, so a relaunch doesn't replay it) */
+const DAY_DONE_KEY = 'solimo_dayDoneShown';
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 type Pt = { x: number; y: number };
@@ -126,9 +129,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const H = height;
   const worldW = W * 3;
   const u = Math.min(W, H);
-  const clock = useTimeOfDay();
-  // Everything done today: the meadow settles into evening (fireflies come out)
-  const time = dayDone && clock === 'day' ? 'sunset' : clock;
+  const time = useTimeOfDay();
 
   // ---- Trail (middle zone)
   const suggested = currentStop(path);
@@ -502,13 +503,13 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
 
   // Kaiten notices the sunset or the night
   useEffect(() => {
-    if (saidTime || clock === 'day' || !camp || !active) return;
+    if (saidTime || time === 'day' || !camp || !active) return;
     const t = setTimeout(() => {
       saidTime = true;
-      void say(clock === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false });
+      void say(time === 'night' ? "It's night time! Look, fireflies!" : 'The sun is going down. So pretty!', 'chat', { interrupt: false });
     }, 6000);
     return () => clearTimeout(t);
-  }, [clock, camp, active]);
+  }, [time, camp, active]);
 
   // ---- Guiding: the next thing to do, shown by going there
   const chestWaiting = allDone && !path.chestOpened;
@@ -534,13 +535,54 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path.chestOpened]);
-  // The whole day is done: the backpack bounces, building the town is next
+  // The whole day is done (once a day): a little sunset with fireflies, then daylight again
+  const dusk = useRef(new Animated.Value(0)).current;
+  const [celebrating, setCelebrating] = useState(false);
   const toldDayDone = useRef(false);
   useEffect(() => {
     if (!dayDone || !active || toldDayDone.current) return;
     toldDayDone.current = true;
-    const t = setTimeout(() => setBagBump((k) => k + 1), 2500);
+    let cancelled = false;
+    void AsyncStorage.getItem(DAY_DONE_KEY).then((shown) => {
+      if (cancelled || shown === path.date) return;
+      void AsyncStorage.setItem(DAY_DONE_KEY, path.date);
+      setCelebrating(true);
+      Animated.sequence([
+        Animated.timing(dusk, { toValue: 1, duration: 2000, useNativeDriver: true }),
+        Animated.delay(9000),
+        Animated.timing(dusk, { toValue: 0, duration: 3000, useNativeDriver: true }),
+      ]).start(() => setCelebrating(false));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [dayDone, active, dusk, path.date]);
+  // ...and each time home shows, Kaiten leads the way to what's left at camp
+  // (as he says: a piece to build, or a new town piece in the backpack)
+  const ledToCamp = useRef(false);
+  // The camp reloads as home shows: read the newest one when it's time to go
+  const campNow = useRef(camp);
+  campNow.current = camp;
+  useEffect(() => {
+    if (!active) {
+      ledToCamp.current = false;
+      return;
+    }
+    if (!dayDone || ledToCamp.current) return;
+    ledToCamp.current = true;
+    const t = setTimeout(() => {
+      const camp = campNow.current;
+      if (!activeRef.current || !camp) return;
+      const b = currentBuild(camp);
+      if (camp.pieces > 0 && b) {
+        const site = siteOf(b.id);
+        walkTo({ x: site.x + site.size * 0.62, y: site.y + 8 });
+      } else if (camp.cityFresh) {
+        setBagBump((k) => k + 1);
+      }
+    }, 2500);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dayDone, active]);
 
   const markExplored = () => {
@@ -1037,7 +1079,11 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
           {/* Evening and night: the meadow dims, the campfire and windows glow, fireflies come out */}
           {TINT[time] && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: TINT[time] as string }]} />}
           {time !== 'day' && <Glow x={0.46 * W} y={0.93 * H - Math.min(0.17 * W, 0.12 * H) * 0.4} r={Math.min(0.17 * W, 0.12 * H) * (time === 'night' ? 2.4 : 1.6)} />}
-          {(time === 'night' || dayDone) &&
+          {/* The day-done sunset, in daylight: comes and goes */}
+          {celebrating && time === 'day' && (
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255, 110, 40, 0.24)', opacity: dusk }]} />
+          )}
+          {(time === 'night' || celebrating) &&
             FIREFLIES.map((f, i) => <Firefly key={`ff${i}`} x={f.x * worldW} y={f.y * H} range={u * 0.08} seed={i} />)}
 
           {/* What the child placed */}

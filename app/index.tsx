@@ -12,7 +12,7 @@ import { isOnboardingDone } from '@/lib/storage';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
 import { getIslandByActivityId } from '@/lib/islandMeta';
-import { addBuildPiece, currentBuild } from '@/lib/camp';
+import { addBuildPiece, currentBuild, getCamp } from '@/lib/camp';
 import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, type DailyPath } from '@/lib/dailyPath';
 import { useLayout } from '@/lib/layout';
 import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
@@ -40,6 +40,8 @@ export default function HomeScreen() {
   const [path, setPath] = useState<DailyPath | null>(null);
   /** Palm Island's chest is open too: everything is done for today */
   const [palmDone, setPalmDone] = useState(false);
+  /** What's waiting at camp, for what Kaiten suggests once the day is done */
+  const [campWaiting, setCampWaiting] = useState<'build' | 'town' | null>(null);
   const [balance, setBalance] = useState(0);
   const [stickerCount, setStickerCount] = useState(0);
   const [gateVisible, setGateVisible] = useState(false);
@@ -58,9 +60,16 @@ export default function HomeScreen() {
       router.replace('/onboarding');
       return;
     }
-    const [p, palm, tickets, stickers] = await Promise.all([getDailyPath(), getDailyPath('palm'), getTickets(), getStickerCollection()]);
+    const [p, palm, tickets, stickers, camp] = await Promise.all([
+      getDailyPath(),
+      getDailyPath('palm'),
+      getTickets(),
+      getStickerCollection(),
+      getCamp(),
+    ]);
     setPath(p);
     setPalmDone(palm.chestOpened);
+    setCampWaiting(camp.pieces > 0 && currentBuild(camp) ? 'build' : camp.cityFresh ? 'town' : null);
     setBalance(tickets.balance);
     setStickerCount(countOwned(stickers));
     setCampKey((k) => k + 1);
@@ -108,14 +117,19 @@ export default function HomeScreen() {
   // What Kaiten says, for where the child is on the trail
   const line = useMemo(() => {
     if (!path) return '';
-    if (dayDone) return "We did everything today! Let's build our town, and come back tomorrow for new treasure!";
+    if (dayDone) {
+      // Only suggest what there really is to do
+      if (campWaiting === 'build') return "We did everything today! Follow me to camp, and let's build with your new piece! Come back tomorrow for new treasure!";
+      if (campWaiting === 'town') return "We did everything today! Open the backpack, and put your new town piece on the meadow! Come back tomorrow for new treasure!";
+      return 'We did everything today! You can play in our meadow. Come back tomorrow for a new adventure!';
+    }
     if (path.chestOpened) return "You found the treasure! Now tap the boat, and let's sail to Palm Island!";
     if (allDone) return 'You did all the games! Follow me to the treasure chest!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
     if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
     return `Yay! ${left === 1 ? 'One more game' : `${left} more games`}, and we can open the treasure chest!`;
-  }, [path, next, allDone, dayDone]);
+  }, [path, next, allDone, dayDone, campWaiting]);
 
   // Say it whenever the trail is shown or changes
   useEffect(() => {

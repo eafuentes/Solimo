@@ -117,7 +117,9 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   const colorNamed = !/MIXED|OPPOSITE/.test(prompt);
   const glowColor = colorNamed && !free ? CRAYONS[targetColor] : '#F59E0B';
 
-  useEffect(() => speakQuestion(prompt), [prompt, speakQuestion]);
+  // Said, not just shown: he can't read the button, but he knows green
+  const spoken = free ? "Now color the rest any way you like! When you're all done, tap the green button!" : prompt;
+  useEffect(() => speakQuestion(spoken), [spoken, speakQuestion]);
 
   // The crayon box: the right color plus others; more crayons at higher levels
   const crayons = useMemo(() => {
@@ -236,6 +238,27 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     complete: (r, color) => void finishRegion(r, color),
   });
 
+  // Finishing the picture and the finger has stopped for a while: the green
+  // button bounces, a hand points at it, and Kaiten says it (once)
+  const [nudgeDone, setNudgeDone] = useState(false);
+  const saidNudge = useRef(false);
+  useEffect(() => {
+    setNudgeDone(false);
+    if (!free || finished) return;
+    const t = setTimeout(() => {
+      setNudgeDone(true);
+      if (!saidNudge.current) {
+        saidNudge.current = true;
+        void narrate('All done? Tap the green button!', 'chat', { interrupt: false });
+      }
+    }, 12000);
+    return () => clearTimeout(t);
+    // Any painting (a stroke growing, a part filling in) starts the wait over
+  }, [free, finished, fills, strokes, crayon]);
+  useEffect(() => {
+    saidNudge.current = false;
+  }, [picture.id]);
+
   const pickCrayon = (c: ColorName) => {
     if (busy) return;
     setCrayon(c);
@@ -249,7 +272,7 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
     <GameScrollContainer backgroundColor="#FFF9E6" grow={false}>
       <View style={styles.headerSection}>
         <QuestionText style={styles.questionText}>{prompt}</QuestionText>
-        <VoiceButton text={prompt} style={styles.voiceButton} />
+        <VoiceButton text={spoken} style={styles.voiceButton} />
       </View>
 
       <Animated.View style={{ opacity: contentOpacity, width: '100%', alignItems: 'center' }}>
@@ -277,7 +300,8 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
         </View>
 
         <View style={[styles.hintRow, { height: s(48) }]}>
-          <Text style={[styles.stepHint, { fontSize: s(15) }]}>
+          {/* While the hand points at the button, it has the row to itself */}
+          {!(free && nudgeDone && !finished) && <Text style={[styles.stepHint, { fontSize: s(15) }]}>
             {finished
               ? '🎉 All done!'
               : free
@@ -287,18 +311,8 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
                 : crayon
                   ? `☝️ Paint ${target.name.toLowerCase()} with your finger!`
                   : '👇 Pick a crayon'}
-          </Text>
-          {free && !finished && (
-            <TouchableOpacity
-              onPress={() => finishPicture(false)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="I'm done!"
-              style={[styles.doneButton, { height: s(44), paddingHorizontal: s(16), borderRadius: s(22) }]}
-            >
-              <Text style={[styles.doneText, { fontSize: s(16) }]}>✓ I'm done!</Text>
-            </TouchableOpacity>
-          )}
+          </Text>}
+          {free && !finished && <DoneButton nudge={nudgeDone} onPress={() => finishPicture(false)} s={s} />}
         </View>
 
         <View style={[coloringStyles.crayonBox, { flexWrap: 'nowrap', gap: crayonGap, paddingVertical: s(10), paddingHorizontal: s(12), borderRadius: s(18) }]}>
@@ -319,6 +333,54 @@ export function ColoringGame({ ageBand, difficulty, sessionRound = 1, onCorrect,
   );
 }
 
+/** The big green "I'm done!" button; when nudged it bounces and a hand points at it */
+function DoneButton({ nudge, onPress, s }: { nudge: boolean; onPress: () => void; s: (n: number) => number }) {
+  const bounce = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!nudge) {
+      bounce.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounce, { toValue: 1, duration: 420, useNativeDriver: true }),
+        Animated.timing(bounce, { toValue: 0, duration: 420, useNativeDriver: true }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [nudge, bounce]);
+  return (
+    <View style={styles.doneWrap}>
+      {nudge && (
+        <Animated.Text
+          style={{
+            fontSize: s(30),
+            marginRight: s(4),
+            transform: [{ translateX: bounce.interpolate({ inputRange: [0, 1], outputRange: [0, s(10)] }) }],
+          }}
+        >
+          👉
+        </Animated.Text>
+      )}
+      <Animated.View style={{ transform: [{ scale: bounce.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) }] }}>
+        <TouchableOpacity
+          onPress={onPress}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="I'm done!"
+          style={[styles.doneButton, { height: s(48), paddingLeft: s(6), paddingRight: s(16), borderRadius: s(24), gap: s(8) }]}
+        >
+          <View style={[styles.doneCheck, { width: s(36), height: s(36), borderRadius: s(18) }]}>
+            <Text style={[styles.doneCheckMark, { fontSize: s(22) }]}>✓</Text>
+          </View>
+          <Text style={[styles.doneText, { fontSize: s(16) }]}>I'm done!</Text>
+        </TouchableOpacity>
+      </Animated.View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   headerSection: {
     flexDirection: 'row',
@@ -333,13 +395,17 @@ const styles = StyleSheet.create({
   pictureTitle: { marginTop: 4, color: '#64748B', fontWeight: '800' },
   hintRow: { marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   stepHint: { fontWeight: '900', color: '#1E293B', textAlign: 'center' },
+  doneWrap: { flexDirection: 'row', alignItems: 'center' },
   doneButton: {
+    flexDirection: 'row',
     backgroundColor: '#22C55E',
     borderWidth: 3,
     borderColor: '#15803D',
     justifyContent: 'center',
     alignItems: 'center',
   },
+  doneCheck: { backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' },
+  doneCheckMark: { color: '#16A34A', fontWeight: '900' },
   doneText: { color: '#FFFFFF', fontWeight: '900' },
 });
 
