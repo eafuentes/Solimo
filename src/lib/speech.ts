@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as Speech from 'expo-speech';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { recordingFor } from './voiceLines';
+import { kaitenClipsFor } from './kaitenVoice';
 
 /**
  * Single entry point for spoken narration.
@@ -223,21 +224,41 @@ async function afterStopGap(): Promise<void> {
   if (left > 0) await sleep(left);
 }
 
-/** Play a recording for utterance id; resolves the utterance when it ends */
-function playClip(uri: string, id: number) {
+/**
+ * Play clips one after another for utterance id (a recording, or Kaiten's
+ * recorded sentences); resolves the utterance when the last one ends.
+ */
+function playClips(sources: Array<string | number>, id: number) {
+  let i = 0;
+  const playNext = () => {
+    if (current?.id !== id) return; // interrupted: whoever took over stopped the player
+    if (i >= sources.length) {
+      clipPlaying = false;
+      endUtterance(id);
+      return;
+    }
+    playOne(sources[i++], id, playNext);
+  };
+  playNext();
+}
+
+function playOne(source: string | number, id: number, next: () => void) {
+  let ended = false;
   const end = () => {
+    if (ended) return;
+    ended = true;
     clearTimeout(fallback);
     sub?.remove();
-    if (current?.id === id) clipPlaying = false;
-    endUtterance(id);
+    next();
   };
-  // Recordings are short; never leave the game waiting on a stuck player
+  // Clips are short; never leave the game waiting on a stuck player
   const fallback = setTimeout(end, 12000);
   let sub: { remove: () => void } | undefined;
   try {
+    const src = typeof source === 'string' ? { uri: source } : source;
     // Keep the audio session on when it ends (see KEEP_SESSION in sfx.ts)
-    if (!clipPlayer) clipPlayer = createAudioPlayer({ uri }, { keepAudioSessionActive: true });
-    else clipPlayer.replace({ uri });
+    if (!clipPlayer) clipPlayer = createAudioPlayer(src, { keepAudioSessionActive: true });
+    else clipPlayer.replace(src);
     clipPlayer.volume = 1;
     sub = clipPlayer.addListener('playbackStatusUpdate', (st) => {
       if (st.didJustFinish) end();
@@ -311,11 +332,12 @@ export async function say(text: string, mood: VoiceMood = 'chat', options: SayOp
     return;
   }
 
-  // His own voice, if he recorded this line
-  const clip = recordingFor(line);
-  if (clip) {
+  // His own voice, if he recorded this line; else Kaiten's recorded voice
+  const own = recordingFor(line);
+  const clips = own ? [own] : kaitenClipsFor(line);
+  if (clips) {
     current.speaking = true;
-    playClip(clip, id);
+    playClips(clips, id);
     await finished;
     return;
   }

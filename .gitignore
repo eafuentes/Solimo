@@ -15,3 +15,4 @@ coverage/
 
 # Local secrets (AI voice API key and similar): never committed
 .env*
+scripts/voice/.out.cjs
