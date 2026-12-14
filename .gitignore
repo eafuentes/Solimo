@@ -12,3 +12,6 @@ build/
 .next/
 .turbo/
 coverage/
+
+# Local secrets (AI voice API key and similar): never committed
+.env*

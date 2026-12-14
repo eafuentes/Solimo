@@ -65,7 +65,11 @@ const NOVELTY = /bubbles|bells|boing|whisper|zarvox|trinoids|albert|bad news|goo
 
 let chosenVoice: string | undefined;
 let chosenVoiceIsNice = false;
-/** A man's voice lifted this much sounds like a young boy; a woman's voice is left as it is */
+/**
+ * A man's voice lifted a little sounds younger; a woman's voice is left as it is.
+ * Kept small on purpose: lifting a system voice further (it once was ~1.3–1.4
+ * with the moods) is exactly what makes it sound robotic and squeaky.
+ */
 let pitchLift = 1;
 
 function isBoyVoice(v: Speech.Voice): boolean {
@@ -111,7 +115,7 @@ export async function initVoice(): Promise<void> {
     chosenVoice = best?.v.identifier;
     const id = best?.v.identifier.toLowerCase() ?? '';
     chosenVoiceIsNice = !!best && isBoyVoice(best.v) && (id.includes('premium') || id.includes('enhanced') || best.v.quality === Speech.VoiceQuality.Enhanced);
-    pitchLift = best && isBoyVoice(best.v) ? 1.22 : 1;
+    pitchLift = best && isBoyVoice(best.v) ? 1.1 : 1;
   } catch {
     chosenVoice = undefined;
   }
@@ -134,13 +138,17 @@ export function hasNiceVoice(): boolean {
 
 export type VoiceMood = 'question' | 'praise' | 'gentle' | 'count' | 'chat';
 
-/** rate 1 = the platform's normal speed. Slightly slow and barely lifted sounds warm, not squeaky. */
+/**
+ * rate 1 = the platform's normal speed. Slightly slow and barely lifted sounds
+ * warm, not squeaky. With the boy lift on top, every mood stays within about
+ * 1.13–1.21: a natural range, where the old 1.29–1.43 sounded synthetic.
+ */
 const MOODS: Record<VoiceMood, { pitch: number; rate: number }> = {
-  question: { pitch: 1.1, rate: 0.9 },
-  praise: { pitch: 1.17, rate: 0.97 },
-  gentle: { pitch: 1.06, rate: 0.88 },
-  count: { pitch: 1.12, rate: 1.0 },
-  chat: { pitch: 1.1, rate: 0.93 },
+  question: { pitch: 1.05, rate: 0.92 },
+  praise: { pitch: 1.1, rate: 0.98 },
+  gentle: { pitch: 1.03, rate: 0.9 },
+  count: { pitch: 1.06, rate: 1.0 },
+  chat: { pitch: 1.05, rate: 0.95 },
 };
 
 /**
