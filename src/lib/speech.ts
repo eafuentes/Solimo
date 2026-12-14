@@ -45,6 +45,12 @@ export function toSpeakable(text: string): string {
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2300}-\u{23FF}\u{FE0F}\u{200D}\u{20E3}]/gu, '')
     // "BLUE + YELLOW": all-caps words can be spelled out letter by letter
     .replace(/\b[A-Z]{2,}\b/g, (w) => w.toLowerCase())
+    // Math reads as math: "63 + 24" is "63 plus 24", never "63 and 24"
+    .replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ')
+    .replace(/(\d)\s+[-−]\s+(?=\d)/g, '$1 minus ')
+    .replace(/(\d)\s*×\s*(?=\d)/g, '$1 times ')
+    .replace(/(\d)\s*÷\s*(?=\d)/g, '$1 divided by ')
+    // "BLUE + YELLOW mixed": colors mix "and"
     .replace(/\s\+\s/g, ' and ')
     .replace(/\s+([?!.,])/g, '$1')
     .replace(/\s{2,}/g, ' ')
