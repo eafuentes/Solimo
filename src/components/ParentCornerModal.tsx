@@ -30,6 +30,8 @@ import { getIslandByActivityId } from '@/lib/islandMeta';
 import { useRouter } from 'expo-router';
 import { RECORDABLE_GROUPS } from '@/lib/kaitenLines';
 import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
+import { testerFillPieces, testerFinishThrough, testerOpenTown } from '@/lib/camp';
+import { addBonusTickets } from '@/lib/tickets';
 
 const RECORDABLE = RECORDABLE_GROUPS.flatMap((g) => g.lines);
 
@@ -53,9 +55,19 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   const router = useRouter();
   useVoiceLinesVersion();
   const recorded = RECORDABLE.filter(hasRecording).length;
+  // Tester tools: hidden until the title is tapped 5 times
+  const [titleTaps, setTitleTaps] = useState(0);
+  const [testerNote, setTesterNote] = useState('');
+  const tester = titleTaps >= 5;
+  const testerAction = (note: string, run: () => Promise<unknown>) => async () => {
+    await run();
+    setTesterNote(`✓ ${note}`);
+  };
 
   useEffect(() => {
     if (visible) {
+      setTitleTaps(0);
+      setTesterNote('');
       Promise.all([getAgeBand(), isSoundEnabled(), isVoiceEnabled()]).then(([age, sound, voice]) => {
         setAgeBandLocal(age);
         setSoundEnabledLocal(sound);
@@ -128,7 +140,52 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
           ]}
         >
           <ScrollView contentContainerStyle={{ padding: s(24) }} bounces={false}>
-            <Text style={[styles.title, { fontSize: s(28) }]}>Parent Corner</Text>
+            <Text
+              style={[styles.title, { fontSize: s(28) }]}
+              onPress={() => setTitleTaps((n) => n + 1)}
+              suppressHighlighting
+            >
+              Parent Corner
+            </Text>
+
+            {tester && (
+              <View style={styles.testerBox}>
+                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>🧪 Tester tools</Text>
+                <Text style={[styles.switchHint, { fontSize: s(13), marginBottom: 6 }]}>
+                  Shortcuts for trying things out. Close this to see the changes on the meadow.
+                </Text>
+                {[
+                  { label: '🎒 Fill backpack with build pieces', note: 'Backpack filled for the current build', run: testerFillPieces },
+                  { label: '🌳 Finish the treehouse', note: 'Treehouse finished, rocket site is next', run: () => testerFinishThrough('treehouse') },
+                  { label: '🚀 Finish the rocket (tap it to fly)', note: 'Rocket finished, tap it on the meadow', run: () => testerFinishThrough('rocket') },
+                  { label: '🏰 Finish every build', note: 'All builds finished', run: () => testerFinishThrough('castle') },
+                  { label: '🏘️ Unlock all town pieces', note: 'Town pieces unlocked', run: testerOpenTown },
+                  { label: '🎟️ Add 100 tickets', note: '100 tickets added', run: () => addBonusTickets(100) },
+                ].map((t) => (
+                  <TouchableOpacity
+                    key={t.label}
+                    onPress={testerAction(t.note, t.run)}
+                    style={[styles.testerButton, { paddingVertical: s(10) }]}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={[styles.testerText, { fontSize: s(15) }]}>{t.label}</Text>
+                  </TouchableOpacity>
+                ))}
+                <TouchableOpacity
+                  onPress={() => {
+                    onClose();
+                    router.push('/space');
+                  }}
+                  style={[styles.testerButton, { paddingVertical: s(10) }]}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.testerText, { fontSize: s(15) }]}>🌌 Go to space now</Text>
+                </TouchableOpacity>
+                {!!testerNote && (
+                  <Text style={[styles.switchHint, { fontSize: s(13), marginTop: 6, color: '#047857' }]}>{testerNote}</Text>
+                )}
+              </View>
+            )}
 
             <Text style={[styles.sectionLabel, { fontSize: s(16) }]}>Age band</Text>
             <View style={styles.ageGrid}>
@@ -265,6 +322,9 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
 
 const styles = StyleSheet.create({
   voiceTip: { marginTop: 6, color: '#92400E' },
+  testerBox: { backgroundColor: '#F5F3FF', borderRadius: 16, padding: 14, marginBottom: 20, gap: 8 },
+  testerButton: { backgroundColor: 'white', borderRadius: 12, borderWidth: 2, borderColor: '#DDD6FE', paddingHorizontal: 12 },
+  testerText: { fontWeight: '700', color: '#4C1D95' },
   chevron: { color: '#94A3B8', fontWeight: '700' },
   overlay: {
     flex: 1,

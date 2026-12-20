@@ -279,3 +279,32 @@ export function motionOf(p: Pick<Placed, 'kind' | 'ref' | 'emoji'>): ThingMotion
   }
   return STICKER_MOTION[p.emoji] ?? 'still';
 }
+
+/* ---------- Tester tools (hidden in the Parent Corner) ---------- */
+
+/** Fills the backpack with every piece the current build still needs */
+export async function testerFillPieces(): Promise<CampState> {
+  return updateCamp((s) => {
+    const b = currentBuild(s);
+    if (b) s.pieces = b.pieces.length - s.built[b.id];
+  });
+}
+
+/** Finishes every build up to and including this one (so its site is done) */
+export async function testerFinishThrough(id: BuildId): Promise<CampState> {
+  return updateCamp((s) => {
+    s.welcomed = true;
+    for (const b of BUILDS) {
+      s.built[b.id] = Math.max(s.built[b.id], b.pieces.length);
+      if (b.id === id) break;
+    }
+    s.pieces = 0;
+  });
+}
+
+/** Unlocks every town piece */
+export async function testerOpenTown(): Promise<CampState> {
+  return updateCamp((s) => {
+    s.cityOpen = CITY_BLOCKS.map((b) => b.id);
+  });
+}
