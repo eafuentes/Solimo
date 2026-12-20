@@ -238,14 +238,16 @@ export function useGameFeedback() {
    * @param retryPrompt - The question again. When given, the child hears the
    *   target right after their pick ("That's yellow. Find the BLUE color!"),
    *   so the correct word is the last thing they hear — not the wrong one.
+   * @param message - Say this instead (for answers that are whole phrases,
+   *   where "That's it is on fire" would sound wrong)
    */
   const handleWrongAnswer = useCallback(
-    async (label: string, onWrong: () => void, retryPrompt?: string) => {
+    async (label: string, onWrong: () => void, retryPrompt?: string, said?: string) => {
       nudgeNow();
       await afterChime();
-      const message = retryPrompt
-        ? `That's ${label}. ${retryPrompt}`
-        : `${formatLabel(label)}. ${pickRandom(GENERIC_ENCOURAGEMENT)}`;
+      const message =
+        said ??
+        (retryPrompt ? `That's ${label}. ${retryPrompt}` : `${formatLabel(label)}. ${pickRandom(GENERIC_ENCOURAGEMENT)}`);
       await upTo(say(message, 'gentle'), MAX_WAIT_FOR_NUDGE_MS);
       onWrong();
     },

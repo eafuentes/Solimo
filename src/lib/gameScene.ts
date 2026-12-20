@@ -86,6 +86,14 @@ export const SCENES: Record<ActivityId, GameScene> = {
     tile: { face: '#FFFFFF', edge: '#F9A8D4', text: '#831843' },
     token: '✏️',
   },
+  planets: {
+    id: 'planets',
+    sky: ['#EEEBFF', '#C9C3F7'],
+    ground: '#9C97C4',
+    board: { fill: 'rgba(255,255,255,0.94)', border: '#6366F1', shade: '#3730A3' },
+    tile: { face: '#FFFFFF', edge: '#A5B4FC', text: '#1E1B4B' },
+    token: '⭐',
+  },
 };
 
 export const GameSceneContext = createContext<GameScene | null>(null);

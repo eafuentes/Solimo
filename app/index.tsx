@@ -8,6 +8,7 @@ import { ParentGate } from '@/components/ParentGate';
 import { VoiceButton } from '@/components/VoiceButton';
 import { AdventureWorld } from '@/components/world/AdventureWorld';
 import { SeaVoyage } from '@/components/world/SeaVoyage';
+import { SpaceLaunch } from '@/components/space/SpaceLaunch';
 import { isOnboardingDone } from '@/lib/storage';
 import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
@@ -53,6 +54,7 @@ export default function HomeScreen() {
   const [focused, setFocused] = useState(true);
   /** Sailing to Palm Island */
   const [sailing, setSailing] = useState(false);
+  const [launching, setLaunching] = useState(false);
   const plankBump = useRef(new Animated.Value(0)).current;
 
   const loadHome = useCallback(async () => {
@@ -268,6 +270,10 @@ export default function HomeScreen() {
             onStopPress={openStop}
             onChestPress={() => void openChest()}
             onSail={sail}
+            onSpaceTrip={() => {
+              stopSpeaking();
+              setLaunching(true);
+            }}
             chestBurstKey={burstKey}
             campKey={campKey}
             onTickets={setBalance}
@@ -295,6 +301,16 @@ export default function HomeScreen() {
         <VoiceButton text={line} />
         <Text style={[styles.bubbleText, { fontSize: s(17) }]}>{line}</Text>
       </View>
+
+      {launching && (
+        <SpaceLaunch
+          to="space"
+          onDone={() => {
+            router.push('/space');
+            setTimeout(() => setLaunching(false), 600);
+          }}
+        />
+      )}
 
       {sailing && (
         <SeaVoyage

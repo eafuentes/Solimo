@@ -6,7 +6,9 @@ export type ActivityId =
   | 'memory'
   | 'sorting'
   | 'logic'
-  | 'writing';
+  | 'writing'
+  /** Planet Explorer, in space (the rocket flies there) */
+  | 'planets';
 
 export type Difficulty = 1 | 2 | 3;
 export type AgeBand = '3-4' | '5-6' | '7-8' | '9-10';

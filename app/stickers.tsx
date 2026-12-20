@@ -3,7 +3,7 @@ import { View, StyleSheet, TouchableOpacity, ScrollView, Pressable, Animated } f
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ISLANDS } from '@/lib/islandMeta';
+import { ISLANDS, SPACE } from '@/lib/islandMeta';
 import {
   STICKERS,
   STICKERS_PER_ISLAND,
@@ -75,7 +75,7 @@ export default function StickerBookScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.sections, { width: contentWidth, gap: sectionGap }]}>
-          {ISLANDS.map((island) => {
+          {[...ISLANDS, SPACE].map((island) => {
             const set = STICKERS.filter((st) => st.island === island.id);
             const owned = set.filter((st) => collection[st.id]).length;
             const complete = owned === STICKERS_PER_ISLAND;

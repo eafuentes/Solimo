@@ -22,6 +22,7 @@ const def = (island: ActivityId, list: Array<[string, string, boolean?]>): Stick
 export const STICKERS: Sticker[] = [
   ...def('colors', [['🌈', 'Rainbow'], ['🦋', 'Butterfly'], ['🌷', 'Tulip'], ['🦜', 'Parrot'], ['🎨', 'Paint Palette'], ['🦄', 'Unicorn', true]]),
   ...def('shapes', [['⛰️', 'Mountain'], ['🔺', 'Triangle'], ['🟦', 'Square Block'], ['⭐', 'Star'], ['🐐', 'Mountain Goat'], ['💎', 'Diamond', true]]),
+  ...def('planets', [['🚀', 'Rocket'], ['🧑‍🚀', 'Astronaut'], ['🪐', 'Ringed Planet'], ['🌙', 'Crescent Moon'], ['☄️', 'Comet'], ['🌌', 'Milky Way', true]]),
   ...def('numbers', [['🌉', 'Bridge'], ['🧮', 'Abacus'], ['🎲', 'Dice'], ['🐞', 'Ladybug'], ['🔢', 'Number Blocks'], ['🏆', 'Trophy', true]]),
   ...def('patterns', [['🪨', 'Stepping Stone'], ['🐸', 'Frog'], ['🐢', 'Turtle'], ['🦓', 'Zebra'], ['🐍', 'Snake'], ['🐉', 'Dragon', true]]),
   ...def('memory', [['🌲', 'Pine Tree'], ['🦊', 'Fox'], ['🍄', 'Mushroom'], ['🦉', 'Owl'], ['🗝️', 'Golden Key'], ['👑', 'Crown', true]]),

@@ -2938,6 +2938,14 @@
   ]
  },
  {
+  "key": "a astronaut",
+  "text": "A Astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a big wheel",
   "text": "A big wheel!",
   "mood": "calm",
@@ -3027,6 +3035,14 @@
   ]
  },
  {
+  "key": "a comet",
+  "text": "A Comet!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a compass",
   "text": "A Compass!",
   "mood": "praise",
@@ -3045,6 +3061,14 @@
  {
   "key": "a crab",
   "text": "A Crab!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a crescent moon",
+  "text": "A Crescent Moon!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3243,6 +3267,14 @@
   ]
  },
  {
+  "key": "a milky way",
+  "text": "A Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a mountain",
   "text": "A Mountain!",
   "mood": "praise",
@@ -3348,6 +3380,14 @@
   ]
  },
  {
+  "key": "a ringed planet",
+  "text": "A Ringed Planet!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a rocket",
   "text": "A Rocket!",
   "mood": "praise",
@@ -3445,9 +3485,10 @@
  },
  {
   "key": "a star",
-  "text": "A Star!",
+  "text": "A star!",
   "mood": "praise",
   "srcs": [
+   "planets",
    "stickers"
   ]
  },
@@ -3462,6 +3503,14 @@
  {
   "key": "a super rare shiny abacus",
   "text": "A super rare shiny Abacus!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny astronaut",
+  "text": "A super rare shiny Astronaut!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3500,6 +3549,14 @@
   ]
  },
  {
+  "key": "a super rare shiny comet",
+  "text": "A super rare shiny Comet!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny compass",
   "text": "A super rare shiny Compass!",
   "mood": "praise",
@@ -3510,6 +3567,14 @@
  {
   "key": "a super rare shiny crab",
   "text": "A super rare shiny Crab!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny crescent moon",
+  "text": "A super rare shiny Crescent Moon!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3628,6 +3693,14 @@
   ]
  },
  {
+  "key": "a super rare shiny milky way",
+  "text": "A super rare shiny Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny mountain",
   "text": "A super rare shiny Mountain!",
   "mood": "praise",
@@ -3710,6 +3783,14 @@
  {
   "key": "a super rare shiny rainbow",
   "text": "A super rare shiny Rainbow!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny ringed planet",
+  "text": "A super rare shiny Ringed Planet!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3957,6 +4038,30 @@
   ]
  },
  {
+  "key": "about 365 days",
+  "text": "About 365 days!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "about 8 minutes",
+  "text": "About 8 minutes!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "about how long does sunlight take to reach earth",
+  "text": "About how long does sunlight take to reach Earth?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "acute",
   "text": "Acute!",
   "mood": "praise",
@@ -4015,7 +4120,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "generic"
+   "generic",
+   "planets"
   ]
  },
  {
@@ -4032,6 +4138,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "an astronaut",
+  "text": "An astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -4283,6 +4397,14 @@
   ]
  },
  {
+  "key": "another astronaut",
+  "text": "Another Astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another books",
   "text": "Another Books!",
   "mood": "praise",
@@ -4315,6 +4437,14 @@
   ]
  },
  {
+  "key": "another comet",
+  "text": "Another Comet!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another compass",
   "text": "Another Compass!",
   "mood": "praise",
@@ -4325,6 +4455,14 @@
  {
   "key": "another crab",
   "text": "Another Crab!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another crescent moon",
+  "text": "Another Crescent Moon!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4443,6 +4581,14 @@
   ]
  },
  {
+  "key": "another milky way",
+  "text": "Another Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another mountain",
   "text": "Another Mountain!",
   "mood": "praise",
@@ -4525,6 +4671,14 @@
  {
   "key": "another rainbow",
   "text": "Another Rainbow!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another ringed planet",
+  "text": "Another Ringed Planet!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4715,6 +4869,47 @@
   ]
  },
  {
+  "key": "astronaut",
+  "text": "Astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
+  "key": "astronauts fly to space in rockets",
+  "text": "Astronauts fly to space in rockets!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "astronauts walked here and their footprints are still here",
+  "text": "Astronauts walked here, and their footprints are still here.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "astronauts walked on the moon",
+  "text": "Astronauts walked on the Moon!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "at night we see the moon and the stars",
+  "text": "At night we see the Moon and the stars!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "at what temperature does water freeze in celsius",
   "text": "At what temperature does water freeze in Celsius?",
   "mood": "calm",
@@ -4748,7 +4943,8 @@
    "logic",
    "sorting",
    "shapes",
-   "coloring"
+   "coloring",
+   "planets"
   ]
  },
  {
@@ -4776,11 +4972,27 @@
   ]
  },
  {
+  "key": "back home to earth",
+  "text": "Back home to Earth!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "back home we go",
   "text": "Back home we go!",
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "back in space",
+  "text": "Back in space!",
+  "mood": "calm",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -4897,6 +5109,14 @@
   "mood": "calm",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "boing boing we can jump so high here",
+  "text": "Boing, boing, we can jump so high here!",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -6053,6 +6273,15 @@
   ]
  },
  {
+  "key": "comet",
+  "text": "Comet!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "compass",
   "text": "Compass!",
   "mood": "praise",
@@ -6072,7 +6301,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "generic"
+   "generic",
+   "planets"
   ]
  },
  {
@@ -6114,6 +6344,15 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "crescent moon",
+  "text": "Crescent Moon!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -6363,7 +6602,24 @@
   "text": "Earth!",
   "mood": "praise",
   "srcs": [
-   "logic"
+   "logic",
+   "planets"
+  ]
+ },
+ {
+  "key": "earth has blue oceans and green land",
+  "text": "Earth has blue oceans and green land!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "earth mars jupiter saturn",
+  "text": "Earth, Mars, Jupiter, Saturn!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -6375,11 +6631,35 @@
   ]
  },
  {
+  "key": "earth spinning",
+  "text": "Earth spinning!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "earth spins around once a day",
+  "text": "Earth spins around once a day.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "eat",
   "text": "Eat!",
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "eight",
+  "text": "Eight!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -6465,7 +6745,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "generic"
+   "generic",
+   "planets"
   ]
  },
  {
@@ -6490,6 +6771,14 @@
   "mood": "calm",
   "srcs": [
    "coloring"
+  ]
+ },
+ {
+  "key": "find the blue planet",
+  "text": "Find the blue planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -6746,6 +7035,14 @@
   "mood": "calm",
   "srcs": [
    "shapes"
+  ]
+ },
+ {
+  "key": "find the red planet",
+  "text": "Find the red planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -7077,6 +7374,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "fly anywhere you like",
+  "text": "Fly anywhere you like!",
+  "mood": "calm",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -7535,6 +7840,70 @@
   ]
  },
  {
+  "key": "here are 30 bonus tickets space explorer",
+  "text": "Here are 30 bonus tickets, space explorer!",
+  "mood": "calm",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is jupiter",
+  "text": "Here is Jupiter!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is jupiter the biggest planet",
+  "text": "Here is Jupiter, the biggest planet!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is neptune",
+  "text": "Here is Neptune!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is neptune the farthest planet from the sun",
+  "text": "Here is Neptune, the farthest planet from the Sun!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is saturn",
+  "text": "Here is Saturn!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here is uranus",
+  "text": "Here is Uranus!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "here we go",
+  "text": "Here we go!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "hexagon",
   "text": "Hexagon!",
   "mood": "praise",
@@ -7575,6 +7944,14 @@
   ]
  },
  {
+  "key": "hmm not that one",
+  "text": "Hmm, not that one.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "hold on tight",
   "text": "Hold on tight!",
   "mood": "praise",
@@ -7583,10 +7960,19 @@
   ]
  },
  {
+  "key": "home sweet earth",
+  "text": "Home sweet Earth!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "hooray",
   "text": "Hooray!",
   "mood": "praise",
   "srcs": [
+   "space",
    "camp",
    "shop"
   ]
@@ -7689,6 +8075,22 @@
   ]
  },
  {
+  "key": "how does the moon shine",
+  "text": "How does the Moon shine?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "how long does earth take to go around the sun",
+  "text": "How long does Earth take to go around the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "how many apples",
   "text": "How many apples?",
   "mood": "calm",
@@ -7777,6 +8179,14 @@
   ]
  },
  {
+  "key": "how many planets go around the sun",
+  "text": "How many planets go around the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "how many stars",
   "text": "How many stars?",
   "mood": "calm",
@@ -7838,6 +8248,14 @@
   "mood": "praise",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "ice and rock",
+  "text": "Ice and rock!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -7921,6 +8339,142 @@
   ]
  },
  {
+  "key": "it has blue oceans and green land",
+  "text": "It has blue oceans and green land.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it has the fastest winds of all",
+  "text": "It has the fastest winds of all.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is an ice giant",
+  "text": "It is an ice giant.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is blue cold and very windy",
+  "text": "It is blue, cold and very windy.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is red like rusty dirt",
+  "text": "It is red, like rusty dirt.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is the biggest planet",
+  "text": "It is the biggest planet.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is the closest planet to the sun and the smallest",
+  "text": "It is the closest planet to the Sun, and the smallest.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is the closest star to us",
+  "text": "It is the closest star to us.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "it is the hottest planet",
+  "text": "It is the hottest planet.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is the only planet we know that has life",
+  "text": "It is the only planet we know that has life.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is the only planet we know with life",
+  "text": "It is the only planet we know with life.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "it is the smallest planet",
+  "text": "It is the smallest planet.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is tipped over so it spins on its side",
+  "text": "It is tipped over, so it spins on its side.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it is too hot to land on so we just wave from here",
+  "text": "It is too hot to land on, so we just wave from here.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it reflects sunlight",
+  "text": "It reflects sunlight!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "it rolls around the sun on its side",
+  "text": "It rolls around the Sun on its side.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "it shines with light from the sun",
+  "text": "It shines with light from the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "its locked",
   "text": "It's locked!",
   "mood": "calm",
@@ -7942,6 +8496,38 @@
   "mood": "praise",
   "srcs": [
    "shop"
+  ]
+ },
+ {
+  "key": "its rings are made of ice and rock",
+  "text": "Its rings are made of ice and rock.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "its thick clouds trap heat so it is the hottest planet of all",
+  "text": "Its thick clouds trap heat, so it is the hottest planet of all.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "its thick clouds trap the heat so it is even hotter than mercury",
+  "text": "Its thick clouds trap the heat, so it is even hotter than Mercury.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "its way too hot to land there",
+  "text": "It's way too hot to land there.",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -7981,7 +8567,56 @@
   "text": "Jupiter!",
   "mood": "praise",
   "srcs": [
-   "logic"
+   "logic",
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter and saturn are gas giants",
+  "text": "Jupiter and Saturn are gas giants.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter is the biggest planet",
+  "text": "Jupiter is the biggest planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter is the biggest planet and mercury is the smallest",
+  "text": "Jupiter is the biggest planet, and Mercury is the smallest!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter is the biggest planet of all",
+  "text": "Jupiter is the biggest planet of all!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter is way bigger than earth and earth is bigger than the moon",
+  "text": "Jupiter is way bigger than Earth, and Earth is bigger than the Moon!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "jupiter saturn uranus neptune the four giant planets",
+  "text": "Jupiter, Saturn, Uranus, Neptune: the four giant planets!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -8239,6 +8874,14 @@
   "mood": "calm",
   "srcs": [
    "studio"
+  ]
+ },
+ {
+  "key": "lets explore",
+  "text": "Let's explore!",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -8691,6 +9334,14 @@
   ]
  },
  {
+  "key": "look at its pretty rings",
+  "text": "Look at its pretty rings!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "look carefully",
   "text": "Look carefully!",
   "mood": "calm",
@@ -8750,6 +9401,54 @@
   ]
  },
  {
+  "key": "mars",
+  "text": "Mars!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mars has two tiny moons called phobos and deimos",
+  "text": "Mars has two tiny moons, called Phobos and Deimos!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mars is called the red planet",
+  "text": "Mars is called the red planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mars is covered in dust with rust in it",
+  "text": "Mars is covered in dust with rust in it!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mars is red like rusty dirt",
+  "text": "Mars is red, like rusty dirt!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mars is the fourth planet from the sun",
+  "text": "Mars is the fourth planet from the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "marshmallows",
   "text": "Marshmallows!",
   "mood": "calm",
@@ -8766,6 +9465,79 @@
   ]
  },
  {
+  "key": "mercury",
+  "text": "Mercury!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury goes around the sun in just 88 days",
+  "text": "Mercury goes around the Sun in just 88 days!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury is closer to the sun but venus has thick clouds that trap the heat like a blanket",
+  "text": "Mercury is closer to the Sun, but Venus has thick clouds that trap the heat like a blanket!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury is the closest planet to the sun",
+  "text": "Mercury is the closest planet to the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury is the smallest planet",
+  "text": "Mercury is the smallest planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury venus earth and mars are the rocky planets",
+  "text": "Mercury, Venus, Earth and Mars are the rocky planets!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury venus earth mars",
+  "text": "Mercury, Venus, Earth, Mars!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "mercury venus then earth",
+  "text": "Mercury, Venus, then Earth!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "milky way",
+  "text": "Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "mint",
   "text": "mint",
   "mood": "calm",
@@ -8778,7 +9550,8 @@
   "text": "Moon!",
   "mood": "praise",
   "srcs": [
-   "logic"
+   "logic",
+   "planets"
   ]
  },
  {
@@ -8857,6 +9630,38 @@
   ]
  },
  {
+  "key": "neptune",
+  "text": "Neptune!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "neptune has the fastest winds in the solar system",
+  "text": "Neptune has the fastest winds in the solar system!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "neptune is blue and very cold",
+  "text": "Neptune is blue and very cold!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "neptune is the farthest planet from the sun",
+  "text": "Neptune is the farthest planet from the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "nice",
   "text": "Nice!",
   "mood": "praise",
@@ -8867,7 +9672,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "generic"
+   "generic",
+   "planets"
   ]
  },
  {
@@ -9419,6 +10225,14 @@
   ]
  },
  {
+  "key": "olympus mons on mars is the biggest volcano in the solar system",
+  "text": "Olympus Mons on Mars is the biggest volcano in the solar system!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "one is just a straight line going down",
   "text": "One is just a straight line going down!",
   "mood": "calm",
@@ -9448,6 +10262,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "one year",
+  "text": "One year!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -9497,6 +10319,7 @@
   "text": "Our Rocket!",
   "mood": "calm",
   "srcs": [
+   "space",
    "camp"
   ]
  },
@@ -9614,6 +10437,14 @@
   "mood": "praise",
   "srcs": [
    "shapes"
+  ]
+ },
+ {
+  "key": "people call them twins",
+  "text": "People call them twins!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -9946,6 +10777,15 @@
   ]
  },
  {
+  "key": "ringed planet",
+  "text": "Ringed Planet!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "rock",
   "text": "Rock!",
   "mood": "praise",
@@ -10067,6 +10907,22 @@
   ]
  },
  {
+  "key": "rusty dust",
+  "text": "Rusty dust!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "rusty dust makes it red and robot rovers drive around here",
+  "text": "Rusty dust makes it red, and robot rovers drive around here.",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "s is like a snake that curves one way and then the other",
   "text": "S is like a snake that curves one way and then the other!",
   "mood": "calm",
@@ -10081,6 +10937,54 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "saturn",
+  "text": "Saturn!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "saturn has big pretty rings",
+  "text": "Saturn has big, pretty rings!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "saturn is famous for its rings",
+  "text": "Saturn is famous for its rings!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "saturn is sixth from the sun",
+  "text": "Saturn is sixth from the Sun.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "saturns rings are billions of pieces of ice and rock",
+  "text": "Saturn's rings are billions of pieces of ice and rock!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "saturns rings are made of ice and rock",
+  "text": "Saturn's rings are made of ice and rock!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -10765,7 +11669,16 @@
   "mood": "praise",
   "srcs": [
    "sorting",
-   "writing"
+   "writing",
+   "planets"
+  ]
+ },
+ {
+  "key": "sunlight zooms to earth in about 8 minutes",
+  "text": "Sunlight zooms to Earth in about 8 minutes!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -10778,7 +11691,8 @@
    "logic",
    "sorting",
    "shapes",
-   "coloring"
+   "coloring",
+   "planets"
   ]
  },
  {
@@ -10843,6 +11757,30 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "tap a planet",
+  "text": "Tap a planet!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "tap a planet and well fly there in our rocket",
+  "text": "Tap a planet, and we'll fly there in our rocket!",
+  "mood": "calm",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "tap a planet to fly there",
+  "text": "Tap a planet to fly there!",
+  "mood": "calm",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -10912,6 +11850,30 @@
   ]
  },
  {
+  "key": "tap it to fly to space",
+  "text": "Tap it to fly to space!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "tap our home earth",
+  "text": "Tap our home, Earth!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap the biggest planet",
+  "text": "Tap the biggest planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "tap the frog",
   "text": "Tap the frog!",
   "mood": "calm",
@@ -10960,6 +11922,54 @@
   ]
  },
  {
+  "key": "tap the outer planets in order going away from the sun",
+  "text": "Tap the outer planets in order, going away from the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap the planet with rings",
+  "text": "Tap the planet with rings!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap the planets in order starting next to the sun",
+  "text": "Tap the planets in order, starting next to the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap the smallest planet",
+  "text": "Tap the smallest planet!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap them from biggest to smallest",
+  "text": "Tap them from biggest to smallest!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "tap them in order going away from the sun",
+  "text": "Tap them in order, going away from the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "teddy bear",
   "text": "Teddy bear!",
   "mood": "praise",
@@ -10990,6 +12000,22 @@
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "that is one year",
+  "text": "That is one year.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "that red spot is a giant storm bigger than earth",
+  "text": "That red spot is a giant storm, bigger than Earth.",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -12512,7 +13538,8 @@
   "mood": "calm",
   "srcs": [
    "sorting",
-   "logic"
+   "logic",
+   "planets"
   ]
  },
  {
@@ -12779,7 +13806,8 @@
   "text": "That's Jupiter.",
   "mood": "calm",
   "srcs": [
-   "sorting"
+   "sorting",
+   "planets"
   ]
  },
  {
@@ -12836,7 +13864,8 @@
   "mood": "calm",
   "srcs": [
    "sorting",
-   "logic"
+   "logic",
+   "planets"
   ]
  },
  {
@@ -12845,6 +13874,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thats mercury",
+  "text": "That's Mercury.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -12868,7 +13905,8 @@
   "text": "That's moon.",
   "mood": "calm",
   "srcs": [
-   "logic"
+   "logic",
+   "planets"
   ]
  },
  {
@@ -12893,6 +13931,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thats neptune",
+  "text": "That's Neptune.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -13175,7 +14221,8 @@
   "text": "That's Saturn.",
   "mood": "calm",
   "srcs": [
-   "sorting"
+   "sorting",
+   "planets"
   ]
  },
  {
@@ -13353,7 +14400,8 @@
   "mood": "calm",
   "srcs": [
    "sorting",
-   "logic"
+   "logic",
+   "planets"
   ]
  },
  {
@@ -13903,9 +14951,10 @@
  {
   "key": "thats the sun",
   "text": "That's the sun!",
-  "mood": "calm",
+  "mood": "praise",
   "srcs": [
-   "coloring"
+   "coloring",
+   "space"
   ]
  },
  {
@@ -14070,6 +15119,14 @@
   ]
  },
  {
+  "key": "thats venus",
+  "text": "That's Venus.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "thats volume",
   "text": "That's volume.",
   "mood": "calm",
@@ -14152,6 +15209,14 @@
  {
   "key": "the abacus is already out on the meadow",
   "text": "The Abacus is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the astronaut is already out on the meadow",
+  "text": "The Astronaut is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -14246,6 +15311,14 @@
   ]
  },
  {
+  "key": "the comet is already out on the meadow",
+  "text": "The Comet is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the compass is already out on the meadow",
   "text": "The Compass is already out on the meadow!",
   "mood": "calm",
@@ -14280,6 +15353,14 @@
  {
   "key": "the crab is already out on the meadow",
   "text": "The Crab is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the crescent moon is already out on the meadow",
+  "text": "The Crescent Moon is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -14470,6 +15551,14 @@
   ]
  },
  {
+  "key": "the great red spot is a storm bigger than the whole earth",
+  "text": "The Great Red Spot is a storm bigger than the whole Earth!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "the hedgehog is already out on the meadow",
   "text": "The Hedgehog is already out on the meadow!",
   "mood": "calm",
@@ -14523,6 +15612,46 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "the milky way is already out on the meadow",
+  "text": "The Milky Way is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the moon and stars",
+  "text": "The Moon and stars!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "the moon goes around the earth",
+  "text": "The Moon goes around the Earth!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "the moon goes around the earth about once a month",
+  "text": "The Moon goes around the Earth about once a month!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "the moon has no light of its own",
+  "text": "The Moon has no light of its own.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -14702,6 +15831,14 @@
   ]
  },
  {
+  "key": "the ringed planet is already out on the meadow",
+  "text": "The Ringed Planet is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the rocket is already out on the meadow",
   "text": "The Rocket is already out on the meadow!",
   "mood": "calm",
@@ -14874,7 +16011,9 @@
   "text": "The sun is a star!",
   "mood": "praise",
   "srcs": [
-   "logic"
+   "logic",
+   "planets",
+   "space"
   ]
  },
  {
@@ -14883,6 +16022,14 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "the sun keeps us warm",
+  "text": "The Sun keeps us warm!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -15014,11 +16161,43 @@
   ]
  },
  {
+  "key": "there are eight planets going around the sun",
+  "text": "There are eight planets going around the Sun!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "these four are the rocky planets",
+  "text": "These four are the rocky planets.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "they have no solid ground",
+  "text": "They have no solid ground!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "they weigh the same",
   "text": "They weigh the same!",
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thick clouds trap the heat",
+  "text": "Thick clouds trap the heat!",
+  "mood": "praise",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -15772,11 +16951,59 @@
   ]
  },
  {
+  "key": "up up to space",
+  "text": "Up, up to space!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "uranus",
+  "text": "Uranus",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "uranus and neptune are ice giants full of icy water and gas",
+  "text": "Uranus and Neptune are ice giants, full of icy water and gas!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "uranus is tipped over so it rolls around the sun on its side",
+  "text": "Uranus is tipped over, so it rolls around the Sun on its side!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "v goes down to a point and back up",
   "text": "V goes down to a point and back up!",
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "venus",
+  "text": "Venus",
+  "mood": "praise",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "venus is almost the same size as earth",
+  "text": "Venus is almost the same size as Earth.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -15805,6 +17032,14 @@
   ]
  },
  {
+  "key": "we are third",
+  "text": "We are third.",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "we built a castle",
   "text": "We built a Castle!",
   "mood": "praise",
@@ -15817,6 +17052,7 @@
   "text": "We built a Rocket!",
   "mood": "praise",
   "srcs": [
+   "space",
    "camp"
   ]
  },
@@ -15826,6 +17062,14 @@
   "mood": "praise",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "we can see the moon at night",
+  "text": "We can see the Moon at night!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -15861,11 +17105,59 @@
   ]
  },
  {
+  "key": "we landed on mars",
+  "text": "We landed on Mars!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "we landed on mercury",
+  "text": "We landed on Mercury!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "we landed on the moon",
+  "text": "We landed on the Moon!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "we landed on venus",
+  "text": "We landed on Venus!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "we live on earth",
+  "text": "We live on Earth!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "we made it to palm island",
   "text": "We made it to Palm Island!",
   "mood": "calm",
   "srcs": [
    "palm"
+  ]
+ },
+ {
+  "key": "we visited everywhere",
+  "text": "We visited everywhere!",
+  "mood": "calm",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -15893,6 +17185,14 @@
   ]
  },
  {
+  "key": "were home on earth",
+  "text": "We're home on Earth!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "whale",
   "text": "Whale!",
   "mood": "calm",
@@ -15917,6 +17217,14 @@
   ]
  },
  {
+  "key": "what are saturns rings made of",
+  "text": "What are Saturn's rings made of?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "what comes next",
   "text": "What comes next?",
   "mood": "calm",
@@ -15938,6 +17246,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "what do we see in the sky at night",
+  "text": "What do we see in the sky at night?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -15981,6 +17297,14 @@
   ]
  },
  {
+  "key": "what does the moon go around",
+  "text": "What does the Moon go around?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "what fraction of an hour is 15 minutes",
   "text": "What fraction of an hour is 15 minutes?",
   "mood": "calm",
@@ -15994,6 +17318,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "what goes around the earth",
+  "text": "What goes around the Earth?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -24933,11 +26265,27 @@
   ]
  },
  {
+  "key": "what is the sun",
+  "text": "What is the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "what keeps us dry in rain",
   "text": "What keeps us dry in rain?",
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "what makes day and night",
+  "text": "What makes day and night?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -25117,11 +26465,27 @@
   ]
  },
  {
+  "key": "when our side faces the sun it is daytime",
+  "text": "When our side faces the Sun, it is daytime!",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "when youre all done tap the green button",
   "text": "When you're all done, tap the green button!",
   "mood": "calm",
   "srcs": [
    "coloring"
+  ]
+ },
+ {
+  "key": "where did astronauts walk",
+  "text": "Where did astronauts walk?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -25146,6 +26510,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "where should we fly next",
+  "text": "Where should we fly next?",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -26269,6 +27641,30 @@
   ]
  },
  {
+  "key": "which of these is a gas giant",
+  "text": "Which of these is a gas giant?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which of these is a rocky planet",
+  "text": "Which of these is a rocky planet?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which of these is an ice giant",
+  "text": "Which of these is an ice giant?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "which of these is true",
   "text": "Which of these is true?",
   "mood": "calm",
@@ -26290,6 +27686,14 @@
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "which one is closest to the sun",
+  "text": "Which one is closest to the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -26325,6 +27729,30 @@
   ]
  },
  {
+  "key": "which one is the biggest",
+  "text": "Which one is the biggest?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which one is the moon",
+  "text": "Which one is the Moon?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which one is the sun",
+  "text": "Which one is the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "which one swims",
   "text": "Which one swims?",
   "mood": "calm",
@@ -26338,6 +27766,142 @@
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "which planet comes right after earth",
+  "text": "Which planet comes right after Earth?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet do we live on",
+  "text": "Which planet do we live on?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet has a giant storm called the great red spot",
+  "text": "Which planet has a giant storm called the Great Red Spot?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet has big rings",
+  "text": "Which planet has big rings?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet has the biggest volcano",
+  "text": "Which planet has the biggest volcano?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet has the shortest year",
+  "text": "Which planet has the shortest year?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet has two tiny moons",
+  "text": "Which planet has two tiny moons?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is about the same size as earth",
+  "text": "Which planet is about the same size as Earth?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is closest to the sun",
+  "text": "Which planet is closest to the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is farthest from the sun",
+  "text": "Which planet is farthest from the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is jupiter",
+  "text": "Which planet is Jupiter?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is mars",
+  "text": "Which planet is Mars?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is saturn",
+  "text": "Which planet is Saturn?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is the hottest",
+  "text": "Which planet is the hottest?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is the windiest",
+  "text": "Which planet is the windiest?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet is third from the sun",
+  "text": "Which planet is third from the Sun?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "which planet spins on its side",
+  "text": "Which planet spins on its side?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -26373,11 +27937,43 @@
   ]
  },
  {
+  "key": "who flies to space in a rocket",
+  "text": "Who flies to space in a rocket?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
   "key": "whoa",
   "text": "Whoa!",
   "mood": "praise",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "whoa were in space",
+  "text": "Whoa, we're in space!",
+  "mood": "calm",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "why is mars red",
+  "text": "Why is Mars red?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
+  ]
+ },
+ {
+  "key": "why is venus hotter than mercury",
+  "text": "Why is Venus hotter than Mercury?",
+  "mood": "calm",
+  "srcs": [
+   "planets"
   ]
  },
  {
@@ -26461,6 +28057,14 @@
   ]
  },
  {
+  "key": "win pieces on the trail and we can fly to space",
+  "text": "Win pieces on the trail, and we can fly to space!",
+  "mood": "calm",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "winter is what",
   "text": "Winter is what?",
   "mood": "calm",
@@ -26488,6 +28092,7 @@
    "shapes",
    "coloring",
    "generic",
+   "planets",
    "world",
    "stickers"
   ]
@@ -26592,6 +28197,7 @@
    "shapes",
    "coloring",
    "generic",
+   "planets",
    "home",
    "palm",
    "world"
@@ -26649,7 +28255,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "generic"
+   "generic",
+   "planets"
   ]
  },
  {
@@ -27456,6 +29063,7 @@
    "shapes",
    "coloring",
    "generic",
+   "planets",
    "questEnd"
   ]
  },
@@ -27508,6 +29116,14 @@
   ]
  },
  {
+  "key": "you got a new astronaut sticker",
+  "text": "You got a new Astronaut sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new books sticker",
   "text": "You got a new Books sticker!",
   "mood": "praise",
@@ -27540,6 +29156,14 @@
   ]
  },
  {
+  "key": "you got a new comet sticker",
+  "text": "You got a new Comet sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new compass sticker",
   "text": "You got a new Compass sticker!",
   "mood": "praise",
@@ -27550,6 +29174,14 @@
  {
   "key": "you got a new crab sticker",
   "text": "You got a new Crab sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new crescent moon sticker",
+  "text": "You got a new Crescent Moon sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -27668,6 +29300,14 @@
   ]
  },
  {
+  "key": "you got a new milky way sticker",
+  "text": "You got a new Milky Way sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new mountain goat sticker",
   "text": "You got a new Mountain Goat sticker!",
   "mood": "praise",
@@ -27750,6 +29390,14 @@
  {
   "key": "you got a new rainbow sticker",
   "text": "You got a new Rainbow sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new ringed planet sticker",
+  "text": "You got a new Ringed Planet sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -27892,6 +29540,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny astronaut",
+  "text": "You got a super rare shiny Astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny books",
   "text": "You got a super rare shiny Books!",
   "mood": "praise",
@@ -27924,6 +29580,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny comet",
+  "text": "You got a super rare shiny Comet!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny compass",
   "text": "You got a super rare shiny Compass!",
   "mood": "praise",
@@ -27934,6 +29598,14 @@
  {
   "key": "you got a super rare shiny crab",
   "text": "You got a super rare shiny Crab!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny crescent moon",
+  "text": "You got a super rare shiny Crescent Moon!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -28052,6 +29724,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny milky way",
+  "text": "You got a super rare shiny Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny mountain",
   "text": "You got a super rare shiny Mountain!",
   "mood": "praise",
@@ -28134,6 +29814,14 @@
  {
   "key": "you got a super rare shiny rainbow",
   "text": "You got a super rare shiny Rainbow!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny ringed planet",
+  "text": "You got a super rare shiny Ringed Planet!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -28276,6 +29964,14 @@
   ]
  },
  {
+  "key": "you got another astronaut",
+  "text": "You got another Astronaut!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another books",
   "text": "You got another Books!",
   "mood": "praise",
@@ -28308,6 +30004,14 @@
   ]
  },
  {
+  "key": "you got another comet",
+  "text": "You got another Comet!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another compass",
   "text": "You got another Compass!",
   "mood": "praise",
@@ -28318,6 +30022,14 @@
  {
   "key": "you got another crab",
   "text": "You got another Crab!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another crescent moon",
+  "text": "You got another Crescent Moon!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -28436,6 +30148,14 @@
   ]
  },
  {
+  "key": "you got another milky way",
+  "text": "You got another Milky Way!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another mountain",
   "text": "You got another Mountain!",
   "mood": "praise",
@@ -28518,6 +30238,14 @@
  {
   "key": "you got another rainbow",
   "text": "You got another Rainbow!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another ringed planet",
+  "text": "You got another Ringed Planet!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -28652,11 +30380,91 @@
   ]
  },
  {
+  "key": "you got every stamp",
+  "text": "You got every stamp!",
+  "mood": "calm",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
   "key": "you got it",
   "text": "You got it!",
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "you got the earth stamp",
+  "text": "You got the Earth stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the jupiter stamp",
+  "text": "You got the Jupiter stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the mars stamp",
+  "text": "You got the Mars stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the mercury stamp",
+  "text": "You got the Mercury stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the moon stamp",
+  "text": "You got the Moon stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the neptune stamp",
+  "text": "You got the Neptune stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the saturn stamp",
+  "text": "You got the Saturn stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the uranus stamp",
+  "text": "You got the Uranus stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
+  ]
+ },
+ {
+  "key": "you got the venus stamp",
+  "text": "You got the Venus stamp!",
+  "mood": "praise",
+  "srcs": [
+   "space"
   ]
  },
  {
@@ -29281,6 +31089,14 @@
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "you visited the whole solar system",
+  "text": "You visited the whole solar system!",
+  "mood": "calm",
+  "srcs": [
+   "space"
   ]
  },
  {

@@ -100,6 +100,8 @@ interface Props {
   onChestPress: () => void;
   /** The boat at the dock: sail to Palm Island */
   onSail: () => void;
+  /** The finished rocket blasted off: fly to space */
+  onSpaceTrip?: () => void;
   /** Bumped when the chest opens: tickets burst out of it */
   chestBurstKey: number;
   /** Bumped to reload the camp (after a chest gave a piece, or coming back from a game) */
@@ -121,7 +123,7 @@ interface Props {
  * answers a touch, one bush hides a ticket each day, and what the child wins
  * comes out of the backpack to be placed anywhere.
  */
-export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, chestBurstKey, campKey, onTickets, active, dayDone = false }: Props) {
+export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, onSpaceTrip, chestBurstKey, campKey, onTickets, active, dayDone = false }: Props) {
   const W = width;
   // Read inside timers: a line queued on the meadow must not start inside a game
   const activeRef = useRef(active);
@@ -394,6 +396,11 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       walkTo({ x: site.x, y: site.y + 6 }, () => {
         walking.current = true;
         void say('Three, two, one, blast off!', 'praise');
+        // Up and away to space: the screen changes while the rocket is in the sky
+        if (onSpaceTrip) {
+          spaceTrip.current = true;
+          setTimeout(onSpaceTrip, 1900);
+        }
         // He hops in: shrinks into the rocket
         Animated.parallel([
           Animated.timing(hop, { toValue: 1.2, duration: 200, useNativeDriver: true }),
@@ -432,6 +439,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     });
   };
 
+  /** Gone to space: the rocket floats back onto its pad while we're away, quietly */
+  const spaceTrip = useRef(false);
   const onLanded = () => {
     const site = siteOf('rocket');
     const p = { x: site.x + site.size * 0.6, y: site.y + 6 };
@@ -440,6 +449,10 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     Animated.timing(shown, { toValue: 1, duration: 250, useNativeDriver: true }).start();
     joyJump(100);
     walking.current = false;
+    if (spaceTrip.current) {
+      spaceTrip.current = false;
+      return;
+    }
     void say('Whoa! I went all the way to space!', 'praise');
   };
 
@@ -705,7 +718,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     if (complete) {
       bigBurst(site.x, site.y - site.size * 0.6, ['🎉', '⭐', '🎊', '✨']);
       joyJump(150);
-      void say(`Hooray! We built a ${b.name}! Tap it!`, 'praise');
+      void say(b.id === 'rocket' ? 'Hooray! We built a Rocket! Tap it to fly to space!' : `Hooray! We built a ${b.name}! Tap it!`, 'praise');
     } else {
       burst(site.x, site.y - site.size * 0.7, ['✨', '⭐', '✨']);
       const leftToBuild = (camp?.pieces ?? 0) > 0;
@@ -725,7 +738,7 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
       void onPiece();
       return;
     }
-    void say(`Our ${b.name}! Play the trail games to win a piece for it!`, 'chat');
+    void say(b.id === 'rocket' ? 'Our Rocket! Win pieces on the trail, and we can fly to space!' : `Our ${b.name}! Play the trail games to win a piece for it!`, 'chat');
   };
 
   // Backpack

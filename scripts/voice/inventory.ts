@@ -20,6 +20,7 @@ import { ISLAND_FRIENDS } from '@/lib/islandGrowth';
 import { toSpeakable } from '@/lib/speech';
 import { lineKey } from '@/lib/voiceLines';
 import { voiceSentences } from '@/lib/kaitenVoice';
+import { SPACE_QUESTIONS, BODIES, LANDING_SPOTS } from '@/lib/space';
 import * as fs from 'fs';
 
 type Mood = 'praise' | 'calm';
@@ -106,6 +107,36 @@ for (const l of KL.GENERIC_ENCOURAGEMENT) add(l, 'calm', 'generic');
 for (const l of KL.GENERIC_SUCCESS) add(l, 'praise', 'generic');
 for (const g of KL.RECORDABLE_GROUPS) for (const l of g.lines) add(l, /Right|row|Quest/.test(g.title) ? 'praise' : 'calm', 'generic');
 for (let n = 1; n <= 20; n++) add(String(n), 'calm', 'count');
+
+// Planet Explorer and space
+for (const b of BANDS) {
+  for (const q of SPACE_QUESTIONS[b]) {
+    add(q.text, 'calm', 'planets');
+    add(q.fact, 'calm', 'planets');
+    if (q.kind === 'order') {
+      add(q.hint, 'calm', 'planets');
+      for (const id of q.order) add(BODIES.find((x) => x.id === id)!.name, 'calm', 'planets');
+    } else {
+      for (const o of q.options) o.correct ? correct(o.label, 'planets') : o.body ? wrong(o.label, q.text, 'planets') : add(`Hmm, not that one. ${q.text}`, 'calm', 'planets');
+    }
+  }
+}
+for (const body of BODIES) {
+  for (const h of [body.hello.young, body.hello.old]) {
+    add(h, 'calm', 'space');
+    add(`${h} Let's explore!`, 'praise', 'space');
+  }
+  if (LANDING_SPOTS.includes(body.id)) add(`You got the ${body.name} stamp! Where should we fly next? Tap a planet!`, 'praise', 'space');
+}
+for (const l of [
+  'You got every stamp! You visited the whole solar system! Here are 30 bonus tickets, space explorer!',
+  'Where should we fly next? Tap a planet!',
+  "Whoa, we're in space! Tap a planet, and we'll fly there in our rocket!",
+  'We visited everywhere! Fly anywhere you like!',
+  'Back in space! Tap a planet to fly there!',
+  'Our Rocket! Win pieces on the trail, and we can fly to space!',
+]) add(l, 'calm', 'space');
+for (const l of ['Here we go! Up, up to space!', 'Back home to Earth!', 'Hooray! We built a Rocket! Tap it to fly to space!']) add(l, 'praise', 'space');
 
 // ── World and screens ──
 const islands = ISLANDS.map((i: any) => i.islandName);

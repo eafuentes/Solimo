@@ -24,8 +24,12 @@ export function IslandBackdrop({ scene, width, height }: { scene: GameScene; wid
         <Rect x={0} y={0} width={W} height={H} fill="url(#sky)" />
         <Scenery id={scene.id} W={W} H={H} groundY={groundY} ground={scene.ground} />
       </Svg>
-      <Cloud top={H * 0.1} size={Math.min(W, H) * 0.16} duration={46000} />
-      <Cloud top={H * 0.24} size={Math.min(W, H) * 0.11} duration={62000} delayFrac={0.5} />
+      {scene.id !== 'planets' && (
+        <>
+          <Cloud top={H * 0.1} size={Math.min(W, H) * 0.16} duration={46000} />
+          <Cloud top={H * 0.24} size={Math.min(W, H) * 0.11} duration={62000} delayFrac={0.5} />
+        </>
+      )}
     </View>
   );
 }
@@ -131,6 +135,30 @@ function Scenery({ id, W, H, groundY, ground }: { id: GameScene['id']; W: number
           <Path d={`M ${W * 0.3} ${H * 0.62} l 14 -26 l 14 26`} stroke="#1E3A8A" strokeWidth={4} fill="none" />
         </G>
       );
+    case 'planets': {
+      // Standing on the Moon: gray ground with craters, stars, a ringed planet
+      const stars = [[0.08, 0.08], [0.22, 0.2], [0.4, 0.06], [0.62, 0.16], [0.9, 0.3], [0.06, 0.42], [0.94, 0.55], [0.14, 0.66], [0.86, 0.72]];
+      return (
+        <G>
+          {stars.map(([x, y], i) => (
+            <Path
+              key={i}
+              d={`M ${W * x} ${H * y - 7} L ${W * x + 2} ${H * y - 2} L ${W * x + 7} ${H * y} L ${W * x + 2} ${H * y + 2} L ${W * x} ${H * y + 7} L ${W * x - 2} ${H * y + 2} L ${W * x - 7} ${H * y} L ${W * x - 2} ${H * y - 2} Z`}
+              fill="#FFFFFF"
+              opacity={0.9}
+            />
+          ))}
+          <G opacity={0.55}>
+            <Ellipse cx={W * 0.86} cy={H * 0.12} rx={W * 0.13} ry={W * 0.03} stroke="#A78BFA" strokeWidth={5} fill="none" />
+            <Circle cx={W * 0.86} cy={H * 0.12} r={W * 0.07} fill="#C4B5FD" />
+          </G>
+          {hill(groundY, ground, 18)}
+          {[0.12, 0.38, 0.66, 0.88].map((x, i) => (
+            <Ellipse key={i} cx={W * x} cy={groundY + 26 + (i % 2) * 24} rx={18 + (i % 3) * 8} ry={6 + (i % 3) * 2} fill="#7D78A8" />
+          ))}
+        </G>
+      );
+    }
     case 'writing':
     default:
       return (

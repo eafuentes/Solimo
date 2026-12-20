@@ -86,7 +86,22 @@ export const ISLANDS: IslandDefinition[] = [
   },
 ];
 
+/**
+ * Space: not an island on the map (the rocket at camp flies there), but its
+ * game is played like one, so it has the same kind of definition.
+ */
+export const SPACE: IslandDefinition = {
+  id: 'planets',
+  islandName: 'Outer Space',
+  emoji: '🚀',
+  accentColor: '#3730A3',
+  mapX: 0,
+  mapY: 0,
+  questHint: 'Fly to the planets!',
+};
+
 export function getIslandByActivityId(activityId: ActivityId): IslandDefinition {
+  if (activityId === 'planets') return SPACE;
   return ISLANDS.find((i) => i.id === activityId) ?? ISLANDS[0];
 }
 
