@@ -25,10 +25,11 @@ export interface Build {
   pieces: string[];
 }
 
+/** In build order: the rocket comes second, because it flies to space */
 export const BUILDS: Build[] = [
   { id: 'treehouse', name: 'Treehouse', emoji: '🌳', pieces: ['floor', 'walls', 'roof', 'ladder and flag'] },
-  { id: 'castle', name: 'Castle', emoji: '🏰', pieces: ['wall', 'towers', 'tower roofs', 'gate and flags'] },
   { id: 'rocket', name: 'Rocket', emoji: '🚀', pieces: ['launch pad', 'rocket body', 'fins', 'nose and window'] },
+  { id: 'castle', name: 'Castle', emoji: '🏰', pieces: ['wall', 'towers', 'tower roofs', 'gate and flags'] },
 ];
 
 /** Something from the backpack standing on the meadow */

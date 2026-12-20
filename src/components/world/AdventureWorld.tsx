@@ -951,7 +951,11 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   const selected = selectedUid ? camp?.placed.find((p) => p.uid === selectedUid) ?? null : null;
   /** A piece is waiting: the way to the camp shows a hammer */
   const pieceWaiting = (camp?.pieces ?? 0) > 0 && !!build;
-  const visibleBuilds = camp ? BUILDS.filter((b, i) => i === 0 || camp.built[BUILDS[i - 1].id] >= BUILDS[i - 1].pieces.length) : [];
+  // A build shows once the one before it is done (or once it has pieces: a
+  // castle started before the rocket moved ahead of it stays standing)
+  const visibleBuilds = camp
+    ? BUILDS.filter((b, i) => i === 0 || camp.built[b.id] > 0 || camp.built[BUILDS[i - 1].id] >= BUILDS[i - 1].pieces.length)
+    : [];
 
   return (
     <View ref={world as never} style={{ width: W, height: H }}>
