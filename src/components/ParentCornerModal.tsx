@@ -32,6 +32,23 @@ import { RECORDABLE_GROUPS } from '@/lib/kaitenLines';
 import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
 import { testerFillPieces, testerFinishThrough, testerOpenTown } from '@/lib/camp';
 import { addBonusTickets } from '@/lib/tickets';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+/**
+ * Tester tools are for the developer only: after 5 taps on the title they ask
+ * for a code (only its hash is here). A device that got it right once
+ * remembers, so next time the 5 taps are enough.
+ */
+const TESTER_KEY = 'solimo_testerDevice';
+const TESTER_HASH = '54a2a4cb';
+const hashCode = (text: string) => {
+  let h = 0x811c9dc5;
+  for (const c of text) {
+    h ^= c.charCodeAt(0);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16);
+};
 
 const RECORDABLE = RECORDABLE_GROUPS.flatMap((g) => g.lines);
 
@@ -58,7 +75,26 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   // Tester tools: hidden until the title is tapped 5 times
   const [titleTaps, setTitleTaps] = useState(0);
   const [testerNote, setTesterNote] = useState('');
-  const tester = titleTaps >= 5;
+  const [tester, setTester] = useState(false);
+  const tapTitle = async () => {
+    const taps = titleTaps + 1;
+    setTitleTaps(taps);
+    if (taps !== 5) return;
+    if ((await AsyncStorage.getItem(TESTER_KEY)) === TESTER_HASH) {
+      setTester(true);
+      return;
+    }
+    Alert.prompt(
+      'Tester code',
+      undefined,
+      async (code) => {
+        if (hashCode((code ?? '').trim().toLowerCase()) !== TESTER_HASH) return;
+        await AsyncStorage.setItem(TESTER_KEY, TESTER_HASH);
+        setTester(true);
+      },
+      'secure-text'
+    );
+  };
   const testerAction = (note: string, run: () => Promise<unknown>) => async () => {
     await run();
     setTesterNote(`✓ ${note}`);
@@ -67,6 +103,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   useEffect(() => {
     if (visible) {
       setTitleTaps(0);
+      setTester(false);
       setTesterNote('');
       Promise.all([getAgeBand(), isSoundEnabled(), isVoiceEnabled()]).then(([age, sound, voice]) => {
         setAgeBandLocal(age);
@@ -142,7 +179,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
           <ScrollView contentContainerStyle={{ padding: s(24) }} bounces={false}>
             <Text
               style={[styles.title, { fontSize: s(28) }]}
-              onPress={() => setTitleTaps((n) => n + 1)}
+              onPress={() => void tapTitle()}
               suppressHighlighting
             >
               Parent Corner
