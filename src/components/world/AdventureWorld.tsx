@@ -527,15 +527,18 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
   // ---- Guiding: the next thing to do, shown by going there
   const chestWaiting = allDone && !path.chestOpened;
   const boatWaiting = path.chestOpened && !dayDone;
+  /** Both chests are open: the chest offers a bonus trail (once a day) */
+  const bonusWaiting = dayDone && path.chestOpened && !path.bonus;
   // Back from the last game: Kaiten leads the way to the chest (the view follows)
   const ledToChest = useRef<string | null>(null);
   useEffect(() => {
-    if (!active || !chestWaiting || ledToChest.current === path.date) return;
-    ledToChest.current = path.date;
+    const lap = `${path.date}${path.bonus ? '+' : ''}`;
+    if (!active || !chestWaiting || ledToChest.current === lap) return;
+    ledToChest.current = lap;
     const t = setTimeout(() => walkTo(besideChest()), 1200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, chestWaiting, path.date]);
+  }, [active, chestWaiting, path.date, path.bonus]);
   // The chest just opened: once the treasure has burst out, on to the boat
   const chestWasOpen = useRef(path.chestOpened);
   useEffect(() => {
@@ -1028,8 +1031,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
             <Flower key={`f${i}`} x={W + f.x * W} y={f.y * H} color={f.c} size={Math.max(26, stopSize * 0.3)} onBurst={burstE} />
           ))}
 
-          {chestWaiting && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
-          {path.chestOpened && <TomorrowMoon x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
+          {(chestWaiting || bonusWaiting) && <ChestPointer x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
+          {path.chestOpened && !bonusWaiting && <TomorrowMoon x={chest.x} y={chest.y} size={chestW} pulse={pulse} />}
           <TouchableOpacity
             onPress={onChest}
             activeOpacity={0.85}

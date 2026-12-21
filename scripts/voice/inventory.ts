@@ -144,6 +144,7 @@ for (const name of islands) {
   add(`Let's play ${name} again!`, 'calm', 'world');
   add(`Let's go to ${name}!`, 'calm', 'world');
   add(`Let's go on an adventure! Tap a stop, and I'll walk there. How about ${name}?`, 'calm', 'home');
+  add(`Bonus trail! Tap a stop, and I'll walk there. How about ${name}?`, 'calm', 'home');
   add(`We made it to Palm Island! Tap a stop, and I'll walk there. How about ${name}?`, 'calm', 'palm');
 }
 for (let left = 1; left <= 8; left++) {
@@ -152,10 +153,12 @@ for (let left = 1; left <= 8; left++) {
   add(`Yay! ${g}, and we can open the treasure chest!`, 'calm', 'home');
   add(`Yay! ${g}, and we can open the volcano treasure chest!`, 'calm', 'palm');
 }
+add('Bonus trail! Three new games, and one more treasure chest!', 'praise', 'home');
 for (const l of [
   "We did everything today! Follow me to camp, and let's build with your new piece! Come back tomorrow for new treasure!",
   'We did everything today! Open the backpack, and put your new town piece on the meadow! Come back tomorrow for new treasure!',
   'We did everything today! You can play in our meadow. Come back tomorrow for a new adventure!',
+  'Want more? Tap the treasure chest for a bonus trail!',
   "You found the treasure! Now tap the boat, and let's sail to Palm Island!",
   'You did all the games! Follow me to the treasure chest!',
   'Come back tomorrow for a new treasure!',

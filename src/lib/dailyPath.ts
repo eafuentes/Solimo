@@ -37,6 +37,8 @@ export interface DailyPath {
   /** Indexes of finished stops */
   done: number[];
   chestOpened: boolean;
+  /** The home trail's bonus lap: after both chests, three more games and one more chest */
+  bonus?: boolean;
 }
 
 function localDate(d = new Date()): string {
@@ -118,4 +120,32 @@ export async function markChestOpened(trail: TrailId = 'home'): Promise<DailyPat
   path.chestOpened = true;
   await AsyncStorage.setItem(KEYS[trail], JSON.stringify(path)).catch(() => {});
   return path;
+}
+
+/**
+ * The bonus trail's three stops: games not on today's home trail, starting
+ * with a favorite (coloring, tracing or adding) when there is one free.
+ */
+export function bonusStopsForDay(d = new Date(), home: ActivityId[] = stopsForDay(d, 'home')): ActivityId[] {
+  const n = dayIndex(d);
+  const rest = ISLANDS.map((i) => i.id).filter((id) => !home.includes(id));
+  const fav = rest.filter((id) => FAVORITES.includes(id));
+  const first = fav.length ? fav[(n + 1) % fav.length] : rest[0];
+  const others = rest.filter((id) => id !== first);
+  const second = others[(n + 1) % others.length];
+  const third = others.filter((id) => id !== second)[(n + 2) % Math.max(1, others.length - 1)];
+  return [first, second, third];
+}
+
+/**
+ * Once both chests are open, the child can keep going: the home trail turns
+ * into a bonus trail with three new games and a closed chest (once a day).
+ * null when that can't happen yet (or already happened today).
+ */
+export async function startBonusTrail(): Promise<DailyPath | null> {
+  const [path, palm] = await Promise.all([getDailyPath('home'), getDailyPath('palm')]);
+  if (path.bonus || !path.chestOpened || !palm.chestOpened) return null;
+  const bonus: DailyPath = { date: path.date, stops: bonusStopsForDay(new Date(), path.stops), done: [], chestOpened: false, bonus: true };
+  await AsyncStorage.setItem(KEYS.home, JSON.stringify(bonus)).catch(() => {});
+  return bonus;
 }

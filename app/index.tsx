@@ -14,7 +14,7 @@ import { addBonusTickets, getTickets } from '@/lib/tickets';
 import { countOwned, getStickerCollection, STICKERS } from '@/lib/stickers';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import { addBuildPiece, currentBuild, getCamp } from '@/lib/camp';
-import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, type DailyPath } from '@/lib/dailyPath';
+import { CHEST_TICKETS, currentStop, getDailyPath, markChestOpened, startBonusTrail, type DailyPath } from '@/lib/dailyPath';
 import { useLayout } from '@/lib/layout';
 import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
 import { playEffect } from '@/lib/sfx';
@@ -120,14 +120,19 @@ export default function HomeScreen() {
   const line = useMemo(() => {
     if (!path) return '';
     if (dayDone) {
-      // Only suggest what there really is to do
-      if (campWaiting === 'build') return "We did everything today! Follow me to camp, and let's build with your new piece! Come back tomorrow for new treasure!";
-      if (campWaiting === 'town') return "We did everything today! Open the backpack, and put your new town piece on the meadow! Come back tomorrow for new treasure!";
-      return 'We did everything today! You can play in our meadow. Come back tomorrow for a new adventure!';
+      // Only suggest what there really is to do. Before the bonus trail, the
+      // chest offers one more treasure for a child who wants to keep going.
+      const more = path.bonus ? null : 'Want more? Tap the treasure chest for a bonus trail!';
+      if (campWaiting === 'build')
+        return `We did everything today! Follow me to camp, and let's build with your new piece! ${more ?? 'Come back tomorrow for new treasure!'}`;
+      if (campWaiting === 'town')
+        return `We did everything today! Open the backpack, and put your new town piece on the meadow! ${more ?? 'Come back tomorrow for new treasure!'}`;
+      return `We did everything today! You can play in our meadow. ${more ?? 'Come back tomorrow for a new adventure!'}`;
     }
     if (path.chestOpened) return "You found the treasure! Now tap the boat, and let's sail to Palm Island!";
     if (allDone) return 'You did all the games! Follow me to the treasure chest!';
     const island = getIslandByActivityId(path.stops[next]).islandName;
+    if (path.bonus && path.done.length === 0) return `Bonus trail! Tap a stop, and I'll walk there. How about ${island}?`;
     if (path.done.length === 0) return `Let's go on an adventure! Tap a stop, and I'll walk there. How about ${island}?`;
     const left = path.stops.length - path.done.length;
     return `Yay! ${left === 1 ? 'One more game' : `${left} more games`}, and we can open the treasure chest!`;
@@ -149,6 +154,16 @@ export default function HomeScreen() {
   const chestBusy = useRef(false);
   const openChest = async () => {
     if (!path) return;
+    if (path.chestOpened && dayDone && !path.bonus) {
+      // Keep going: three new games and one more chest
+      const bonus = await startBonusTrail();
+      if (bonus) {
+        void playEffect('chime', 0.6);
+        setPath(bonus);
+        void say('Bonus trail! Three new games, and one more treasure chest!', 'praise');
+        return;
+      }
+    }
     if (path.chestOpened) {
       void say(dayDone ? 'Come back tomorrow for a new treasure!' : "Come back tomorrow for a new treasure! Now let's sail to Palm Island!", 'chat');
       return;
@@ -165,6 +180,7 @@ export default function HomeScreen() {
     const [tickets, camp] = await Promise.all([addBonusTickets(CHEST_TICKETS), addBuildPiece()]);
     setPath({ ...opened });
     setBalance(tickets.balance);
+    setCampWaiting(camp.pieces > 0 && currentBuild(camp) ? 'build' : camp.cityFresh ? 'town' : null);
     setCampKey((k) => k + 1);
     // Every chest also holds a build piece for Kaiten's Camp (until everything is built)
     const b = currentBuild(camp);

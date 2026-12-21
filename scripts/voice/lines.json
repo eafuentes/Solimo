@@ -5128,6 +5128,14 @@
   ]
  },
  {
+  "key": "bonus trail",
+  "text": "Bonus trail!",
+  "mood": "praise",
+  "srcs": [
+   "home"
+  ]
+ },
+ {
   "key": "book is to read as food is to what",
   "text": "Book is to read as food is to what?",
   "mood": "calm",
@@ -11954,6 +11962,14 @@
   ]
  },
  {
+  "key": "tap the treasure chest for a bonus trail",
+  "text": "Tap the treasure chest for a bonus trail!",
+  "mood": "calm",
+  "srcs": [
+   "world"
+  ]
+ },
+ {
   "key": "tap them from biggest to smallest",
   "text": "Tap them from biggest to smallest!",
   "mood": "calm",
@@ -16249,6 +16265,14 @@
   ]
  },
  {
+  "key": "three new games and one more treasure chest",
+  "text": "Three new games, and one more treasure chest!",
+  "mood": "praise",
+  "srcs": [
+   "home"
+  ]
+ },
+ {
   "key": "three two one blast off",
   "text": "Three, two, one, blast off!",
   "mood": "praise",
@@ -17012,6 +17036,14 @@
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "want more",
+  "text": "Want more?",
+  "mood": "calm",
+  "srcs": [
+   "world"
   ]
  },
  {
