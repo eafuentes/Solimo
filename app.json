@@ -14,7 +14,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.solimo.app",
-      "buildNumber": "25",
+      "buildNumber": "26",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UISupportedInterfaceOrientations~ipad": [
