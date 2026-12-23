@@ -8,7 +8,9 @@ export type ActivityId =
   | 'logic'
   | 'writing'
   /** Planet Explorer, in space (the rocket flies there) */
-  | 'planets';
+  | 'planets'
+  /** Picture Puzzles, on the lagoon island in the middle of the map */
+  | 'pixels';
 
 export type Difficulty = 1 | 2 | 3;
 export type AgeBand = '3-4' | '5-6' | '7-8' | '9-10';

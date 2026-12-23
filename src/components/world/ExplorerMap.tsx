@@ -137,7 +137,7 @@ export function ExplorerMap({
         <View
           style={[styles.mapFrame, { width: mapW, height: mapH, borderRadius: mapW * 0.07 }]}
           accessibilityRole="image"
-          accessibilityLabel="Explorer map with eight learning islands"
+          accessibilityLabel="Explorer map with nine learning islands"
         >
           <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
           <Svg width={mapW} height={mapH} viewBox={`0 0 ${VB_W} ${VB_H}`}>
@@ -154,12 +154,8 @@ export function ExplorerMap({
 
             <Rect x="0" y="0" width={VB_W} height={VB_H} fill="url(#sea)" />
 
-            {/* Center lagoon with the compass rose */}
-            <Ellipse cx="200" cy="190" rx="70" ry="54" fill="#C9F0FF" opacity={0.6} />
-            <G opacity={0.55}>
-              <Path d="M200 156 L208 190 L200 224 L192 190 Z" fill="#1E3A8A" />
-              <Path d="M166 190 L200 182 L234 190 L200 198 Z" fill="#1E3A8A" />
-            </G>
+            {/* Center lagoon, with Puzzle Lagoon island in it */}
+            <Ellipse cx="200" cy="190" rx="82" ry="62" fill="#C9F0FF" opacity={0.6} />
 
             {/* Sailing route between islands */}
             <Path
@@ -335,7 +331,7 @@ export function ExplorerMap({
 
 /** A closed loop through the islands in their map order. */
 function buildRoutePath(): string {
-  const pts = ISLANDS.map((i) => [i.mapX * VB_W, i.mapY * VB_H]);
+  const pts = ISLANDS.filter((i) => !i.hub).map((i) => [i.mapX * VB_W, i.mapY * VB_H]);
   const ring = [...pts, pts[0]];
   return ring
     .map(([x, y], idx) => {

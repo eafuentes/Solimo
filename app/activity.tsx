@@ -55,6 +55,7 @@ import { SortingGame } from '../src/components/games/SortingGame';
 import { LogicGame } from '../src/components/games/LogicGame';
 import { WritingGame } from '../src/components/games/WritingGame';
 import { PlanetsGame } from '../src/components/games/PlanetsGame';
+import { PixelsGame } from '../src/components/games/PixelsGame';
 import { bodyById, stampPassport, type BodyId } from '@/lib/space';
 import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
 
@@ -75,6 +76,8 @@ function getRequiredCorrect(activity: string, age: AgeBand, boardLevel: number):
   if (activity === 'memory') return memoryPairCount(age, boardLevel);
   // Tracing letters is slow work: fewer of them
   if (activity === 'writing') return Math.min(3, QUEST_LENGTH[age] ?? 4);
+  // A picture puzzle is a few minutes of work: three pictures, two big ones at 9–10
+  if (activity === 'pixels') return age === '9-10' ? 2 : 3;
   return QUEST_LENGTH[age] ?? 5;
 }
 
@@ -163,7 +166,8 @@ export default function ActivityScreen() {
   }, [activityId]);
 
   // Writing should never be timed — it contradicts fine motor development
-  const isTimedMode = activityId !== 'writing' && (ageBand === '7-8' || ageBand === '9-10');
+  // ...and neither are picture puzzles: they are for careful thinking
+  const isTimedMode = activityId !== 'writing' && activityId !== 'pixels' && (ageBand === '7-8' || ageBand === '9-10');
   const timerSeconds = ageBand === '9-10' ? TIMER_SECONDS_9_10 : TIMER_SECONDS_7_8;
   const fullLength = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
   // Trail stops and planet landings are short: three answers
@@ -427,6 +431,7 @@ export default function ActivityScreen() {
     logic: LogicGame,
     writing: WritingGame,
     planets: PlanetsGame,
+    pixels: PixelsGame,
   }[activityId as string];
 
   if (!GameComponent) {

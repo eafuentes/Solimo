@@ -159,6 +159,27 @@ function Scenery({ id, W, H, groundY, ground }: { id: GameScene['id']; W: number
         </G>
       );
     }
+    case 'pixels': {
+      // A lagoon: calm water, a sandy shore, and little colored squares floating like confetti
+      const blocks: Array<[number, number, string]> = [
+        [0.07, 0.14, '#F472B6'], [0.9, 0.1, '#FACC15'], [0.16, 0.36, '#22C55E'], [0.86, 0.34, '#8B5CF6'],
+        [0.05, 0.58, '#F97316'], [0.94, 0.62, '#3B82F6'],
+      ];
+      const b = Math.max(14, Math.min(W, H) * 0.035);
+      return (
+        <G>
+          {blocks.map(([x, y, c], i) => (
+            <Rect key={i} x={W * x - b / 2} y={H * y - b / 2} width={b} height={b} rx={b * 0.18} fill={c} opacity={0.55} transform={`rotate(${(i % 3) * 12 - 12} ${W * x} ${H * y})`} />
+          ))}
+          <Rect x={0} y={groundY - 34} width={W} height={60} fill="#67D7EA" />
+          <Path d={`M0 ${groundY - 34} q 30 -10 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0 t 60 0`} stroke="#FFFFFF" strokeWidth={3} fill="none" opacity={0.6} />
+          {hill(groundY + 6, ground, 12)}
+          {[0.14, 0.34, 0.7, 0.88].map((x, i) => (
+            <Rect key={`s${i}`} x={W * x} y={groundY + 22 + (i % 2) * 20} width={10} height={10} rx={2} fill={['#F472B6', '#3B82F6', '#22C55E', '#FACC15'][i]} opacity={0.8} />
+          ))}
+        </G>
+      );
+    }
     case 'writing':
     default:
       return (

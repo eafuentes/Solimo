@@ -21,6 +21,7 @@ import { toSpeakable } from '@/lib/speech';
 import { lineKey } from '@/lib/voiceLines';
 import { voiceSentences } from '@/lib/kaitenVoice';
 import { SPACE_QUESTIONS, BODIES, LANDING_SPOTS } from '@/lib/space';
+import { PICTURES_5, PICTURES_7, PICTURES_10 } from '@/lib/pixelPictures';
 import * as fs from 'fs';
 
 type Mood = 'praise' | 'calm';
@@ -137,6 +138,23 @@ for (const l of [
   'Our Rocket! Win pieces on the trail, and we can fly to space!',
 ]) add(l, 'calm', 'space');
 for (const l of ['Here we go! Up, up to space!', 'Back home to Earth!', 'Hooray! We built a Rocket! Tap it to fly to space!']) add(l, 'praise', 'space');
+
+// ── Picture Puzzles ──
+for (const l of [
+  'Tap the glowing squares to make a picture!',
+  'Copy the little picture! Tap the squares to make the same one.',
+  'Find the hidden picture! The numbers tell you how many squares in a row to fill.',
+  "What's hiding here? Let's find out!",
+  'Tap the glowing squares!',
+  'Oops! That square stays empty. Look at the little picture!',
+  'Oops! That square stays empty. Check the numbers!',
+  'Stuck? Tap the light bulb for a hint!',
+  'Look at this row!', 'Look at this column!', "Here's one!",
+]) add(l, 'calm', 'pixels');
+for (const p of [...PICTURES_5, ...PICTURES_7, ...PICTURES_10]) {
+  add(`You did it! It's ${p.said}!`, 'praise', 'pixels');
+  add(p.fact, 'calm', 'pixels');
+}
 
 // ── World and screens ──
 const islands = ISLANDS.map((i: any) => i.islandName);

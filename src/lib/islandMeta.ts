@@ -8,6 +8,8 @@ export interface IslandDefinition {
   mapX: number;
   mapY: number;
   questHint: string;
+  /** In the middle of the map (the lagoon), not on the ring the boat sails */
+  hub?: boolean;
 }
 
 /** Normalized 0–1 island *centers* on the explorer map, arranged in a ring (clockwise) */
@@ -83,6 +85,16 @@ export const ISLANDS: IslandDefinition[] = [
     mapX: 0.14,
     mapY: 0.5,
     questHint: 'Trace letters with Buddy!',
+  },
+  {
+    id: 'pixels',
+    islandName: 'Puzzle Lagoon',
+    emoji: '🧩',
+    accentColor: '#0891B2',
+    mapX: 0.5,
+    mapY: 0.5,
+    questHint: 'Find the hidden picture!',
+    hub: true,
   },
 ];
 

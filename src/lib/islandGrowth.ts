@@ -24,6 +24,7 @@ export const ISLAND_FRIENDS: Record<ActivityId, { emoji: string; name: string }>
   logic: { emoji: '🦅', name: 'an eagle friend' },
   writing: { emoji: '🦔', name: 'a hedgehog friend' },
   planets: { emoji: '🛰️', name: 'a little satellite' },
+  pixels: { emoji: '🐢', name: 'a sea turtle friend' },
 };
 
 interface Stage {

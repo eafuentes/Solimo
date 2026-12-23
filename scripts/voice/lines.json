@@ -3002,6 +3002,14 @@
   ]
  },
  {
+  "key": "a cactus stores water inside so it can live in the desert",
+  "text": "A cactus stores water inside, so it can live in the desert!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "a car",
   "text": "A car!",
   "mood": "calm",
@@ -3024,6 +3032,14 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "a caterpillar turns into a butterfly inside a chrysalis",
+  "text": "A caterpillar turns into a butterfly inside a chrysalis!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -3203,6 +3219,14 @@
   ]
  },
  {
+  "key": "a glowing star",
+  "text": "A Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a goes up like a mountain and has a bridge in the middle",
   "text": "A goes up like a mountain and has a bridge in the middle!",
   "mood": "calm",
@@ -3216,6 +3240,14 @@
   "mood": "praise",
   "srcs": [
    "stickers"
+  ]
+ },
+ {
+  "key": "a group of kittens is called a kindle",
+  "text": "A group of kittens is called a kindle!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -3240,6 +3272,14 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "a hummingbird heart beats more than one thousand times a minute",
+  "text": "A hummingbird heart beats more than one thousand times a minute!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -3347,11 +3387,27 @@
   ]
  },
  {
+  "key": "a picture frame",
+  "text": "A Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a pine tree",
   "text": "A pine tree!",
   "mood": "praise",
   "srcs": [
    "camp",
+   "stickers"
+  ]
+ },
+ {
+  "key": "a puzzle piece",
+  "text": "A Puzzle Piece!",
+  "mood": "praise",
+  "srcs": [
    "stickers"
   ]
  },
@@ -3422,6 +3478,14 @@
  {
   "key": "a scroll",
   "text": "A Scroll!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a sea turtle",
+  "text": "A Sea Turtle!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3653,6 +3717,14 @@
   ]
  },
  {
+  "key": "a super rare shiny glowing star",
+  "text": "A super rare shiny Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny golden key",
   "text": "A super rare shiny Golden Key!",
   "mood": "praise",
@@ -3773,8 +3845,24 @@
   ]
  },
  {
+  "key": "a super rare shiny picture frame",
+  "text": "A super rare shiny Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny pine tree",
   "text": "A super rare shiny Pine Tree!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny puzzle piece",
+  "text": "A super rare shiny Puzzle Piece!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3815,6 +3903,14 @@
  {
   "key": "a super rare shiny scroll",
   "text": "A super rare shiny Scroll!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny sea turtle",
+  "text": "A super rare shiny Sea Turtle!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3887,6 +3983,14 @@
  {
   "key": "a super rare shiny trophy",
   "text": "A super rare shiny Trophy!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny tropical fish",
+  "text": "A super rare shiny Tropical Fish!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3991,6 +4095,14 @@
  {
   "key": "a trophy",
   "text": "A Trophy!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a tropical fish",
+  "text": "A Tropical Fish!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4130,6 +4242,14 @@
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "an anchor holds a ship still so the waves can not carry it away",
+  "text": "An anchor holds a ship still, so the waves can not carry it away!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -4541,6 +4661,14 @@
   ]
  },
  {
+  "key": "another glowing star",
+  "text": "Another Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another golden key",
   "text": "Another Golden Key!",
   "mood": "praise",
@@ -4661,8 +4789,24 @@
   ]
  },
  {
+  "key": "another picture frame",
+  "text": "Another Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another pine tree",
   "text": "Another Pine Tree!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another puzzle piece",
+  "text": "Another Puzzle Piece!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4703,6 +4847,14 @@
  {
   "key": "another scroll",
   "text": "Another Scroll!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another sea turtle",
+  "text": "Another Sea Turtle!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4781,6 +4933,14 @@
   ]
  },
  {
+  "key": "another tropical fish",
+  "text": "Another Tropical Fish!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another tulip",
   "text": "Another Tulip!",
   "mood": "praise",
@@ -4853,6 +5013,14 @@
   ]
  },
  {
+  "key": "apples float in water because they are part air",
+  "text": "Apples float in water, because they are part air!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "are all flowers roses",
   "text": "Are all flowers roses?",
   "mood": "calm",
@@ -4875,6 +5043,14 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "astronauts float inside a rocket because there is no gravity pulling them down",
+  "text": "Astronauts float inside a rocket, because there is no gravity pulling them down!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -5026,6 +5202,14 @@
   "srcs": [
    "logic",
    "writing"
+  ]
+ },
+ {
+  "key": "bees visit flowers to drink their sweet nectar",
+  "text": "Bees visit flowers to drink their sweet nectar!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -5220,6 +5404,14 @@
   ]
  },
  {
+  "key": "butterflies taste with their feet",
+  "text": "Butterflies taste with their feet!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "butterfly",
   "text": "Butterfly!",
   "mood": "praise",
@@ -5289,6 +5481,14 @@
   ]
  },
  {
+  "key": "cats sleep for most of the day up to sixteen hours",
+  "text": "Cats sleep for most of the day, up to sixteen hours!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "center of earth",
   "text": "Center of Earth!",
   "mood": "praise",
@@ -5297,11 +5497,27 @@
   ]
  },
  {
+  "key": "check the numbers",
+  "text": "Check the numbers!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "cheetah",
   "text": "Cheetah!",
   "mood": "praise",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "cherries grow on trees two by two",
+  "text": "Cherries grow on trees, two by two!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -6322,6 +6538,14 @@
   ]
  },
  {
+  "key": "copy the little picture",
+  "text": "Copy the little picture!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "correct",
   "text": "Correct!",
   "mood": "praise",
@@ -6370,6 +6594,14 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "crowns are worn by kings and queens",
+  "text": "Crowns are worn by kings and queens!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -6589,6 +6821,14 @@
   ]
  },
  {
+  "key": "ducks have waterproof feathers so they stay dry in the pond",
+  "text": "Ducks have waterproof feathers, so they stay dry in the pond!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "e has one line down and three lines across",
   "text": "E has one line down and three lines across!",
   "mood": "calm",
@@ -6684,6 +6924,14 @@
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "electric cars run on batteries like a giant toy",
+  "text": "Electric cars run on batteries, like a giant toy!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -6955,6 +7203,14 @@
   "mood": "calm",
   "srcs": [
    "shapes"
+  ]
+ },
+ {
+  "key": "find the hidden picture",
+  "text": "Find the hidden picture!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -7336,6 +7592,14 @@
   ]
  },
  {
+  "key": "fish breathe underwater with their gills",
+  "text": "Fish breathe underwater with their gills!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "five goes across then down then curves",
   "text": "Five goes across, then down, then curves!",
   "mood": "calm",
@@ -7653,6 +7917,15 @@
   ]
  },
  {
+  "key": "glowing star",
+  "text": "Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "go around and around until you get back to the start",
   "text": "Go around and around until you get back to the start!",
   "mood": "calm",
@@ -7912,6 +8185,14 @@
   ]
  },
  {
+  "key": "heres one",
+  "text": "Here's one!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "hexagon",
   "text": "Hexagon!",
   "mood": "praise",
@@ -8003,6 +8284,14 @@
   ]
  },
  {
+  "key": "hot cocoa is made from cocoa beans the same beans as chocolate",
+  "text": "Hot cocoa is made from cocoa beans, the same beans as chocolate!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "house",
   "text": "house!",
   "mood": "calm",
@@ -8031,6 +8320,15 @@
  {
   "key": "how about number bridge",
   "text": "How about Number Bridge?",
+  "mood": "calm",
+  "srcs": [
+   "home",
+   "palm"
+  ]
+ },
+ {
+  "key": "how about puzzle lagoon",
+  "text": "How about Puzzle Lagoon?",
   "mood": "calm",
   "srcs": [
    "home",
@@ -8275,6 +8573,14 @@
   ]
  },
  {
+  "key": "ice cream melts fast so eat it quick",
+  "text": "Ice cream melts fast, so eat it quick!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "ice is cold",
   "text": "Ice is cold.",
   "mood": "calm",
@@ -8395,6 +8701,14 @@
   ]
  },
  {
+  "key": "it is the closest one to us",
+  "text": "It is the closest one to us!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "it is the closest planet to the sun and the smallest",
   "text": "It is the closest planet to the Sun, and the smallest.",
   "mood": "praise",
@@ -8483,6 +8797,246 @@
   ]
  },
  {
+  "key": "its a big heart",
+  "text": "It's a big heart!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a butterfly",
+  "text": "It's a butterfly!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a cactus",
+  "text": "It's a cactus!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a car",
+  "text": "It's a car!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a cat",
+  "text": "It's a cat!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a crown",
+  "text": "It's a crown!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a duck",
+  "text": "It's a duck!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a fish",
+  "text": "It's a fish!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a flower",
+  "text": "It's a flower!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a heart",
+  "text": "It's a heart!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a holiday tree",
+  "text": "It's a holiday tree!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a house",
+  "text": "It's a house!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a mug",
+  "text": "It's a mug!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a mushroom",
+  "text": "It's a mushroom!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a penguin",
+  "text": "It's a penguin!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a pine tree",
+  "text": "It's a pine tree!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a rocket",
+  "text": "It's a rocket!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a sailboat",
+  "text": "It's a sailboat!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a snowman",
+  "text": "It's a snowman!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a star",
+  "text": "It's a star!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a strawberry",
+  "text": "It's a strawberry!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a tree",
+  "text": "It's a tree!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a tulip",
+  "text": "It's a tulip!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its a whale",
+  "text": "It's a whale!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its an anchor",
+  "text": "It's an anchor!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its an apple",
+  "text": "It's an apple!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its an ice cream",
+  "text": "It's an ice cream!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its an owl",
+  "text": "It's an owl!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its an umbrella",
+  "text": "It's an umbrella!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "its cherries",
+  "text": "It's cherries!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "its locked",
   "text": "It's locked!",
   "mood": "calm",
@@ -8512,6 +9066,14 @@
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "its the sun",
+  "text": "It's the sun!",
+  "mood": "praise",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -8893,6 +9455,14 @@
   ]
  },
  {
+  "key": "lets find out",
+  "text": "Let's find out!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "lets find treasure",
   "text": "Let's find treasure!",
   "mood": "calm",
@@ -8943,6 +9513,14 @@
  {
   "key": "lets go to number bridge",
   "text": "Let's go to Number Bridge!",
+  "mood": "calm",
+  "srcs": [
+   "world"
+  ]
+ },
+ {
+  "key": "lets go to puzzle lagoon",
+  "text": "Let's go to Puzzle Lagoon!",
   "mood": "calm",
   "srcs": [
    "world"
@@ -9007,6 +9585,14 @@
  {
   "key": "lets play number bridge again",
   "text": "Let's play Number Bridge again!",
+  "mood": "calm",
+  "srcs": [
+   "world"
+  ]
+ },
+ {
+  "key": "lets play puzzle lagoon again",
+  "text": "Let's play Puzzle Lagoon again!",
   "mood": "calm",
   "srcs": [
    "world"
@@ -9334,6 +9920,14 @@
   ]
  },
  {
+  "key": "long ago some people built houses out of snow called igloos",
+  "text": "Long ago, some people built houses out of snow, called igloos!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "look again",
   "text": "Look again.",
   "mood": "calm",
@@ -9347,6 +9941,30 @@
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "look at the little picture",
+  "text": "Look at the little picture!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "look at this column",
+  "text": "Look at this column!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "look at this row",
+  "text": "Look at this row!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -9598,6 +10216,14 @@
   ]
  },
  {
+  "key": "mushrooms are not plants",
+  "text": "Mushrooms are not plants.",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "music",
   "text": "Music!",
   "mood": "praise",
@@ -9722,6 +10348,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "no two snowflakes are ever exactly the same",
+  "text": "No two snowflakes are ever exactly the same!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -10289,6 +10923,14 @@
   ]
  },
  {
+  "key": "oops",
+  "text": "Oops!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "open the backpack and put your new town piece on the meadow",
   "text": "Open the backpack, and put your new town piece on the meadow!",
   "mood": "calm",
@@ -10332,6 +10974,14 @@
   ]
  },
  {
+  "key": "our sun is a star too",
+  "text": "Our Sun is a star too.",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "our treehouse",
   "text": "Our Treehouse!",
   "mood": "calm",
@@ -10354,6 +11004,22 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "owls can turn their heads almost all the way around",
+  "text": "Owls can turn their heads almost all the way around!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "owls fly without a sound so they can sneak up on mice",
+  "text": "Owls fly without a sound, so they can sneak up on mice!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -10440,6 +11106,14 @@
   ]
  },
  {
+  "key": "penguins can not fly but they swim super fast",
+  "text": "Penguins can not fly, but they swim super fast!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "pentagon",
   "text": "Pentagon!",
   "mood": "praise",
@@ -10453,6 +11127,14 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "people have decorated trees for winter holidays for hundreds of years",
+  "text": "People have decorated trees for winter holidays for hundreds of years!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -10528,12 +11210,29 @@
   ]
  },
  {
+  "key": "picture frame",
+  "text": "Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "pine tree",
   "text": "pine tree!",
   "mood": "praise",
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "pine trees stay green all winter long",
+  "text": "Pine trees stay green all winter long!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -10658,6 +11357,15 @@
   "mood": "calm",
   "srcs": [
    "patterns"
+  ]
+ },
+ {
+  "key": "puzzle piece",
+  "text": "Puzzle Piece!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -10811,6 +11519,14 @@
   ]
  },
  {
+  "key": "rockets go so fast they can fly all the way to space",
+  "text": "Rockets go so fast they can fly all the way to space!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "rule 2 input 5 output",
   "text": "Rule: ×2\nInput 5 → Output?",
   "mood": "calm",
@@ -10945,6 +11661,14 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "sailboats move with the wind no engine needed",
+  "text": "Sailboats move with the wind, no engine needed!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -11135,10 +11859,11 @@
  },
  {
   "key": "sea turtle",
-  "text": "Sea turtle!",
-  "mood": "calm",
+  "text": "Sea Turtle!",
+  "mood": "praise",
   "srcs": [
-   "camp"
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -11250,6 +11975,14 @@
   ]
  },
  {
+  "key": "snow is made of tiny ice crystals",
+  "text": "Snow is made of tiny ice crystals!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "so close",
   "text": "So close!",
   "mood": "calm",
@@ -11279,6 +12012,22 @@
   "mood": "praise",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "some fish can glow in the dark deep in the ocean",
+  "text": "Some fish can glow in the dark, deep in the ocean!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "some houses are made of wood and some of bricks",
+  "text": "Some houses are made of wood, and some of bricks!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -11640,6 +12389,14 @@
   ]
  },
  {
+  "key": "strawberries wear their seeds on the outside",
+  "text": "Strawberries wear their seeds on the outside!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "strawberry",
   "text": "Strawberry!",
   "mood": "praise",
@@ -11661,6 +12418,14 @@
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "stuck",
+  "text": "Stuck?",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -11890,6 +12655,22 @@
   ]
  },
  {
+  "key": "tap the glowing squares",
+  "text": "Tap the glowing squares!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "tap the glowing squares to make a picture",
+  "text": "Tap the glowing squares to make a picture!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "tap the green button",
   "text": "Tap the green button!",
   "mood": "calm",
@@ -11930,6 +12711,14 @@
   ]
  },
  {
+  "key": "tap the light bulb for a hint",
+  "text": "Tap the light bulb for a hint!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "tap the outer planets in order going away from the sun",
   "text": "Tap the outer planets in order, going away from the Sun!",
   "mood": "calm",
@@ -11959,6 +12748,14 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "tap the squares to make the same one",
+  "text": "Tap the squares to make the same one.",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -12032,6 +12829,14 @@
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "that square stays empty",
+  "text": "That square stays empty.",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -15279,6 +16084,22 @@
   ]
  },
  {
+  "key": "the biggest living thing on earth is a giant mushroom underground",
+  "text": "The biggest living thing on Earth is a giant mushroom underground!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "the blue whale is the biggest animal that ever lived",
+  "text": "The blue whale is the biggest animal that ever lived!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "the books is already out on the meadow",
   "text": "The Books is already out on the meadow!",
   "mood": "calm",
@@ -15495,6 +16316,22 @@
   ]
  },
  {
+  "key": "the first cars were slower than a bicycle",
+  "text": "The first cars were slower than a bicycle!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "the first person to go to space was yuri gagarin in 1961",
+  "text": "The first person to go to space was Yuri Gagarin, in 1961!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "the fish is already out on the meadow",
   "text": "The Fish is already out on the meadow!",
   "mood": "calm",
@@ -15553,6 +16390,14 @@
  {
   "key": "the garden house is already out on the meadow",
   "text": "The garden house is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the glowing star is already out on the meadow",
+  "text": "The Glowing Star is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -15703,6 +16548,22 @@
   ]
  },
  {
+  "key": "the numbers tell you how many squares in a row to fill",
+  "text": "The numbers tell you how many squares in a row to fill.",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
+  "key": "the oceans cover most of our planet",
+  "text": "The oceans cover most of our planet!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "the octopus is already out on the meadow",
   "text": "The Octopus is already out on the meadow!",
   "mood": "calm",
@@ -15783,6 +16644,14 @@
   ]
  },
  {
+  "key": "the picture frame is already out on the meadow",
+  "text": "The Picture Frame is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the pine tree is already out on the meadow",
   "text": "The pine tree is already out on the meadow!",
   "mood": "calm",
@@ -15820,6 +16689,14 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "the puzzle piece is already out on the meadow",
+  "text": "The Puzzle Piece is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
   ]
  },
  {
@@ -15904,7 +16781,7 @@
  },
  {
   "key": "the sea turtle is already out on the meadow",
-  "text": "The Sea turtle is already out on the meadow!",
+  "text": "The Sea Turtle is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -16041,6 +16918,14 @@
   ]
  },
  {
+  "key": "the sun is so big that a million earths could fit inside it",
+  "text": "The Sun is so big that a million Earths could fit inside it!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "the sun keeps us warm",
   "text": "The Sun keeps us warm!",
   "mood": "calm",
@@ -16091,6 +16976,14 @@
  {
   "key": "the trophy is already out on the meadow",
   "text": "The Trophy is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the tropical fish is already out on the meadow",
+  "text": "The Tropical Fish is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -16190,6 +17083,14 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "they are fungi",
+  "text": "They are fungi!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -16817,6 +17718,14 @@
   ]
  },
  {
+  "key": "trees make the fresh air we breathe",
+  "text": "Trees make the fresh air we breathe!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "triangle",
   "text": "Triangle!",
   "mood": "praise",
@@ -16829,6 +17738,15 @@
  {
   "key": "trophy",
   "text": "Trophy!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
+  "key": "tropical fish",
+  "text": "Tropical Fish!",
   "mood": "praise",
   "srcs": [
    "camp",
@@ -16909,6 +17827,14 @@
   ]
  },
  {
+  "key": "tulips keep growing even after they are picked",
+  "text": "Tulips keep growing even after they are picked!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "turtle",
   "text": "Turtle!",
   "mood": "praise",
@@ -16939,6 +17865,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "umbrellas were first made to block the sun not the rain",
+  "text": "Umbrellas were first made to block the sun, not the rain!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
@@ -26497,6 +27431,14 @@
   ]
  },
  {
+  "key": "whats hiding here",
+  "text": "What's hiding here?",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
+  ]
+ },
+ {
   "key": "when our side faces the sun it is daytime",
   "text": "When our side faces the Sun, it is daytime!",
   "mood": "calm",
@@ -29096,6 +30038,7 @@
    "coloring",
    "generic",
    "planets",
+   "pixels",
    "questEnd"
   ]
  },
@@ -29292,6 +30235,14 @@
   ]
  },
  {
+  "key": "you got a new glowing star sticker",
+  "text": "You got a new Glowing Star sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new golden key sticker",
   "text": "You got a new Golden Key sticker!",
   "mood": "praise",
@@ -29412,8 +30363,24 @@
   ]
  },
  {
+  "key": "you got a new picture frame sticker",
+  "text": "You got a new Picture Frame sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new pine tree sticker",
   "text": "You got a new Pine Tree sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new puzzle piece sticker",
+  "text": "You got a new Puzzle Piece sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -29454,6 +30421,14 @@
  {
   "key": "you got a new scroll sticker",
   "text": "You got a new Scroll sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new sea turtle sticker",
+  "text": "You got a new Sea Turtle sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -29526,6 +30501,14 @@
  {
   "key": "you got a new trophy sticker",
   "text": "You got a new Trophy sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new tropical fish sticker",
+  "text": "You got a new Tropical Fish sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -29716,6 +30699,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny glowing star",
+  "text": "You got a super rare shiny Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny golden key",
   "text": "You got a super rare shiny Golden Key!",
   "mood": "praise",
@@ -29836,8 +30827,24 @@
   ]
  },
  {
+  "key": "you got a super rare shiny picture frame",
+  "text": "You got a super rare shiny Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny pine tree",
   "text": "You got a super rare shiny Pine Tree!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny puzzle piece",
+  "text": "You got a super rare shiny Puzzle Piece!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -29878,6 +30885,14 @@
  {
   "key": "you got a super rare shiny scroll",
   "text": "You got a super rare shiny Scroll!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny sea turtle",
+  "text": "You got a super rare shiny Sea Turtle!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -29950,6 +30965,14 @@
  {
   "key": "you got a super rare shiny trophy",
   "text": "You got a super rare shiny Trophy!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny tropical fish",
+  "text": "You got a super rare shiny Tropical Fish!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30140,6 +31163,14 @@
   ]
  },
  {
+  "key": "you got another glowing star",
+  "text": "You got another Glowing Star!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another golden key",
   "text": "You got another Golden Key!",
   "mood": "praise",
@@ -30260,8 +31291,24 @@
   ]
  },
  {
+  "key": "you got another picture frame",
+  "text": "You got another Picture Frame!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another pine tree",
   "text": "You got another Pine Tree!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another puzzle piece",
+  "text": "You got another Puzzle Piece!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30302,6 +31349,14 @@
  {
   "key": "you got another scroll",
   "text": "You got another Scroll!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another sea turtle",
+  "text": "You got another Sea Turtle!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30374,6 +31429,14 @@
  {
   "key": "you got another trophy",
   "text": "You got another Trophy!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another tropical fish",
+  "text": "You got another Tropical Fish!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -31449,6 +32512,14 @@
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "your heart beats about one hundred thousand times every day",
+  "text": "Your heart beats about one hundred thousand times every day!",
+  "mood": "calm",
+  "srcs": [
+   "pixels"
   ]
  },
  {
