@@ -19,6 +19,7 @@ import { useLayout } from '@/lib/layout';
 import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
 import { playEffect } from '@/lib/sfx';
 import { say, stopSpeaking } from '@/lib/speech';
+import { Art } from '@/components/art/StickerArt';
 
 /** The balance shown last time, so a rise can be celebrated on the plank */
 let lastShownBalance: number | null = null;
@@ -251,7 +252,7 @@ export default function HomeScreen() {
               },
             ]}
           >
-            <Text style={{ fontSize: s(24) }}>🎟️</Text>
+            <Art emoji="🎟" size={s(34)} />
             <Text style={[styles.plankText, { fontSize: s(24) }]}>{balance}</Text>
           </Animated.View>
         </TouchableOpacity>
@@ -386,7 +387,7 @@ function HudButton({
         { width: size, height: size, borderRadius: size * 0.32, backgroundColor: color, shadowColor: shade },
       ]}
     >
-      <Text style={{ fontSize: size * 0.5 }}>{emoji}</Text>
+      <Art emoji={emoji} size={size * 0.66} />
     </TouchableOpacity>
   );
 }

@@ -14,6 +14,7 @@ import {
 } from '@/lib/stickers';
 import { useLayout } from '@/lib/layout';
 import { say, stopSpeaking } from '@/lib/speech';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * Sticker Book — every island's set of six. Collected stickers are bright
@@ -94,9 +95,10 @@ export default function StickerBookScreen() {
                 ]}
               >
                 <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionTitle, { fontSize: s(17) }]}>
-                    {island.emoji} {island.islandName}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6), flexShrink: 1 }}>
+                    <Art emoji={island.emoji} size={s(26)} />
+                    <Text style={[styles.sectionTitle, { fontSize: s(17), flexShrink: 1 }]}>{island.islandName}</Text>
+                  </View>
                   <Text style={[styles.sectionCount, { fontSize: s(14) }]}>
                     {complete ? '🏆 ' : ''}
                     {owned}/{STICKERS_PER_ISLAND}
@@ -146,9 +148,11 @@ function StickerSlot({ sticker, count, size }: { sticker: Sticker; count: number
           owned && sticker.shiny && slotStyles.shiny,
         ]}
       >
-        <Text style={{ fontSize: size * (owned ? 0.5 : 0.36), opacity: owned ? 1 : 0.5 }}>
-          {owned ? sticker.emoji : sticker.shiny ? '✨' : '?'}
-        </Text>
+        {owned ? (
+          <Art emoji={sticker.emoji} size={size * 0.66} />
+        ) : (
+          <Text style={{ fontSize: size * 0.36, opacity: 0.5 }}>{sticker.shiny ? '✨' : '?'}</Text>
+        )}
         {count > 1 && (
           <View style={slotStyles.countBadge}>
             <Text style={slotStyles.countText}>×{count}</Text>

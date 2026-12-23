@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { StickerAward, STICKERS_PER_ISLAND } from '@/lib/stickers';
 import { useLayout } from '@/lib/layout';
 import { say } from '@/lib/speech';
+import { Art } from '@/components/art/StickerArt';
 
 interface StickerRevealProps {
   award: StickerAward | null;
@@ -114,7 +115,7 @@ export function StickerReveal({ award, islandName }: StickerRevealProps) {
             ✨
           </Animated.Text>
         )}
-        <Text style={{ fontSize: s(76) }}>{sticker.emoji}</Text>
+        <Art emoji={sticker.emoji} size={s(92)} />
       </Animated.View>
       {isNew && (
         <View style={[styles.newTag, sticker.shiny && styles.newTagShiny]}>

@@ -3,6 +3,7 @@ import { Animated, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { getIslandByActivityId } from '@/lib/islandMeta';
 import type { ActivityId } from '@/types';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * One stop on a trail: a round sign on a post with the island's emoji. The
@@ -68,8 +69,12 @@ export function TrailStop({
           },
         ]}
       >
-        <Text style={{ fontSize: size * 0.5 }}>{island.emoji}</Text>
-        {done && <Text style={[styles.abs, { fontSize: size * 0.34, right: -size * 0.12, top: -size * 0.2 }]}>🚩</Text>}
+        <Art emoji={island.emoji} size={size * 0.66} />
+        {done && (
+          <View style={[styles.abs, { right: -size * 0.12, top: -size * 0.2 }]}>
+            <Art emoji="🚩" size={size * 0.42} />
+          </View>
+        )}
       </TouchableOpacity>
       <View style={[styles.post, { width: size * 0.12, height: postH }]} />
       <View style={[styles.mound, { width: size * 0.8, height: size * 0.16, borderRadius: size }]} />

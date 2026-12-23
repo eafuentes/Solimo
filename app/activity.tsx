@@ -58,6 +58,7 @@ import { PlanetsGame } from '../src/components/games/PlanetsGame';
 import { PixelsGame } from '../src/components/games/PixelsGame';
 import { bodyById, stampPassport, type BodyId } from '@/lib/space';
 import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * How many correct answers a game+age-band session requires.
@@ -345,7 +346,9 @@ export default function ActivityScreen() {
       <View
         style={[styles.loadingContainer, { paddingTop: insets.top }, island && { backgroundColor: island.accentColor }]}
       >
-        <Text style={{ fontSize: 48, marginBottom: 16 }}>{island?.emoji ?? '🎮'}</Text>
+        <View style={{ marginBottom: 16 }}>
+          <Art emoji={island?.emoji ?? '🎮'} size={64} />
+        </View>
         <ActivityIndicator size="large" color={ink} />
         <Text style={[styles.loadingText, island && [styles.loadingTextOnColor, { color: ink }]]}>{activityId === 'planets' ? 'Flying to' : 'Sailing to'} {planet ? bodyById(planet)!.name : islandName || activityName || 'the island'}...</Text>
       </View>

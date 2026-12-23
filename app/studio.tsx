@@ -20,6 +20,7 @@ import {
 } from '@/components/games/coloring/pictures';
 import { BLANK, Crayon, PictureArt, Sparkle, coloringStyles } from '@/components/games/coloring/parts';
 import { useFingerPaint } from '@/components/games/coloring/useFingerPaint';
+import { Art } from '@/components/art/StickerArt';
 
 const RAINBOW = 'rainbow';
 
@@ -131,7 +132,7 @@ export default function StudioScreen() {
                 </View>
                 {locked ? (
                   <View style={styles.lockOverlay} pointerEvents="none">
-                    <Text style={{ fontSize: s(34) }}>🔒</Text>
+                    <Art emoji="🔒" size={s(40)} />
                     <Text style={[styles.lockText, { fontSize: s(12) }]}>
                       {need} more sticker{need === 1 ? '' : 's'}
                     </Text>

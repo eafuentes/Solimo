@@ -9,6 +9,7 @@ import { say, stopSpeaking } from '@/lib/speech';
 import { playCorrectSfx } from '@/lib/sfx';
 import { buyPrize, getTickets, setGoal, type TicketState } from '@/lib/tickets';
 import { PRIZES, currentGoal, type Prize } from '@/lib/prizes';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * The Explorer Shop: spend tickets on prizes that come to live on the map.
@@ -111,7 +112,7 @@ export default function ShopScreen() {
       >
         {goal && (
           <View style={[styles.goalCard, { width: gridWidth, padding: s(14), borderRadius: s(20), marginBottom: gap }]}>
-            <Text style={{ fontSize: s(40) }}>{goal.emoji}</Text>
+            <Art emoji={goal.emoji} size={s(50)} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.goalTitle, { fontSize: s(16) }]}>
                 {state.balance >= goal.cost ? `You can get the ${goal.name.toLowerCase()}!` : `Saving for: ${goal.name}`}
@@ -220,16 +221,14 @@ function PrizeCard({
         { width, padding: s(12), borderRadius: s(20) },
       ]}
     >
-      <Animated.Text
+      <Animated.View
         style={{
-          fontSize: s(54),
-          lineHeight: s(66),
           opacity: affordable || owned ? 1 : 0.55,
           transform: [{ translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -s(5)] }) }],
         }}
       >
-        {prize.emoji}
-      </Animated.Text>
+        <Art emoji={prize.emoji} size={s(66)} />
+      </Animated.View>
       <Text style={[styles.cardTitle, { fontSize: s(15) }]} numberOfLines={1}>
         {prize.name}
       </Text>
@@ -283,18 +282,16 @@ function BoughtOverlay({ prize, onMap, onClose }: { prize: Prize; onMap: () => v
           </Animated.Text>
         );
       })}
-      <Animated.Text
+      <Animated.View
         style={{
-          fontSize: s(120),
-          lineHeight: s(140),
           transform: [
             { scale: pop },
             { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['-30deg', '0deg'] }) },
           ],
         }}
       >
-        {prize.emoji}
-      </Animated.Text>
+        <Art emoji={prize.emoji} size={s(140)} />
+      </Animated.View>
       <Text style={[styles.boughtTitle, { fontSize: s(30) }]}>It's yours! 🎉</Text>
       <Text style={[styles.boughtSub, { fontSize: s(17) }]}>The {prize.name.toLowerCase()} is on your island now.</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: s(12), marginTop: s(20) }}>

@@ -1,5 +1,6 @@
 import React from 'react';
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { C, INK, st, thin } from '@/components/art/style';
 
 /**
  * Solimo's own town pieces, drawn in the same storybook style as Kaiten's
@@ -10,32 +11,6 @@ import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
  * Every piece stands on the ground at the bottom of a 100×100 box. Vehicles
  * face left (the meadow flips them when they drive right).
  */
-
-const INK = '#4A2E17';
-const st = { stroke: INK, strokeWidth: 3, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
-const thin = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
-
-/** Kaiten's palette */
-const C = {
-  teal: '#3FA7A3',
-  tealLight: '#7FD3CC',
-  khaki: '#D8B98A',
-  cream: '#FFF1D6',
-  orange: '#F08A3C',
-  orangeLight: '#FFB774',
-  red: '#E85D4A',
-  redLight: '#FF8A7A',
-  wood: '#B7742F',
-  woodDark: '#8B5A2B',
-  glass: '#9BE3FF',
-  yellow: '#FFD34D',
-  green: '#5DBB63',
-  greenDark: '#3E8E47',
-  greenLight: '#8FD694',
-  stone: '#C9D1DA',
-  stoneDark: '#A7B1BD',
-  white: '#FFFFFF',
-};
 
 function Win({ x, y, w = 14, h = 14, lit }: { x: number; y: number; w?: number; h?: number; lit?: boolean }) {
   return (
@@ -351,6 +326,9 @@ const ART: Record<string, () => React.JSX.Element> = {
   firetruck: FireTruck,
   light: TrafficLight,
 };
+
+/** The drawings themselves, for other art that reuses a town piece */
+export const CITY_PARTS = ART;
 
 export const hasCityArt = (id: string) => id in ART;
 

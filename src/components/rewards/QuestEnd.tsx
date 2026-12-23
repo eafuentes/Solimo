@@ -11,6 +11,7 @@ import type { StickerAward } from '@/lib/stickers';
 import type { CityBlock } from '@/lib/camp';
 import { CityArt } from '@/components/world/meadow/CityArt';
 import type { TicketAward } from '@/lib/tickets';
+import { Art } from '@/components/art/StickerArt';
 
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
 const ASPECT = 357 / 800;
@@ -273,7 +274,7 @@ export function QuestEnd({
           },
         ]}
       >
-        <Text style={{ fontSize: s(24) }}>🎟️</Text>
+        <Art emoji="🎟" size={s(32)} />
         <Text style={[styles.counterText, { fontSize: s(24) }]}>{shownBalance ?? '…'}</Text>
       </View>
 
@@ -343,7 +344,7 @@ export function QuestEnd({
                 },
               ]}
             >
-              <Text style={{ fontSize: cs * 0.5 }}>{sticker?.sticker.emoji ?? '🎁'}</Text>
+              <Art emoji={sticker?.sticker.emoji ?? '🎁'} size={cs * 0.6} />
               <Text style={[styles.cardName, { fontSize: s(17) }]} numberOfLines={1}>
                 {sticker?.sticker.name ?? ''}
               </Text>
@@ -424,9 +425,12 @@ export function QuestEnd({
           </View>
 
           {grew && (
-            <Text style={[styles.grew, { fontSize: s(17), color: ink, marginTop: s(10) }]}>
-              {grew.emoji} {islandName} got {grew.name}!
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(6), marginTop: s(10) }}>
+              <Art emoji={grew.emoji} size={s(30)} />
+              <Text style={[styles.grew, { fontSize: s(17), color: ink, flexShrink: 1 }]}>
+                {islandName} got {grew.name}!
+              </Text>
+            </View>
           )}
         </View>
 
@@ -533,12 +537,11 @@ function FlyingTicket({
     }).start();
   }, [t, delay]);
   return (
-    <Animated.Text
+    <Animated.View
       pointerEvents="none"
       style={[
         styles.flying,
         {
-          fontSize: size,
           opacity: t.interpolate({ inputRange: [0, 0.1, 0.9, 1], outputRange: [0, 1, 1, 0] }),
           transform: [
             { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [0, toX] }) },
@@ -553,8 +556,8 @@ function FlyingTicket({
         },
       ]}
     >
-      🎟️
-    </Animated.Text>
+      <Art emoji="🎟" size={(size) * 1.15} />
+    </Animated.View>
   );
 }
 

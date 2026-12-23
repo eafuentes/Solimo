@@ -43,6 +43,7 @@ import { Pond, SeaAndDock } from './meadow/PondZone';
 import { PlacedThing } from './meadow/PlacedThing';
 import { Backpack, type Rect as ScreenRect } from './meadow/Backpack';
 import { TrailStop } from './meadow/TrailStop';
+import { Art } from '@/components/art/StickerArt';
 
 const CUTOUT = require('../../../assets/characters/kaiten-cutout.png');
 const ASPECT = 357 / 800;
@@ -1368,7 +1369,7 @@ export function EdgeArrow({
         accessibilityLabel={side === 'left' ? 'Go left' : 'Go right'}
         style={[styles.edgeBtn, glow && styles.edgeBtnGlow, { width: size, height: size * 1.25, borderRadius: size * 0.4 }]}
       >
-        {icon ?? <Text style={{ fontSize: size * 0.42 }}>{emoji}</Text>}
+        {icon ?? <Art emoji={emoji} size={size * 0.54} />}
         <Text style={[styles.edgeArrow, { fontSize: size * 0.36 }]}>{side === 'left' ? '◀' : '▶'}</Text>
       </TouchableOpacity>
     </Animated.View>

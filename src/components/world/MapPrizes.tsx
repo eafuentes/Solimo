@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
+import { Art } from '@/components/art/StickerArt';
 import { PRIZES, type Prize } from '@/lib/prizes';
 
 /**
@@ -100,32 +101,28 @@ function MapPrize({ prize, mapW, mapH, size, fresh }: { prize: Prize; mapW: numb
   transform.push({ scale: pop });
 
   return (
-    <Animated.Text
+    <Animated.View
       pointerEvents="none"
       accessibilityLabel={prize.name}
       style={[
         styles.prize,
         {
-          fontSize: size,
-          lineHeight: size * 1.2,
-          left: prize.x * mapW - size / 2,
+          width: size * 1.15,
+          height: size * 1.15,
+          left: prize.x * mapW - size * 0.575,
           top: prize.y * mapH - size * 0.6,
           zIndex: prize.motion === 'soar' || prize.motion === 'fly' ? 5 : 1,
           transform: transform as never,
         },
       ]}
     >
-      {prize.emoji}
-    </Animated.Text>
+      <Art emoji={prize.emoji} size={size * 1.15} />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   prize: {
     position: 'absolute',
-    textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.18)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
   },
 });

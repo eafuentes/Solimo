@@ -9,6 +9,7 @@ import { MapPrizes } from './MapPrizes';
 import { MapKaiten } from './MapKaiten';
 import { MapLife } from './MapLife';
 import { playEffect } from '@/lib/sfx';
+import { Art } from '@/components/art/StickerArt';
 
 /** How long the dive into an island takes before its game opens */
 const DIVE_MS = 620;
@@ -203,20 +204,19 @@ export function ExplorerMap({
             const cy = island.mapY * mapH - islandSize * 0.12;
             const size = Math.round(islandSize * 0.36);
             return decor.map((d, i) => (
-              <Text
+              <View
                 key={`${island.id}-decor-${i}`}
                 pointerEvents="none"
                 style={[
-                  styles.decoration,
+                  styles.decorationBox,
                   {
-                    fontSize: size,
                     left: clamp(cx + d.dx * islandSize - size / 2, 0, mapW - size),
                     top: clamp(cy + d.dy * islandSize - size / 2, 0, mapH - size),
                   },
                 ]}
               >
-                {d.emoji}
-              </Text>
+                <Art emoji={d.emoji} size={size} />
+              </View>
             ));
           })}
 
@@ -253,11 +253,11 @@ export function ExplorerMap({
                   },
                 ]}
               >
-                <Text style={{ fontSize: Math.round(islandSize * 0.44) }}>{island.emoji}</Text>
+                <Art emoji={island.emoji} size={Math.round(islandSize * 0.6)} />
                 {hasFlag && (
-                  <Text style={[styles.cornerBadge, { top: -badge * 0.3, right: -badge * 0.3, fontSize: badge * 0.8 }]}>
-                    🚩
-                  </Text>
+                  <View style={[styles.cornerBadge, { top: -badge * 0.3, right: -badge * 0.3 }]}>
+                    <Art emoji="🚩" size={badge} />
+                  </View>
                 )}
                 {isToday && !completedToday && (
                   <View
@@ -375,11 +375,8 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 6,
   },
-  decoration: {
+  decorationBox: {
     position: 'absolute',
-    textShadowColor: 'rgba(0,0,0,0.15)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 3,
   },
   cornerBadge: {
     position: 'absolute',

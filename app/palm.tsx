@@ -14,6 +14,7 @@ import { useLayout } from '@/lib/layout';
 import { SKY, useTimeOfDay } from '@/lib/timeOfDay';
 import { playEffect } from '@/lib/sfx';
 import { say, stopSpeaking } from '@/lib/speech';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * Palm Island: the boat at home's dock sails here. A second trail each day
@@ -129,7 +130,7 @@ export default function PalmScreen() {
       <View style={[styles.hud, { paddingTop: insets.top + s(8), paddingLeft: sidePad, paddingRight: sidePad }]}>
         <TouchableOpacity onPress={() => go('/shop')} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={`${balance} tickets. Open the shop`}>
           <View style={[styles.plank, { height: btn, paddingHorizontal: s(14), borderRadius: s(16) }]}>
-            <Text style={{ fontSize: s(24) }}>🎟️</Text>
+            <Art emoji="🎟" size={s(34)} />
             <Text style={[styles.plankText, { fontSize: s(24) }]}>{balance}</Text>
           </View>
         </TouchableOpacity>

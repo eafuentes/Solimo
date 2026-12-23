@@ -5,6 +5,7 @@ import { useLayout } from '@/lib/layout';
 import type { Prize } from '@/lib/prizes';
 import { playEffect } from '@/lib/sfx';
 import { JarGlass, bumpJar } from './JarGlass';
+import { Art } from '@/components/art/StickerArt';
 
 /** The balance this jar last showed, across visits to the home screen */
 let lastShown: number | null = null;
@@ -93,13 +94,12 @@ export function TicketJar({
           <JarGlass width={jarW} height={jarH} fill={fill} count={shown} bump={bump} />
           {rain !== null &&
             drops.map((d, i) => (
-              <Animated.Text
+              <Animated.View
                 key={`${rain}-${i}`}
                 pointerEvents="none"
                 style={[
                   styles.drop,
                   {
-                    fontSize: s(18),
                     left: jarW / 2 - s(11) + (i % 2 ? s(6) : -s(6)),
                     opacity: d.interpolate({ inputRange: [0, 0.05, 0.9, 1], outputRange: [0, 1, 1, 0] }),
                     transform: [
@@ -109,8 +109,8 @@ export function TicketJar({
                   },
                 ]}
               >
-                🎟️
-              </Animated.Text>
+                <Art emoji="🎟" size={(s(18)) * 1.15} />
+              </Animated.View>
             ))}
         </View>
 
@@ -120,9 +120,12 @@ export function TicketJar({
           </Text>
           {goal ? (
             <>
-              <Text style={[styles.goal, { fontSize: s(14) }]} numberOfLines={1}>
-                {goal.emoji} {goal.name}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: s(4) }}>
+                <Art emoji={goal.emoji} size={s(22)} />
+                <Text style={[styles.goal, { fontSize: s(14), flexShrink: 1 }]} numberOfLines={1}>
+                  {goal.name}
+                </Text>
+              </View>
               <View style={[styles.bar, { height: s(10), borderRadius: s(5), marginTop: s(6) }]}>
                 <View style={[styles.barFill, { width: `${fill * 100}%`, borderRadius: s(5) }]} />
               </View>

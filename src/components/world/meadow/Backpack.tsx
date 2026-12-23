@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import type { BackpackItem, Build, CityBlock } from '@/lib/camp';
 import { playEffect } from '@/lib/sfx';
 import { CityArt, hasCityArt } from './CityArt';
+import { Art } from '@/components/art/StickerArt';
 
 type Measurable = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void };
 export interface Rect {
@@ -133,7 +134,10 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
                   },
                 ]}
               >
-                <Text style={{ fontSize: chip * 0.42 }}>🔨{build.emoji}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Art emoji="🔨" size={chip * 0.4} />
+                  <Art emoji={build.emoji} size={chip * 0.5} />
+                </View>
                 <Text style={[styles.pieceText, { fontSize: chip * 0.16 }]}>{pieces > 1 ? `${pieces} pieces` : 'Build!'}</Text>
               </Animated.View>
             </Pressable>
@@ -162,12 +166,12 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
                   </View>
                   {!open && (
                     <View style={[StyleSheet.absoluteFill, styles.lockOver]}>
-                      <Text style={{ fontSize: chip * 0.34 }}>🔒</Text>
+                      <Art emoji="🔒" size={chip * 0.42} />
                     </View>
                   )}
                   {open && c.hammer && !fresh && (
                     <View style={[styles.hammerTag, { width: chip * 0.36, height: chip * 0.36, borderRadius: chip * 0.18 }]}>
-                      <Text style={{ fontSize: chip * 0.2 }}>🔨</Text>
+                      <Art emoji="🔨" size={chip * 0.28} />
                     </View>
                   )}
                   {fresh && (
@@ -188,7 +192,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
               accessibilityLabel={`${it.name}${it.left > 0 ? '' : ', already on the meadow'}`}
             >
               <View style={[styles.chip, { width: chip, height: chip, borderRadius: chip * 0.25, opacity: it.left > 0 ? 1 : 0.35 }]}>
-                <Text style={{ fontSize: chip * 0.55 }}>{it.emoji}</Text>
+                <Art emoji={it.emoji} size={chip * 0.74} />
                 {it.left > 1 && (
                   <View style={[styles.count, { minWidth: chip * 0.32, height: chip * 0.32, borderRadius: chip * 0.16 }]}>
                     <Text style={{ fontSize: chip * 0.18, color: '#FFFFFF', fontWeight: '900' }}>{it.left}</Text>
@@ -245,7 +249,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
             { width: size, height: size, borderRadius: size * 0.34, backgroundColor: hot ? '#FDE68A' : '#FF9F43' },
           ]}
         >
-          <Text style={{ fontSize: size * 0.56 }}>{open ? '✖️' : '🎒'}</Text>
+          {open ? <Text style={{ fontSize: size * 0.56 }}>✖️</Text> : <Art emoji="🎒" size={size * 0.72} />}
           {pieces === 0 && !!cityFresh && !open && (
             <View style={[styles.badge, { width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21, right: -size * 0.12, top: -size * 0.12 }]}>
               <Text style={{ fontSize: size * 0.22 }}>🏗️</Text>
@@ -253,7 +257,7 @@ export function Backpack({ size, open, onToggle, pieces, build, onPiece, items, 
           )}
           {pieces > 0 && !open && (
             <View style={[styles.badge, { width: size * 0.42, height: size * 0.42, borderRadius: size * 0.21, right: -size * 0.12, top: -size * 0.12 }]}>
-              <Text style={{ fontSize: size * 0.22 }}>🔨</Text>
+              <Art emoji="🔨" size={size * 0.3} />
             </View>
           )}
         </Pressable>

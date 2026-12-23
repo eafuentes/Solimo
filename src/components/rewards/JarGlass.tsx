@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, Animated } from 'react-native';
 import { Text } from '@/components/Text';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * The glass ticket jar: a lid, golden tickets filling up from the bottom, the
@@ -44,7 +45,7 @@ export function JarGlass({
         {/* A shine down the glass */}
         <View style={[styles.shine, { left: width * 0.12, top: height * 0.12, width: width * 0.1, height: height * 0.5, borderRadius: width }]} />
         <Text style={[styles.count, { fontSize: width * 0.3 }]}>{count}</Text>
-        <Text style={{ fontSize: width * 0.24 }}>🎟️</Text>
+        <Art emoji="🎟" size={width * 0.3} />
       </View>
     </Animated.View>
   );

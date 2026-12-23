@@ -9,6 +9,7 @@ import { say } from '@/lib/speech';
 /** Hammer taps a piece needs */
 const KNOCKS = 3;
 import { Glow, shake } from './parts';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * Kaiten's Camp, on the left of the meadow: a tent, a campfire, and the
@@ -417,22 +418,21 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, ready = false, o
       )}
 
       {/* The hammer at work */}
-      <Animated.Text
+      <Animated.View
         pointerEvents="none"
         style={[
           styles.abs,
           {
             left: w * 0.56,
             top: h * 0.24,
-            fontSize: w * 0.3,
             opacity: hammerOn,
             transformOrigin: 'right bottom',
             transform: [{ rotate: hammer.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '30deg'] }) }],
           },
         ]}
       >
-        🔨
-      </Animated.Text>
+        <Art emoji="🔨" size={w * 0.34} />
+      </Animated.View>
       {puffs > 0 && <Dust key={puffs} x={w * 0.5} y={h * 0.62} size={w * 0.16} />}
 
       {!done && addingPiece === null && (
@@ -455,7 +455,7 @@ function BuildSiteImpl({ build, built, x, y, size, addingPiece, ready = false, o
             },
           ]}
         >
-          <Text style={{ fontSize: w * 0.17 }}>{addingPiece !== null ? '👆' : '🔨'}</Text>
+          {addingPiece !== null ? <Text style={{ fontSize: w * 0.17 }}>👆</Text> : <Art emoji="🔨" size={w * 0.21} />}
           {addingPiece !== null && (
             <View style={styles.dots}>
               {Array.from({ length: KNOCKS }, (_, i) => (

@@ -7,6 +7,7 @@ import { playEffect } from '@/lib/sfx';
 import type { TicketAward } from '@/lib/tickets';
 import { currentGoal } from '@/lib/prizes';
 import { JarGlass, bumpJar } from './JarGlass';
+import { Art } from '@/components/art/StickerArt';
 
 /** Time between reasons: long enough to watch each ticket land */
 const STEP_MS = 750;
@@ -91,13 +92,12 @@ export function TicketReward({ award, onShop }: { award: TicketAward; onShop: ()
     const y1 = j.y + j.height * 0.35 - size * 0.6;
     const t = flights[i];
     return (
-      <Animated.Text
+      <Animated.View
         key={`fly-${i}`}
         pointerEvents="none"
         style={[
           styles.flyer,
           {
-            fontSize: size,
             left: x0,
             top: y0,
             transform: [
@@ -115,8 +115,8 @@ export function TicketReward({ award, onShop }: { award: TicketAward; onShop: ()
           },
         ]}
       >
-        🎟️
-      </Animated.Text>
+        <Art emoji="🎟" size={(size) * 1.15} />
+      </Animated.View>
     );
   };
 
@@ -145,11 +145,14 @@ export function TicketReward({ award, onShop }: { award: TicketAward; onShop: ()
       </View>
       {goal && (
         <TouchableOpacity onPress={onShop} activeOpacity={0.85} style={{ marginTop: s(6) }} accessibilityRole="button">
-          <Text style={[styles.goalText, { fontSize: s(14) }]}>
-            {balanceNow >= goal.cost
-              ? `${goal.emoji} You can get the ${goal.name.toLowerCase()}! Tap to shop 🛍️`
-              : `${goal.emoji} ${goal.cost - balanceNow} more for the ${goal.name.toLowerCase()}`}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: s(4) }}>
+            <Art emoji={goal.emoji} size={s(22)} />
+            <Text style={[styles.goalText, { fontSize: s(14), flexShrink: 1 }]}>
+              {balanceNow >= goal.cost
+                ? `You can get the ${goal.name.toLowerCase()}! Tap to shop 🛍️`
+                : `${goal.cost - balanceNow} more for the ${goal.name.toLowerCase()}`}
+            </Text>
+          </View>
           <View style={[styles.bar, { height: s(12), borderRadius: s(6), marginTop: s(6) }]}>
             <View style={[styles.barFill, { width: `${fill * 100}%`, borderRadius: s(6) }]} />
           </View>

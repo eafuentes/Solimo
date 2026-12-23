@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-n
 import { Text } from '@/components/Text';
 import { playEffect } from '@/lib/sfx';
 import { holdForArrival, openArrival } from '@/lib/arrival';
+import { Art } from '@/components/art/StickerArt';
 
 const CONFETTI = ['🎉', '✨', '⭐', '🎊', '💫', '🌟'];
 const PIECES = 14;
@@ -129,7 +130,7 @@ export function IslandArrival({ color, emoji, onDone }: { color: string; emoji: 
             ],
           }}
         >
-          <Text style={{ fontSize: emojiSize }}>{emoji}</Text>
+          <Art emoji={emoji} size={emojiSize * 1.2} />
         </Animated.View>
       </View>
     </View>

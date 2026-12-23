@@ -15,6 +15,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { KNOCKS_TO_BUILD, motionOf, SCALES, type Placed } from '@/lib/camp';
 import { CityArt, hasCityArt } from './CityArt';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * Something from the backpack standing on the meadow. Drag it anywhere (it
@@ -227,10 +228,10 @@ function PlacedThingImpl({ item, x, y, size, fresh, onMove, onTap, onDragAt, onD
     };
   });
 
-  /** Our own drawing for town pieces; the emoji for stickers and prizes */
+  /** Our own drawings: town pieces, stickers and prizes */
   const art = item.kind === 'city' && hasCityArt(item.ref);
   const face = (k: number) =>
-    art ? <CityArt id={item.ref} size={size * k} /> : <Text style={{ fontSize: size * 0.8 * k, textAlign: 'center' }}>{item.emoji}</Text>;
+    art ? <CityArt id={item.ref} size={size * k} /> : <Art emoji={item.emoji} size={size * k} />;
 
   return (
     <>
@@ -272,7 +273,7 @@ function HammerHint({ size }: { size: number }) {
   const badge = Math.max(34, size * 0.42);
   return (
     <Animated.View pointerEvents="none" style={[styles.hammer, { width: badge, height: badge, borderRadius: badge / 2, right: -badge * 0.35, top: -badge * 0.35 }, st]}>
-      <Text style={{ fontSize: badge * 0.6 }}>🔨</Text>
+      <Art emoji="🔨" size={badge * 0.72} />
     </Animated.View>
   );
 }

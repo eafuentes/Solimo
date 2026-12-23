@@ -33,6 +33,7 @@ import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
 import { testerFillPieces, testerFinishThrough, testerOpenTown } from '@/lib/camp';
 import { addBonusTickets } from '@/lib/tickets';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Art } from '@/components/art/StickerArt';
 
 /**
  * Tester tools are for the developer only: after 5 taps on the title they ask
@@ -312,7 +313,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
                 const island = getIslandByActivityId(item.activity);
                 return (
                   <View key={`${item.ageBand}:${item.key}`} style={styles.practiceRow}>
-                    <Text style={{ fontSize: s(18) }}>{island.emoji}</Text>
+                    <Art emoji={island.emoji} size={s(24)} />
                     <Text style={[styles.practiceLabel, { fontSize: s(14) }]} numberOfLines={1}>
                       {item.label}
                     </Text>
