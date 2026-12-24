@@ -442,7 +442,8 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
               walking.current = false;
               remember(ground);
               // Through the gate, to the dinosaurs
-              if (toValley) setTimeout(() => onValleyTrip?.(), 300);
+              // (not if the child went somewhere else from the HUD meanwhile)
+              if (toValley) setTimeout(() => activeRef.current && onValleyTrip?.(), 300);
             });
           },
           toValley ? 4200 : 3200

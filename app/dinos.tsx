@@ -42,6 +42,8 @@ export default function DinosScreen() {
   const talking = useRef(0);
   const focusedRef = useRef(true);
   focusedRef.current = focused;
+  /** A game is opening: further taps wait until we're back */
+  const opening = useRef(false);
 
   const tell = useCallback((text: string, delay = 500) => {
     setLine(text);
@@ -82,6 +84,7 @@ export default function DinosScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      opening.current = false;
       void load();
       setFocused(true);
       return () => setFocused(false);
@@ -89,7 +92,9 @@ export default function DinosScreen() {
   );
 
   const openGame = (d: DinoId) => {
-    if (!book) return;
+    // One game at a time: a double tap must not open two
+    if (!book || opening.current) return;
+    opening.current = true;
     stopSpeaking();
     stampsBefore.current = book.stamps.length;
     lastDino.current = d;
@@ -101,6 +106,8 @@ export default function DinosScreen() {
     const mine = ++talking.current;
     const text = `${dinoHello(dinoById(d)!, ageBand)} Let's learn about it!`;
     setLine(text);
+    // Gone home while the fossil was coming to life: not a word on the home screen
+    if (!focusedRef.current) return;
     await say(text, 'praise');
     if (mine === talking.current && focusedRef.current) openGame(d);
   };
