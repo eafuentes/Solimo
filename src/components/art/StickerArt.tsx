@@ -3,6 +3,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect, Tex
 import { Text as RNText } from 'react-native';
 import { C, INK, st, thin } from './style';
 import { CITY_PARTS } from '@/components/world/meadow/CityArt';
+import { DinoBody } from '@/components/dinos/DinoArt';
 
 /**
  * Solimo's own stickers, prizes, island friends and island signs: drawn by
@@ -1342,6 +1343,76 @@ function Hammer() {
   );
 }
 
+// ─── Dinosaur Valley ─────────────────────────────────────────────────────────
+
+function Bone() {
+  return (
+    <G transform="rotate(-35 50 50)">
+      <Path d="M24 50 H76" stroke={INK} strokeWidth={19} strokeLinecap="round" />
+      <Path d="M24 50 H76" stroke="#F4EAD3" strokeWidth={13} strokeLinecap="round" />
+      {[
+        [18, 40],
+        [18, 60],
+        [82, 40],
+        [82, 60],
+      ].map(([x, y]) => (
+        <Circle key={`${x}${y}`} cx={x} cy={y} r={11} fill="#F4EAD3" {...st} />
+      ))}
+      <Path d="M24 50 H76" stroke="#F4EAD3" strokeWidth={13} strokeLinecap="round" />
+      <Path d="M30 46 H66" stroke={C.white} strokeWidth={3.5} strokeLinecap="round" opacity={0.8} />
+    </G>
+  );
+}
+
+function DinoEgg() {
+  return (
+    <G>
+      <Ellipse cx={50} cy={86} rx={34} ry={8} fill="#C9A26A" {...st} />
+      <Path d="M50 10 C30 10 20 40 20 58 C20 76 34 88 50 88 C66 88 80 76 80 58 C80 40 70 10 50 10 Z" fill="#DDEFD2" {...st} />
+      <Circle cx={38} cy={44} r={5} fill="#8FC98A" />
+      <Circle cx={60} cy={34} r={4} fill="#8FC98A" />
+      <Circle cx={62} cy={62} r={6} fill="#8FC98A" />
+      <Circle cx={40} cy={70} r={3.5} fill="#8FC98A" />
+      <Path d="M24 52 L34 46 L40 54 L48 46 L56 54 L64 46 L72 54 L77 50" stroke={INK} strokeWidth={2.2} fill="none" strokeLinejoin="round" />
+      <Shine d="M32 30 Q36 20 44 16" />
+    </G>
+  );
+}
+
+function Volcano() {
+  return (
+    <G>
+      <Circle cx={56} cy={14} r={8} fill="#B8B2AA" {...thin} />
+      <Circle cx={66} cy={8} r={6} fill="#CFCAC3" {...thin} />
+      <Path d="M8 88 L36 28 H64 L92 88 Z" fill="#A0705A" {...st} />
+      <Path d="M36 28 H64 L58 46 L52 38 L46 52 L40 40 Z" fill={C.orange} {...thin} />
+      <Path d="M50 28 L52 38" stroke={C.yellow} strokeWidth={3} strokeLinecap="round" />
+      <Path d="M4 90 H96" {...st} />
+      <Path d="M18 80 Q26 70 34 74" stroke="#C48D72" strokeWidth={3} fill="none" strokeLinecap="round" />
+    </G>
+  );
+}
+
+function Amber() {
+  return (
+    <G>
+      <Path d="M50 8 C72 14 88 34 86 56 C84 78 66 92 46 90 C26 88 12 72 14 50 C16 28 30 6 50 8 Z" fill="#F4A62A" {...st} />
+      <Path d="M50 14 C68 20 80 36 78 54 C76 72 62 84 46 82" stroke="#FFC861" strokeWidth={5} fill="none" strokeLinecap="round" opacity={0.7} />
+      <G opacity={0.85}>
+        <Ellipse cx={50} cy={54} rx={8} ry={5} fill="#7A4E28" />
+        <Circle cx={41} cy={53} r={3.4} fill="#7A4E28" />
+        <Ellipse cx={52} cy={46} rx={8} ry={4} fill="#FFF1D6" opacity={0.7} transform="rotate(-25 52 46)" />
+        <Path d="M46 58 l-4 6 M52 59 l0 7 M57 58 l4 6" stroke="#7A4E28" strokeWidth={1.6} strokeLinecap="round" />
+      </G>
+      <Path d="M26 34 Q32 20 44 16" stroke={C.white} strokeWidth={4} opacity={0.7} fill="none" strokeLinecap="round" />
+      <Sparkle x={80} y={18} s={6} c={C.goldLight} />
+    </G>
+  );
+}
+
+const TRexSticker: Draw = () => <DinoBody dino="trex" />;
+const LongNeckSticker: Draw = () => <DinoBody dino="brachiosaurus" />;
+
 // ─── The lookup ──────────────────────────────────────────────────────────────
 
 const city = (id: string): Draw => CITY_PARTS[id];
@@ -1421,6 +1492,12 @@ const RAW: Record<string, Draw> = {
   '🔒': Lock,
   '🚩': Flag,
   '🔨': Hammer,
+  '🦴': Bone,
+  '🥚': DinoEgg,
+  '🌋': Volcano,
+  '🟠': Amber,
+  '🦖': TRexSticker,
+  '🦕': LongNeckSticker,
 };
 
 const clean = (emoji: string) => emoji.replace(/\uFE0F/g, '');

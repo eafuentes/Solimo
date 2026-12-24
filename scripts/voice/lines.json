@@ -2938,6 +2938,14 @@
   ]
  },
  {
+  "key": "a amber gem",
+  "text": "A Amber Gem!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a astronaut",
   "text": "A Astronaut!",
   "mood": "praise",
@@ -3131,6 +3139,14 @@
   ]
  },
  {
+  "key": "a dino egg",
+  "text": "A Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a dolphin",
   "text": "A Dolphin!",
   "mood": "praise",
@@ -3187,6 +3203,14 @@
   ]
  },
  {
+  "key": "a fossil bone",
+  "text": "A Fossil Bone!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a fountain",
   "text": "A fountain!",
   "mood": "calm",
@@ -3216,6 +3240,14 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "a giant asteroid",
+  "text": "A giant asteroid!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -3285,6 +3317,14 @@
  {
   "key": "a ladybug",
   "text": "A Ladybug!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a long neck",
+  "text": "A Long Neck!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3368,6 +3408,22 @@
   "mood": "praise",
   "srcs": [
    "stickers"
+  ]
+ },
+ {
+  "key": "a paleontologist",
+  "text": "A paleontologist!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "a paleontologist is a scientist who studies fossils",
+  "text": "A paleontologist is a scientist who studies fossils!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -3573,6 +3629,14 @@
   ]
  },
  {
+  "key": "a super rare shiny amber gem",
+  "text": "A super rare shiny Amber Gem!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny astronaut",
   "text": "A super rare shiny Astronaut!",
   "mood": "praise",
@@ -3669,6 +3733,14 @@
   ]
  },
  {
+  "key": "a super rare shiny dino egg",
+  "text": "A super rare shiny Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny dolphin",
   "text": "A super rare shiny Dolphin!",
   "mood": "praise",
@@ -3695,6 +3767,14 @@
  {
   "key": "a super rare shiny fish",
   "text": "A super rare shiny Fish!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny fossil bone",
+  "text": "A super rare shiny Fossil Bone!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3743,6 +3823,14 @@
  {
   "key": "a super rare shiny ladybug",
   "text": "A super rare shiny Ladybug!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a super rare shiny long neck",
+  "text": "A super rare shiny Long Neck!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -3965,6 +4053,14 @@
   ]
  },
  {
+  "key": "a super rare shiny t",
+  "text": "A super rare shiny T.",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny telescope",
   "text": "A super rare shiny Telescope!",
   "mood": "praise",
@@ -4021,8 +4117,24 @@
   ]
  },
  {
+  "key": "a super rare shiny volcano",
+  "text": "A super rare shiny Volcano!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a super rare shiny zebra",
   "text": "A super rare shiny Zebra!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "a t",
+  "text": "A T.",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4133,6 +4245,14 @@
   ]
  },
  {
+  "key": "a volcano",
+  "text": "A Volcano!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "a zebra",
   "text": "A Zebra!",
   "mood": "praise",
@@ -4158,6 +4278,30 @@
   ]
  },
  {
+  "key": "about 66 million years ago",
+  "text": "About 66 million years ago!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "about 66 million years ago a giant asteroid hit earth and changed the weather everywhere",
+  "text": "About 66 million years ago, a giant asteroid hit Earth and changed the weather everywhere.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "about 66 million years ago at the end of the cretaceous",
+  "text": "About 66 million years ago, at the end of the Cretaceous.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "about 8 minutes",
   "text": "About 8 minutes!",
   "mood": "praise",
@@ -4174,11 +4318,27 @@
   ]
  },
  {
+  "key": "about how long was a t",
+  "text": "About how long was a T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "acute",
   "text": "Acute!",
   "mood": "praise",
   "srcs": [
    "shapes"
+  ]
+ },
+ {
+  "key": "air moved through its crest maybe making a honk like a trumpet",
+  "text": "Air moved through its crest, maybe making a honk like a trumpet!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -4233,7 +4393,8 @@
    "shapes",
    "coloring",
    "generic",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -4242,6 +4403,15 @@
   "mood": "praise",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "amber gem",
+  "text": "Amber Gem!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -4509,8 +4679,48 @@
   ]
  },
  {
+  "key": "and look the gate opens to dinosaur valley",
+  "text": "And look, the gate opens to Dinosaur Valley!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "ankylosaurus",
+  "text": "Ankylosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "ankylosaurus could swing its heavy tail club",
+  "text": "Ankylosaurus could swing its heavy tail club!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "ankylosaurus had hard armor to keep it safe",
+  "text": "Ankylosaurus had hard armor to keep it safe!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "another abacus",
   "text": "Another Abacus!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another amber gem",
+  "text": "Another Amber Gem!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4613,6 +4823,14 @@
   ]
  },
  {
+  "key": "another dino egg",
+  "text": "Another Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another dolphin",
   "text": "Another Dolphin!",
   "mood": "praise",
@@ -4639,6 +4857,14 @@
  {
   "key": "another fish",
   "text": "Another Fish!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another fossil bone",
+  "text": "Another Fossil Bone!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4687,6 +4913,14 @@
  {
   "key": "another ladybug",
   "text": "Another Ladybug!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another long neck",
+  "text": "Another Long Neck!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4909,6 +5143,14 @@
   ]
  },
  {
+  "key": "another t",
+  "text": "Another T.",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
   "key": "another telescope",
   "text": "Another Telescope!",
   "mood": "praise",
@@ -4959,6 +5201,14 @@
  {
   "key": "another unicorn",
   "text": "Another Unicorn!",
+  "mood": "praise",
+  "srcs": [
+   "stickers"
+  ]
+ },
+ {
+  "key": "another volcano",
+  "text": "Another Volcano!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -5034,6 +5284,14 @@
   "mood": "praise",
   "srcs": [
    "shapes"
+  ]
+ },
+ {
+  "key": "as long as a school bus",
+  "text": "As long as a school bus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -5120,7 +5378,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -5148,6 +5407,14 @@
   ]
  },
  {
+  "key": "baby dinosaurs hatched out of eggs like baby birds",
+  "text": "Baby dinosaurs hatched out of eggs, like baby birds!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "back home to earth",
   "text": "Back home to Earth!",
   "mood": "praise",
@@ -5161,6 +5428,14 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "back in dinosaur valley",
+  "text": "Back in Dinosaur Valley!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -5213,6 +5488,14 @@
   ]
  },
  {
+  "key": "besides bones which of these is a fossil too",
+  "text": "Besides bones, which of these is a fossil too?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "bicycle",
   "text": "Bicycle!",
   "mood": "praise",
@@ -5235,6 +5518,22 @@
   "mood": "praise",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "birds",
+  "text": "Birds!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "birds are living dinosaurs",
+  "text": "Birds are living dinosaurs!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -5345,6 +5644,62 @@
   ]
  },
  {
+  "key": "brachiosaurus",
+  "text": "Brachiosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus ate leaves from the tops of tall trees",
+  "text": "Brachiosaurus ate leaves from the tops of tall trees!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus had long front legs like a giraffe",
+  "text": "Brachiosaurus had long front legs, like a giraffe!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus stretched its long neck to eat leaves",
+  "text": "Brachiosaurus stretched its long neck to eat leaves!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus was huge and velociraptor was small",
+  "text": "Brachiosaurus was huge, and Velociraptor was small!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus was super big taller than a house",
+  "text": "Brachiosaurus was super big, taller than a house!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "brachiosaurus was the giant here and little velociraptor was the size of a turkey",
+  "text": "Brachiosaurus was the giant here, and little Velociraptor was the size of a turkey!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "brave",
   "text": "brave",
   "mood": "calm",
@@ -5393,6 +5748,14 @@
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "buried bones slowly fill with minerals from water and turn to stone over millions of years",
+  "text": "Buried bones slowly fill with minerals from water and turn to stone, over millions of years.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -6526,7 +6889,8 @@
    "shapes",
    "coloring",
    "generic",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -6670,6 +7034,39 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "did people live at the same time as dinosaurs",
+  "text": "Did people live at the same time as dinosaurs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "dino egg",
+  "text": "Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
+  "key": "dinosaur fossils have been found on every continent even icy antarctica",
+  "text": "Dinosaur fossils have been found on every continent, even icy Antarctica!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "dinosaurs were gone millions of years before the first people",
+  "text": "Dinosaurs were gone millions of years before the first people.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -6821,6 +7218,14 @@
   ]
  },
  {
+  "key": "duck billed dinosaurs had hundreds of teeth for grinding plants",
+  "text": "Duck-billed dinosaurs had hundreds of teeth for grinding plants!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "ducks have waterproof feathers so they stay dry in the pond",
   "text": "Ducks have waterproof feathers, so they stay dry in the pond!",
   "mood": "calm",
@@ -6903,6 +7308,14 @@
   ]
  },
  {
+  "key": "eggs",
+  "text": "Eggs!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "eight",
   "text": "Eight!",
   "mood": "praise",
@@ -6959,6 +7372,14 @@
   ]
  },
  {
+  "key": "every one even antarctica",
+  "text": "Every one, even Antarctica!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "explorer hut",
   "text": "Explorer hut!",
   "mood": "calm",
@@ -7002,7 +7423,8 @@
    "shapes",
    "coloring",
    "generic",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -7259,6 +7681,22 @@
   "mood": "calm",
   "srcs": [
    "coloring"
+  ]
+ },
+ {
+  "key": "find the one with plates on its back",
+  "text": "Find the one with plates on its back!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "find the one with three horns",
+  "text": "Find the one with three horns!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -7587,6 +8025,7 @@
   "mood": "praise",
   "srcs": [
    "sorting",
+   "dinos",
    "camp",
    "stickers"
   ]
@@ -7689,6 +8128,47 @@
   ]
  },
  {
+  "key": "footprints",
+  "text": "Footprints!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "footprints eggs and even dinosaur poop can become fossils called trace fossils",
+  "text": "Footprints, eggs and even dinosaur poop can become fossils, called trace fossils!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "fossil bone",
+  "text": "Fossil Bone!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
+  "key": "fossils",
+  "text": "Fossils!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "fossils are hiding under the dirt",
+  "text": "Fossils are hiding under the dirt.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "fountain",
   "text": "fountain!",
   "mood": "calm",
@@ -7746,6 +8226,14 @@
    "writing",
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "from its teeth",
+  "text": "From its teeth!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8113,11 +8601,27 @@
   ]
  },
  {
+  "key": "hello again dinosaurs",
+  "text": "Hello again, dinosaurs!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "hello from up here",
   "text": "Hello from up here!",
   "mood": "praise",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "here are 30 bonus tickets",
+  "text": "Here are 30 bonus tickets!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8237,7 +8741,8 @@
   "text": "Hmm, not that one.",
   "mood": "calm",
   "srcs": [
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -8262,8 +8767,25 @@
   "mood": "praise",
   "srcs": [
    "space",
+   "dinos",
    "camp",
    "shop"
+  ]
+ },
+ {
+  "key": "horns plates spikes and armor helped them stay safe from meat eaters",
+  "text": "Horns, plates, spikes and armor helped them stay safe from meat eaters!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "horns spikes and armor",
+  "text": "Horns, spikes and armor!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8378,6 +8900,22 @@
   "srcs": [
    "home",
    "palm"
+  ]
+ },
+ {
+  "key": "how can scientists tell what a dinosaur ate",
+  "text": "How can scientists tell what a dinosaur ate?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "how does a bone become a fossil",
+  "text": "How does a bone become a fossil?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8625,6 +9163,7 @@
   "text": "I'm the king of the castle!",
   "mood": "praise",
   "srcs": [
+   "dinos",
    "world"
   ]
  },
@@ -8653,6 +9192,62 @@
   ]
  },
  {
+  "key": "it could fly and it ate fish",
+  "text": "It could fly, and it ate fish.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it flew over the sea catching fish",
+  "text": "It flew over the sea catching fish.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it had a duck bill and its hollow crest may have honked like a trumpet",
+  "text": "It had a duck bill, and its hollow crest may have honked like a trumpet.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it had a long crest on its head",
+  "text": "It had a long crest on its head.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it had armor like a tank",
+  "text": "It had armor, like a tank!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it had big plates on its back and sharp spikes on its tail",
+  "text": "It had big plates on its back and sharp spikes on its tail.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it had big teeth and tiny arms",
+  "text": "It had big teeth and tiny arms.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "it has blue oceans and green land",
   "text": "It has blue oceans and green land.",
   "mood": "praise",
@@ -8669,11 +9264,91 @@
   ]
  },
  {
+  "key": "it has three horns and it ate plants",
+  "text": "It has three horns, and it ate plants.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a brachiosaurus",
+  "text": "It is a Brachiosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a parasaurolophus",
+  "text": "It is a Parasaurolophus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a pteranodon",
+  "text": "It is a Pteranodon!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a stegosaurus",
+  "text": "It is a Stegosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a t",
+  "text": "It is a T.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a triceratops",
+  "text": "It is a Triceratops!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is a velociraptor",
+  "text": "It is a Velociraptor!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is an ankylosaurus",
+  "text": "It is an Ankylosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "it is an ice giant",
   "text": "It is an ice giant.",
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "it is ankylosaurus",
+  "text": "It is Ankylosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8685,11 +9360,43 @@
   ]
  },
  {
+  "key": "it is brachiosaurus",
+  "text": "It is Brachiosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is parasaurolophus",
+  "text": "It is Parasaurolophus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is pteranodon",
+  "text": "It is Pteranodon!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "it is red like rusty dirt",
   "text": "It is red, like rusty dirt.",
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "it is stegosaurus",
+  "text": "It is Stegosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -8773,6 +9480,38 @@
   ]
  },
  {
+  "key": "it is triceratops",
+  "text": "It is Triceratops!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is tyrannosaurus rex",
+  "text": "It is Tyrannosaurus rex!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it is velociraptor",
+  "text": "It is Velociraptor!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it lived with the dinosaurs but it was not one",
+  "text": "It lived with the dinosaurs, but it was not one!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "it reflects sunlight",
   "text": "It reflects sunlight!",
   "mood": "praise",
@@ -8794,6 +9533,54 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "it used its beak to snip plants",
+  "text": "It used its beak to snip plants!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it was a flying reptile not a dinosaur",
+  "text": "It was a flying reptile, not a dinosaur!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it was about as big as a turkey with feathers and a big curved claw on each foot",
+  "text": "It was about as big as a turkey, with feathers and a big curved claw on each foot.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it was as tall as a four story building and it ate leaves from the treetops",
+  "text": "It was as tall as a four-story building, and it ate leaves from the treetops.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it was covered in bony armor and its tail had a heavy club",
+  "text": "It was covered in bony armor, and its tail had a heavy club.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "it was small fast and had feathers",
+  "text": "It was small, fast, and had feathers!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -9045,6 +9832,22 @@
   ]
  },
  {
+  "key": "its long neck reaches the treetops",
+  "text": "Its long neck reaches the treetops!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "its name means three horned face and it munched on plants",
+  "text": "Its name means three-horned face, and it munched on plants.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "its night time",
   "text": "It's night time!",
   "mood": "calm",
@@ -9066,6 +9869,22 @@
   "mood": "praise",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "its skull has big smell areas",
+  "text": "Its skull has big smell areas!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "its teeth were as big as bananas",
+  "text": "Its teeth were as big as bananas!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -9252,6 +10071,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "leaves",
+  "text": "Leaves!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -9447,6 +10274,14 @@
   ]
  },
  {
+  "key": "lets dig",
+  "text": "Let's dig!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "lets explore",
   "text": "Let's explore!",
   "mood": "praise",
@@ -9476,6 +10311,14 @@
   "mood": "calm",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "lets go",
+  "text": "Let's go!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -9564,6 +10407,14 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "lets learn about it",
+  "text": "Let's learn about it!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -9928,6 +10779,15 @@
   ]
  },
  {
+  "key": "long neck",
+  "text": "Long Neck!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
+  ]
+ },
+ {
   "key": "look again",
   "text": "Look again.",
   "mood": "calm",
@@ -9949,6 +10809,14 @@
   "mood": "calm",
   "srcs": [
    "pixels"
+  ]
+ },
+ {
+  "key": "look at the plates on its back",
+  "text": "Look at the plates on its back!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -10164,6 +11032,14 @@
   ]
  },
  {
+  "key": "minerals slowly turn it to stone",
+  "text": "Minerals slowly turn it to stone!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "mint",
   "text": "mint",
   "mood": "calm",
@@ -10307,7 +11183,8 @@
    "shapes",
    "coloring",
    "generic",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -10347,7 +11224,16 @@
   "text": "No!",
   "mood": "praise",
   "srcs": [
-   "logic"
+   "logic",
+   "dinos"
+  ]
+ },
+ {
+  "key": "no never",
+  "text": "No, never!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -10899,6 +11785,14 @@
   ]
  },
  {
+  "key": "one of the biggest meat eaters ever with teeth as big as bananas",
+  "text": "One of the biggest meat eaters ever, with teeth as big as bananas.",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "one quarter",
   "text": "One quarter!",
   "mood": "praise",
@@ -11069,6 +11963,22 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "parasaurolophus",
+  "text": "Parasaurolophus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "parasaurolophus had a long crest on its head",
+  "text": "Parasaurolophus had a long crest on its head!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -11279,6 +12189,14 @@
   ]
  },
  {
+  "key": "plants",
+  "text": "Plants!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "play a game on the trail to get it",
   "text": "Play a game on the trail to get it!",
   "mood": "calm",
@@ -11324,6 +12242,38 @@
   "mood": "calm",
   "srcs": [
    "world"
+  ]
+ },
+ {
+  "key": "pteranodon",
+  "text": "Pteranodon!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "pteranodon flew in the sky with big wings",
+  "text": "Pteranodon flew in the sky with big wings!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "pteranodon swooped over the sea to catch fish",
+  "text": "Pteranodon swooped over the sea to catch fish!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "pteranodon was a flying reptile",
+  "text": "Pteranodon was a flying reptile.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -11477,6 +12427,105 @@
   ]
  },
  {
+  "key": "rex",
+  "text": "rex.",
+  "mood": "praise",
+  "srcs": [
+   "dinos",
+   "camp",
+   "stickers",
+   "questEnd"
+  ]
+ },
+ {
+  "key": "rex and triceratops lived at the same time and in the same places",
+  "text": "rex and Triceratops lived at the same time, and in the same places!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex ate meat",
+  "text": "rex ate meat.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex came about 80 million years later",
+  "text": "rex came about 80 million years later!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex had a big head and tiny arms",
+  "text": "rex had a big head and tiny arms!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex had a great sense of smell",
+  "text": "rex had a great sense of smell?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex is already out on the meadow",
+  "text": "rex is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "rex lived closer in time to us than to stegosaurus",
+  "text": "rex lived closer in time to us than to Stegosaurus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex near the end of the cretaceous",
+  "text": "rex near the end of the Cretaceous!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex skulls show huge parts of the brain for smelling",
+  "text": "rex skulls show huge parts of the brain for smelling!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "rex sticker",
+  "text": "rex sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "rex was about 12 meters long like a school bus",
+  "text": "rex was about 12 meters long, like a school bus!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "ribbit",
   "text": "Ribbit!",
   "mood": "calm",
@@ -11499,6 +12548,14 @@
   "srcs": [
    "camp",
    "stickers"
+  ]
+ },
+ {
+  "key": "roar",
+  "text": "Roar!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -11720,6 +12777,14 @@
   ]
  },
  {
+  "key": "sauropods were the biggest animals ever to walk on land",
+  "text": "Sauropods were the biggest animals ever to walk on land!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "saving for the balloon",
   "text": "Saving for the balloon!",
   "mood": "calm",
@@ -11832,6 +12897,14 @@
   ]
  },
  {
+  "key": "scans of t",
+  "text": "Scans of T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "school",
   "text": "School!",
   "mood": "praise",
@@ -11897,6 +12970,14 @@
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "sharp teeth were for meat and flat or peg teeth were for plants",
+  "text": "Sharp teeth were for meat, and flat or peg teeth were for plants!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -12380,6 +13461,46 @@
   ]
  },
  {
+  "key": "stegosaurus",
+  "text": "Stegosaurus!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "stegosaurus had big plates all along its back",
+  "text": "Stegosaurus had big plates all along its back!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "stegosaurus had plates on its back and spikes on its tail",
+  "text": "Stegosaurus had plates on its back and spikes on its tail!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "stegosaurus lived about 150 million years ago",
+  "text": "Stegosaurus lived about 150 million years ago.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "stegosaurus lived in the jurassic and t",
+  "text": "Stegosaurus lived in the Jurassic, and T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "stepping stone",
   "text": "Stepping Stone!",
   "mood": "praise",
@@ -12465,7 +13586,8 @@
    "sorting",
    "shapes",
    "coloring",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -12485,11 +13607,29 @@
   ]
  },
  {
+  "key": "surprise",
+  "text": "Surprise!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "swims",
   "text": "Swims!",
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "t",
+  "text": "T.",
+  "mood": "praise",
+  "srcs": [
+   "dinos",
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -12522,6 +13662,22 @@
   "mood": "calm",
   "srcs": [
    "camp"
+  ]
+ },
+ {
+  "key": "tap a dirt pile and ill walk there",
+  "text": "Tap a dirt pile, and I'll walk there!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "tap a dirt pile to dig or a dinosaur to visit",
+  "text": "Tap a dirt pile to dig, or a dinosaur to visit!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -12607,6 +13763,14 @@
   ]
  },
  {
+  "key": "tap it and we can go through the gate to dinosaur valley",
+  "text": "Tap it, and we can go through the gate to Dinosaur Valley!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap it three times to build it",
   "text": "Tap it three times to build it!",
   "mood": "calm",
@@ -12631,6 +13795,14 @@
   ]
  },
  {
+  "key": "tap one to visit it",
+  "text": "Tap one to visit it!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap our home earth",
   "text": "Tap our home, Earth!",
   "mood": "calm",
@@ -12639,11 +13811,27 @@
   ]
  },
  {
+  "key": "tap the biggest dinosaur",
+  "text": "Tap the biggest dinosaur!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap the biggest planet",
   "text": "Tap the biggest planet!",
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "tap the dirt three times",
+  "text": "Tap the dirt three times!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -12719,6 +13907,14 @@
   ]
  },
  {
+  "key": "tap the one with a long long neck",
+  "text": "Tap the one with a long, long neck!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap the outer planets in order going away from the sun",
   "text": "Tap the outer planets in order, going away from the Sun!",
   "mood": "calm",
@@ -12743,6 +13939,14 @@
   ]
  },
  {
+  "key": "tap the smallest one",
+  "text": "Tap the smallest one!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap the smallest planet",
   "text": "Tap the smallest planet!",
   "mood": "calm",
@@ -12759,6 +13963,14 @@
   ]
  },
  {
+  "key": "tap the t",
+  "text": "Tap the T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "tap the treasure chest for a bonus trail",
   "text": "Tap the treasure chest for a bonus trail!",
   "mood": "calm",
@@ -12771,7 +13983,16 @@
   "text": "Tap them from biggest to smallest!",
   "mood": "calm",
   "srcs": [
-   "planets"
+   "planets",
+   "dinos"
+  ]
+ },
+ {
+  "key": "tap them from oldest to youngest",
+  "text": "Tap them from oldest to youngest!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -13980,6 +15201,14 @@
   ]
  },
  {
+  "key": "thats ankylosaurus",
+  "text": "That's Ankylosaurus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "thats ant",
   "text": "That's ant.",
   "mood": "calm",
@@ -14100,6 +15329,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thats brachiosaurus",
+  "text": "That's Brachiosaurus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -14851,6 +16088,14 @@
   ]
  },
  {
+  "key": "thats parasaurolophus",
+  "text": "That's Parasaurolophus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "thats pencil",
   "text": "That's pencil.",
   "mood": "calm",
@@ -14936,6 +16181,14 @@
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "thats pteranodon",
+  "text": "That's Pteranodon.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -15200,6 +16453,14 @@
   ]
  },
  {
+  "key": "thats stegosaurus",
+  "text": "That's Stegosaurus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "thats store",
   "text": "That's store.",
   "mood": "calm",
@@ -15255,6 +16516,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thats t",
+  "text": "That's T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -15908,6 +17177,14 @@
   ]
  },
  {
+  "key": "thats triceratops",
+  "text": "That's Triceratops.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "thats turtle",
   "text": "That's turtle.",
   "mood": "calm",
@@ -15937,6 +17214,14 @@
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "thats velociraptor",
+  "text": "That's Velociraptor.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -16030,6 +17315,14 @@
  {
   "key": "the abacus is already out on the meadow",
   "text": "The Abacus is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the amber gem is already out on the meadow",
+  "text": "The Amber Gem is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -16228,6 +17521,14 @@
   ]
  },
  {
+  "key": "the dino egg is already out on the meadow",
+  "text": "The Dino Egg is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the distance around a shape is called the",
   "text": "The distance around a shape is called the…?",
   "mood": "calm",
@@ -16340,6 +17641,14 @@
   ]
  },
  {
+  "key": "the fossil bone is already out on the meadow",
+  "text": "The Fossil Bone is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the fountain is already out on the meadow",
   "text": "The fountain is already out on the meadow!",
   "mood": "calm",
@@ -16446,6 +17755,14 @@
  {
   "key": "the ladybug is already out on the meadow",
   "text": "The Ladybug is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
+  "key": "the long neck is already out on the meadow",
+  "text": "The Long Neck is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -16934,6 +18251,14 @@
   ]
  },
  {
+  "key": "the t",
+  "text": "The T.",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the tall building is already out on the meadow",
   "text": "The tall building is already out on the meadow!",
   "mood": "calm",
@@ -17038,6 +18363,14 @@
   ]
  },
  {
+  "key": "the volcano is already out on the meadow",
+  "text": "The Volcano is already out on the meadow!",
+  "mood": "calm",
+  "srcs": [
+   "camp"
+  ]
+ },
+ {
   "key": "the whale is already out on the meadow",
   "text": "The Whale is already out on the meadow!",
   "mood": "calm",
@@ -17091,6 +18424,14 @@
   "mood": "calm",
   "srcs": [
    "pixels"
+  ]
+ },
+ {
+  "key": "they come from small feathered meat eaters",
+  "text": "They come from small, feathered meat eaters.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -17195,6 +18536,14 @@
   "mood": "praise",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "together they are called the mesozoic era",
+  "text": "Together they are called the Mesozoic Era.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -17736,6 +19085,54 @@
   ]
  },
  {
+  "key": "triassic jurassic cretaceous",
+  "text": "Triassic, Jurassic, Cretaceous!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "triassic jurassic then cretaceous",
+  "text": "Triassic, Jurassic, then Cretaceous.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "triceratops",
+  "text": "Triceratops!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "triceratops has three horns on its face",
+  "text": "Triceratops has three horns on its face!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "triceratops means three horned face",
+  "text": "Triceratops means three-horned face!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "triceratops was a plant eater",
+  "text": "Triceratops was a plant eater.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "trophy",
   "text": "Trophy!",
   "mood": "praise",
@@ -17941,11 +19338,51 @@
   ]
  },
  {
+  "key": "us today",
+  "text": "Us, today!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "v goes down to a point and back up",
   "text": "V goes down to a point and back up!",
   "mood": "calm",
   "srcs": [
    "writing"
+  ]
+ },
+ {
+  "key": "velociraptor",
+  "text": "Velociraptor!",
+  "mood": "praise",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "velociraptor had feathers like a bird",
+  "text": "Velociraptor had feathers, like a bird!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "velociraptor held its big toe claw up off the ground to keep it sharp",
+  "text": "Velociraptor held its big toe claw up off the ground to keep it sharp!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "velociraptor was small about as big as a turkey",
+  "text": "Velociraptor was small, about as big as a turkey!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -17962,6 +19399,15 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "volcano",
+  "text": "Volcano!",
+  "mood": "praise",
+  "srcs": [
+   "camp",
+   "stickers"
   ]
  },
  {
@@ -18010,6 +19456,7 @@
   "text": "We built a Castle!",
   "mood": "praise",
   "srcs": [
+   "dinos",
    "camp"
   ]
  },
@@ -18103,6 +19550,14 @@
   ]
  },
  {
+  "key": "we learn about dinosaurs by digging them up",
+  "text": "We learn about dinosaurs by digging them up.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "we live on earth",
   "text": "We live on Earth!",
   "mood": "calm",
@@ -18124,6 +19579,14 @@
   "mood": "calm",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "welcome to dinosaur valley",
+  "text": "Welcome to Dinosaur Valley!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -18191,6 +19654,14 @@
   ]
  },
  {
+  "key": "what are the three periods of the age of dinosaurs",
+  "text": "What are the three periods of the age of dinosaurs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "what comes next",
   "text": "What comes next?",
   "mood": "calm",
@@ -18207,11 +19678,51 @@
   ]
  },
  {
+  "key": "what did brachiosaurus eat",
+  "text": "What did Brachiosaurus eat?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "what did plant eaters use to stay safe",
+  "text": "What did plant eaters use to stay safe?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "what did pteranodon eat",
+  "text": "What did Pteranodon eat?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "what did triceratops eat",
+  "text": "What did Triceratops eat?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "what do birds do",
   "text": "What do birds do?",
   "mood": "calm",
   "srcs": [
    "logic"
+  ]
+ },
+ {
+  "key": "what do we call dinosaur bones that turned to stone",
+  "text": "What do we call dinosaur bones that turned to stone?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -27263,6 +28774,14 @@
   ]
  },
  {
+  "key": "what probably made the dinosaurs die out",
+  "text": "What probably made the dinosaurs die out?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "what shape am i",
   "text": "What shape am I?",
   "mood": "calm",
@@ -27439,6 +28958,14 @@
   ]
  },
  {
+  "key": "when did the last big dinosaurs die out",
+  "text": "When did the last big dinosaurs die out?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "when our side faces the sun it is daytime",
   "text": "When our side faces the Sun, it is daytime!",
   "mood": "calm",
@@ -27460,6 +28987,14 @@
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "where do baby dinosaurs come from",
+  "text": "Where do baby dinosaurs come from?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -27535,6 +29070,14 @@
   ]
  },
  {
+  "key": "which animals alive today are dinosaurs",
+  "text": "Which animals alive today are dinosaurs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "which can roll",
   "text": "Which can roll?",
   "mood": "calm",
@@ -27548,6 +29091,46 @@
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "which continent had dinosaurs",
+  "text": "Which continent had dinosaurs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which dinosaur had front legs longer than its back legs",
+  "text": "Which dinosaur had front legs longer than its back legs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which dinosaur lived at the same time as t",
+  "text": "Which dinosaur lived at the same time as T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which dinosaur should we visit next",
+  "text": "Which dinosaur should we visit next?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which dirt pile should we dig next",
+  "text": "Which dirt pile should we dig next?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -28647,11 +30230,75 @@
   ]
  },
  {
+  "key": "which of these lived in the jurassic before the others",
+  "text": "Which of these lived in the Jurassic, before the others?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one belonged to the duck billed dinosaurs",
+  "text": "Which one belonged to the duck-billed dinosaurs?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one can fly",
+  "text": "Which one can fly?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "which one flies",
   "text": "Which one flies?",
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "which one had a big curved claw on each foot",
+  "text": "Which one had a big curved claw on each foot?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one had a club on its tail",
+  "text": "Which one had a club on its tail?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one had a hollow crest that may have made sounds",
+  "text": "Which one had a hollow crest that may have made sounds?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one had feathers",
+  "text": "Which one had feathers?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one has armor like a tank",
+  "text": "Which one has armor, like a tank?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -28695,6 +30342,14 @@
   ]
  },
  {
+  "key": "which one is parasaurolophus",
+  "text": "Which one is Parasaurolophus?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "which one is round",
   "text": "Which one is round?",
   "mood": "calm",
@@ -28703,11 +30358,20 @@
   ]
  },
  {
+  "key": "which one is stegosaurus",
+  "text": "Which one is Stegosaurus?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "which one is the biggest",
   "text": "Which one is the biggest?",
   "mood": "calm",
   "srcs": [
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -28727,11 +30391,51 @@
   ]
  },
  {
+  "key": "which one is triceratops",
+  "text": "Which one is Triceratops?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one lived first",
+  "text": "Which one lived first?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "which one swims",
   "text": "Which one swims?",
   "mood": "calm",
   "srcs": [
    "sorting"
+  ]
+ },
+ {
+  "key": "which one was a big meat eater",
+  "text": "Which one was a big meat eater?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one was a sauropod a giant long necked plant eater",
+  "text": "Which one was a sauropod, a giant long-necked plant eater?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "which one was not a dinosaur",
+  "text": "Which one was not a dinosaur?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -28911,11 +30615,27 @@
   ]
  },
  {
+  "key": "who digs up dinosaur fossils",
+  "text": "Who digs up dinosaur fossils?",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "who flies to space in a rocket",
   "text": "Who flies to space in a rocket?",
   "mood": "calm",
   "srcs": [
    "planets"
+  ]
+ },
+ {
+  "key": "who lived closer in time to t",
+  "text": "Who lived closer in time to T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -28932,6 +30652,14 @@
   "mood": "calm",
   "srcs": [
    "space"
+  ]
+ },
+ {
+  "key": "why do scientists think t",
+  "text": "Why do scientists think T.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -29067,6 +30795,7 @@
    "coloring",
    "generic",
    "planets",
+   "dinos",
    "world",
    "stickers"
   ]
@@ -29172,6 +30901,7 @@
    "coloring",
    "generic",
    "planets",
+   "dinos",
    "home",
    "palm",
    "world"
@@ -29230,7 +30960,8 @@
    "shapes",
    "coloring",
    "generic",
-   "planets"
+   "planets",
+   "dinos"
   ]
  },
  {
@@ -29842,6 +31573,14 @@
   ]
  },
  {
+  "key": "you are a real paleontologist",
+  "text": "You are a real paleontologist!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
   "key": "you are a star",
   "text": "You are a star!",
   "mood": "praise",
@@ -30038,6 +31777,7 @@
    "coloring",
    "generic",
    "planets",
+   "dinos",
    "pixels",
    "questEnd"
   ]
@@ -30085,6 +31825,14 @@
  {
   "key": "you got a new abacus sticker",
   "text": "You got a new Abacus sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new amber gem sticker",
+  "text": "You got a new Amber Gem sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30187,6 +31935,14 @@
   ]
  },
  {
+  "key": "you got a new dino egg sticker",
+  "text": "You got a new Dino Egg sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new dolphin sticker",
   "text": "You got a new Dolphin sticker!",
   "mood": "praise",
@@ -30213,6 +31969,14 @@
  {
   "key": "you got a new fish sticker",
   "text": "You got a new Fish sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new fossil bone sticker",
+  "text": "You got a new Fossil Bone sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30261,6 +32025,14 @@
  {
   "key": "you got a new ladybug sticker",
   "text": "You got a new Ladybug sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a new long neck sticker",
+  "text": "You got a new Long Neck sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30483,6 +32255,14 @@
   ]
  },
  {
+  "key": "you got a new t",
+  "text": "You got a new T.",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new telescope sticker",
   "text": "You got a new Telescope sticker!",
   "mood": "praise",
@@ -30539,6 +32319,14 @@
   ]
  },
  {
+  "key": "you got a new volcano sticker",
+  "text": "You got a new Volcano sticker!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a new zebra sticker",
   "text": "You got a new Zebra sticker!",
   "mood": "praise",
@@ -30549,6 +32337,14 @@
  {
   "key": "you got a super rare shiny abacus",
   "text": "You got a super rare shiny Abacus!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny amber gem",
+  "text": "You got a super rare shiny Amber Gem!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30651,6 +32447,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny dino egg",
+  "text": "You got a super rare shiny Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny dolphin",
   "text": "You got a super rare shiny Dolphin!",
   "mood": "praise",
@@ -30677,6 +32481,14 @@
  {
   "key": "you got a super rare shiny fish",
   "text": "You got a super rare shiny Fish!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny fossil bone",
+  "text": "You got a super rare shiny Fossil Bone!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30725,6 +32537,14 @@
  {
   "key": "you got a super rare shiny ladybug",
   "text": "You got a super rare shiny Ladybug!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got a super rare shiny long neck",
+  "text": "You got a super rare shiny Long Neck!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -30947,6 +32767,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny t",
+  "text": "You got a super rare shiny T.",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny telescope",
   "text": "You got a super rare shiny Telescope!",
   "mood": "praise",
@@ -31003,6 +32831,14 @@
   ]
  },
  {
+  "key": "you got a super rare shiny volcano",
+  "text": "You got a super rare shiny Volcano!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got a super rare shiny zebra",
   "text": "You got a super rare shiny Zebra!",
   "mood": "praise",
@@ -31013,6 +32849,14 @@
  {
   "key": "you got another abacus",
   "text": "You got another Abacus!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another amber gem",
+  "text": "You got another Amber Gem!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -31115,6 +32959,14 @@
   ]
  },
  {
+  "key": "you got another dino egg",
+  "text": "You got another Dino Egg!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another dolphin",
   "text": "You got another Dolphin!",
   "mood": "praise",
@@ -31141,6 +32993,14 @@
  {
   "key": "you got another fish",
   "text": "You got another Fish!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another fossil bone",
+  "text": "You got another Fossil Bone!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -31189,6 +33049,14 @@
  {
   "key": "you got another ladybug",
   "text": "You got another Ladybug!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
+  "key": "you got another long neck",
+  "text": "You got another Long Neck!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -31411,6 +33279,14 @@
   ]
  },
  {
+  "key": "you got another t",
+  "text": "You got another T.",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another telescope",
   "text": "You got another Telescope!",
   "mood": "praise",
@@ -31467,11 +33343,27 @@
   ]
  },
  {
+  "key": "you got another volcano",
+  "text": "You got another Volcano!",
+  "mood": "praise",
+  "srcs": [
+   "questEnd"
+  ]
+ },
+ {
   "key": "you got another zebra",
   "text": "You got another Zebra!",
   "mood": "praise",
   "srcs": [
    "questEnd"
+  ]
+ },
+ {
+  "key": "you got every bone stamp",
+  "text": "You got every bone stamp!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {

@@ -291,6 +291,10 @@ export default function HomeScreen() {
               stopSpeaking();
               setLaunching(true);
             }}
+            onValleyTrip={() => {
+              stopSpeaking();
+              router.push('/dinos');
+            }}
             chestBurstKey={burstKey}
             campKey={campKey}
             onTickets={setBalance}

@@ -112,8 +112,20 @@ export const SPACE: IslandDefinition = {
   questHint: 'Fly to the planets!',
 };
 
+/** Dinosaur Valley: through the castle gate at camp, played like an island too */
+export const VALLEY: IslandDefinition = {
+  id: 'dinos',
+  islandName: 'Dinosaur Valley',
+  emoji: '🦕',
+  accentColor: '#B45309',
+  mapX: 0,
+  mapY: 0,
+  questHint: 'Dig up dinosaurs!',
+};
+
 export function getIslandByActivityId(activityId: ActivityId): IslandDefinition {
   if (activityId === 'planets') return SPACE;
+  if (activityId === 'dinos') return VALLEY;
   return ISLANDS.find((i) => i.id === activityId) ?? ISLANDS[0];
 }
 

@@ -70,6 +70,7 @@ export function getActivityName(activityId: ActivityId): string {
     writing: 'Letter Trail',
     planets: 'Outer Space',
     pixels: 'Puzzle Lagoon',
+    dinos: 'Dinosaur Valley',
   };
   return names[activityId];
 }

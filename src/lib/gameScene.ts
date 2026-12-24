@@ -94,6 +94,14 @@ export const SCENES: Record<ActivityId, GameScene> = {
     tile: { face: '#FFFFFF', edge: '#67E8F9', text: '#164E63' },
     token: '🧩',
   },
+  dinos: {
+    id: 'dinos',
+    sky: ['#FFE6C2', '#FFD49A'],
+    ground: '#A9C96A',
+    board: { fill: 'rgba(255,255,255,0.94)', border: '#D8A766', shade: '#8B5A2B' },
+    tile: { face: '#FFFFFF', edge: '#E9C48E', text: '#4A2E17' },
+    token: '🦴',
+  },
   planets: {
     id: 'planets',
     sky: ['#EEEBFF', '#C9C3F7'],

@@ -219,6 +219,16 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
                 >
                   <Text style={[styles.testerText, { fontSize: s(15) }]}>🌌 Go to space now</Text>
                 </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    onClose();
+                    router.push('/dinos');
+                  }}
+                  style={[styles.testerButton, { paddingVertical: s(10) }]}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.testerText, { fontSize: s(15) }]}>🦕 Go to Dinosaur Valley now</Text>
+                </TouchableOpacity>
                 {!!testerNote && (
                   <Text style={[styles.switchHint, { fontSize: s(13), marginTop: 6, color: '#047857' }]}>{testerNote}</Text>
                 )}

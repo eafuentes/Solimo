@@ -103,6 +103,8 @@ interface Props {
   onSail: () => void;
   /** The finished rocket blasted off: fly to space */
   onSpaceTrip?: () => void;
+  /** Kaiten went through the finished castle's gate: to Dinosaur Valley */
+  onValleyTrip?: () => void;
   /** Bumped when the chest opens: tickets burst out of it */
   chestBurstKey: number;
   /** Bumped to reload the camp (after a chest gave a piece, or coming back from a game) */
@@ -124,7 +126,7 @@ interface Props {
  * answers a touch, one bush hides a ticket each day, and what the child wins
  * comes out of the backpack to be placed anywhere.
  */
-export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, onSpaceTrip, chestBurstKey, campKey, onTickets, active, dayDone = false }: Props) {
+export function AdventureWorld({ width, height, path, onStopPress, onChestPress, onSail, onSpaceTrip, onValleyTrip, chestBurstKey, campKey, onTickets, active, dayDone = false }: Props) {
   const W = width;
   // Read inside timers: a line queued on the meadow must not start inside a game
   const activeRef = useRef(active);
@@ -427,15 +429,24 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
         } else {
           bigBurst(up.x, up.y - kaitenH, ['🚩', '✨', '🎆']);
           void playEffect('fanfare', 0.6);
-          void say("I'm the king of the castle!", 'praise');
+          void say(
+            onValleyTrip ? "I'm the king of the castle! And look, the gate opens to Dinosaur Valley! Let's go!" : "I'm the king of the castle!",
+            'praise'
+          );
         }
         joyJump(300);
-        setTimeout(() => {
-          climbTo(ground, () => {
-            walking.current = false;
-            remember(ground);
-          });
-        }, 3200);
+        const toValley = b.id === 'castle' && !!onValleyTrip;
+        setTimeout(
+          () => {
+            climbTo(ground, () => {
+              walking.current = false;
+              remember(ground);
+              // Through the gate, to the dinosaurs
+              if (toValley) setTimeout(() => onValleyTrip?.(), 300);
+            });
+          },
+          toValley ? 4200 : 3200
+        );
       });
     });
   };
@@ -722,7 +733,14 @@ export function AdventureWorld({ width, height, path, onStopPress, onChestPress,
     if (complete) {
       bigBurst(site.x, site.y - site.size * 0.6, ['🎉', '⭐', '🎊', '✨']);
       joyJump(150);
-      void say(b.id === 'rocket' ? 'Hooray! We built a Rocket! Tap it to fly to space!' : `Hooray! We built a ${b.name}! Tap it!`, 'praise');
+      void say(
+        b.id === 'rocket'
+          ? 'Hooray! We built a Rocket! Tap it to fly to space!'
+          : b.id === 'castle'
+            ? 'Hooray! We built a Castle! Tap it, and we can go through the gate to Dinosaur Valley!'
+            : `Hooray! We built a ${b.name}! Tap it!`,
+        'praise'
+      );
     } else {
       burst(site.x, site.y - site.size * 0.7, ['✨', '⭐', '✨']);
       const leftToBuild = (camp?.pieces ?? 0) > 0;

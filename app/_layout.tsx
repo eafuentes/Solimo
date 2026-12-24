@@ -75,6 +75,7 @@ export default function RootLayout() {
           <Stack.Screen name="map" options={{ title: 'Island map' }} />
           <Stack.Screen name="palm" options={{ title: 'Palm Island', animation: 'fade' }} />
           <Stack.Screen name="space" options={{ title: 'Space', animation: 'fade', gestureEnabled: false }} />
+          <Stack.Screen name="dinos" options={{ title: 'Dinosaur Valley', animation: 'fade' }} />
         </Stack>
       </JotaiProvider>
     </GestureHandlerRootView>

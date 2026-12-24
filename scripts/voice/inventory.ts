@@ -21,6 +21,7 @@ import { toSpeakable } from '@/lib/speech';
 import { lineKey } from '@/lib/voiceLines';
 import { voiceSentences } from '@/lib/kaitenVoice';
 import { SPACE_QUESTIONS, BODIES, LANDING_SPOTS } from '@/lib/space';
+import { DINO_QUESTIONS, DINOS } from '@/lib/dinos';
 import { PICTURES_5, PICTURES_7, PICTURES_10 } from '@/lib/pixelPictures';
 import * as fs from 'fs';
 
@@ -138,6 +139,37 @@ for (const l of [
   'Our Rocket! Win pieces on the trail, and we can fly to space!',
 ]) add(l, 'calm', 'space');
 for (const l of ['Here we go! Up, up to space!', 'Back home to Earth!', 'Hooray! We built a Rocket! Tap it to fly to space!']) add(l, 'praise', 'space');
+
+// ── Dinosaur Valley ──
+for (const b of BANDS) {
+  for (const q of DINO_QUESTIONS[b]) {
+    add(q.text, 'calm', 'dinos');
+    add(q.fact, 'calm', 'dinos');
+    if (q.kind === 'order') {
+      add(q.hint, 'calm', 'dinos');
+      for (const id of q.order) add(DINOS.find((x) => x.id === id)!.name, 'calm', 'dinos');
+    } else {
+      for (const o of q.options) o.correct ? correct(o.label, 'dinos') : o.dino ? wrong(o.label, q.text, 'dinos') : add(`Hmm, not that one. ${q.text}`, 'calm', 'dinos');
+    }
+  }
+}
+for (const d of DINOS) {
+  for (const h of [d.hello.young, d.hello.old]) add(`${h} Let's learn about it!`, 'praise', 'dinos');
+}
+for (const l of [
+  'You got every bone stamp! You are a real paleontologist! Here are 30 bonus tickets!',
+  'Which dinosaur should we visit next?',
+  'Which dirt pile should we dig next?',
+  'Hooray! You did it! Which dirt pile should we dig next?',
+  "Welcome to Dinosaur Valley! Fossils are hiding under the dirt. Tap a dirt pile, and I'll walk there!",
+  'Hello again, dinosaurs! Tap one to visit it!',
+  'Back in Dinosaur Valley! Tap a dirt pile to dig, or a dinosaur to visit!',
+  "Let's dig! Tap the dirt three times!",
+]) add(l, 'calm', 'dinos');
+for (const l of [
+  "I'm the king of the castle! And look, the gate opens to Dinosaur Valley! Let's go!",
+  'Hooray! We built a Castle! Tap it, and we can go through the gate to Dinosaur Valley!',
+]) add(l, 'praise', 'dinos');
 
 // ── Picture Puzzles ──
 for (const l of [

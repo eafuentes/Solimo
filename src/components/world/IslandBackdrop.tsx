@@ -180,6 +180,31 @@ function Scenery({ id, W, H, groundY, ground }: { id: GameScene['id']; W: number
         </G>
       );
     }
+    case 'dinos': {
+      // Dinosaur Valley: a volcano far away, ferns, and dirt mounds
+      const vx = W * 0.82;
+      const vw = Math.min(W, H) * 0.34;
+      const vh = vw * 0.6;
+      return (
+        <G>
+          <Path d={`M ${vx - vw / 2} ${groundY} L ${vx - vw * 0.12} ${groundY - vh} H ${vx + vw * 0.12} L ${vx + vw / 2} ${groundY} Z`} fill="#C79A82" />
+          <Path d={`M ${vx - vw * 0.12} ${groundY - vh} H ${vx + vw * 0.12} L ${vx} ${groundY - vh * 0.75} Z`} fill="#F4A261" />
+          <Circle cx={vx + vw * 0.05} cy={groundY - vh - 18} r={12} fill="#D6D0C8" opacity={0.8} />
+          <Circle cx={vx + vw * 0.12} cy={groundY - vh - 40} r={16} fill="#D6D0C8" opacity={0.6} />
+          {hill(groundY, ground, 18)}
+          {[0.08, 0.92].map((x, i) => (
+            <G key={i} transform={`translate(${W * x} ${groundY + 30})`}>
+              {[-60, -30, 0, 30, 60].map((a) => (
+                <Path key={a} d="M0 0 Q-7 -26 0 -50 Q7 -26 0 0 Z" fill={a % 60 === 0 ? '#3E8E47' : '#5DBB63'} transform={`rotate(${a})`} />
+              ))}
+            </G>
+          ))}
+          {[0.3, 0.62].map((x, i) => (
+            <Path key={`m${i}`} d={`M ${W * x - 30} ${groundY + 44} Q ${W * x} ${groundY + 14} ${W * x + 30} ${groundY + 44} Z`} fill="#9B6A3C" />
+          ))}
+        </G>
+      );
+    }
     case 'writing':
     default:
       return (

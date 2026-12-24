@@ -54,9 +54,11 @@ import { MemoryGame } from '../src/components/games/MemoryGame';
 import { SortingGame } from '../src/components/games/SortingGame';
 import { LogicGame } from '../src/components/games/LogicGame';
 import { WritingGame } from '../src/components/games/WritingGame';
+import { DinosGame } from '@/components/games/DinosGame';
 import { PlanetsGame } from '../src/components/games/PlanetsGame';
 import { PixelsGame } from '../src/components/games/PixelsGame';
 import { bodyById, stampPassport, type BodyId } from '@/lib/space';
+import { dinoById, stampFossil } from '@/lib/dinos';
 import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
 import { Art } from '@/components/art/StickerArt';
 
@@ -101,9 +103,13 @@ export default function ActivityScreen() {
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   const { s } = layout;
-  const { activityId, stop, trail, planet: planetParam } = useLocalSearchParams<{ activityId: string; stop?: string; trail?: string; planet?: string }>();
+  const { activityId, stop, trail, planet: planetParam, dino: dinoParam } = useLocalSearchParams<{ activityId: string; stop?: string; trail?: string; planet?: string; dino?: string }>();
   // Space: the place the rocket landed (its questions come first, and it gets a passport stamp)
   const planet = activityId === 'planets' ? (bodyById(planetParam)?.id as BodyId | undefined) : undefined;
+  // Dinosaur Valley: the dinosaur just dug up (its questions first, and a bone stamp)
+  const dino = activityId === 'dinos' ? dinoById(dinoParam)?.id : undefined;
+  /** Explorer trips (space, the valley) are not islands: no growth, a short game */
+  const explorer = activityId === 'planets' || activityId === 'dinos';
   // Played as a stop on today's trail (home screen): a short game, and the stop is ticked off
   const stopIndex = stop !== undefined && stop !== '' && !Number.isNaN(Number(stop)) ? Number(stop) : null;
   const [ageBand, setAgeBand] = useState<AgeBand>('3-4');
@@ -172,7 +178,7 @@ export default function ActivityScreen() {
   const timerSeconds = ageBand === '9-10' ? TIMER_SECONDS_9_10 : TIMER_SECONDS_7_8;
   const fullLength = getRequiredCorrect(activityId ?? '', ageBand, boardLevel);
   // Trail stops and planet landings are short: three answers
-  const requiredCorrect = (stopIndex !== null || activityId === 'planets') && activityId !== 'memory' ? Math.min(fullLength, STOP_LENGTH) : fullLength;
+  const requiredCorrect = (stopIndex !== null || explorer) && activityId !== 'memory' ? Math.min(fullLength, STOP_LENGTH) : fullLength;
 
   const difficultyManagerRef = useRef<DifficultyManager | null>(null);
   difficultyManagerRef.current = difficultyManager;
@@ -305,6 +311,7 @@ export default function ActivityScreen() {
     if (!sessionComplete || !activityId) return;
     void addIslandFlag(activityId as ActivityId);
     if (planet) void stampPassport(planet);
+    if (dino) void stampFossil(dino);
     let cancelled = false;
     // A trail stop finished for the first time today unlocks a new town piece
     const unlock =
@@ -350,7 +357,7 @@ export default function ActivityScreen() {
           <Art emoji={island?.emoji ?? '🎮'} size={64} />
         </View>
         <ActivityIndicator size="large" color={ink} />
-        <Text style={[styles.loadingText, island && [styles.loadingTextOnColor, { color: ink }]]}>{activityId === 'planets' ? 'Flying to' : 'Sailing to'} {planet ? bodyById(planet)!.name : islandName || activityName || 'the island'}...</Text>
+        <Text style={[styles.loadingText, island && [styles.loadingTextOnColor, { color: ink }]]}>{activityId === 'planets' ? 'Flying to' : activityId === 'dinos' ? 'Walking to' : 'Sailing to'} {planet ? bodyById(planet)!.name : islandName || activityName || 'the island'}...</Text>
       </View>
     );
   }
@@ -393,9 +400,9 @@ export default function ActivityScreen() {
         sticker={stickerAward}
         building={newBuilding}
         tickets={ticketAward}
-        grew={stickerAward && activityId !== 'planets' ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
+        grew={stickerAward && !explorer ? newGrowth(activityId as ActivityId, stickerAward.islandVisits) : null}
         islandName={islandName}
-        backLabel={activityId === 'planets' ? '🚀 Back to the rocket' : stopIndex !== null ? '👣 Back to the trail' : '🏕️ Back to camp'}
+        backLabel={activityId === 'planets' ? '🚀 Back to the rocket' : activityId === 'dinos' ? '🦕 Back to the valley' : stopIndex !== null ? '👣 Back to the trail' : '🏕️ Back to camp'}
         onBack={() => {
           stopSpeaking();
           router.back();
@@ -435,6 +442,7 @@ export default function ActivityScreen() {
     writing: WritingGame,
     planets: PlanetsGame,
     pixels: PixelsGame,
+    dinos: DinosGame,
   }[activityId as string];
 
   if (!GameComponent) {
@@ -526,7 +534,13 @@ export default function ActivityScreen() {
           </Animated.View>
         )}
       </View>
-      {activityId === 'planets' ? <PlanetsGame {...gameProps} planet={planet} /> : <GameComponent {...gameProps} />}
+      {activityId === 'planets' ? (
+        <PlanetsGame {...gameProps} planet={planet} />
+      ) : activityId === 'dinos' ? (
+        <DinosGame {...gameProps} dino={dino} />
+      ) : (
+        <GameComponent {...gameProps} />
+      )}
       {arriving && island && (
         <IslandArrival color={island.accentColor} emoji={island.emoji} onDone={() => setArriving(false)} />
       )}
