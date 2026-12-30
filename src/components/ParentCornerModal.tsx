@@ -34,6 +34,7 @@ import { testerFillPieces, testerFinishThrough, testerOpenTown } from '@/lib/cam
 import { addBonusTickets } from '@/lib/tickets';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Art } from '@/components/art/StickerArt';
+import Svg, { Path } from 'react-native-svg';
 
 /**
  * Tester tools are for the developer only: after 5 taps on the title they ask
@@ -98,7 +99,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   };
   const testerAction = (note: string, run: () => Promise<unknown>) => async () => {
     await run();
-    setTesterNote(`✓ ${note}`);
+    setTesterNote(`Done: ${note}`);
   };
 
   useEffect(() => {
@@ -158,6 +159,10 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
     );
   };
 
+  const ages: AgeBand[] = ['3-4', '5-6', '7-8', '9-10'];
+  const label = [styles.label, { fontSize: s(15) }];
+  const hint = [styles.hint, { fontSize: s(13), lineHeight: s(19) }];
+
   return (
     <Modal
       visible={visible}
@@ -167,7 +172,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
       supportedOrientations={['portrait', 'landscape']}
     >
       <View style={[styles.overlay, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]}>
-        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
+        <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} accessibilityLabel="Close" />
         <Animated.View
           style={[
             styles.sheet,
@@ -177,189 +182,203 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
             },
           ]}
         >
-          <ScrollView contentContainerStyle={{ padding: s(24) }} bounces={false}>
+          <ScrollView contentContainerStyle={{ padding: s(24), gap: s(24) }} bounces={false}>
             <Text
-              style={[styles.title, { fontSize: s(28) }]}
+              style={[styles.title, { fontSize: s(26) }]}
               onPress={() => void tapTitle()}
               suppressHighlighting
+              accessibilityRole="header"
             >
               Parent Corner
             </Text>
 
             {tester && (
-              <View style={styles.testerBox}>
-                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>🧪 Tester tools</Text>
-                <Text style={[styles.switchHint, { fontSize: s(13), marginBottom: 6 }]}>
-                  Shortcuts for trying things out. Close this to see the changes on the meadow.
-                </Text>
+              <View style={[styles.testerBox, { padding: s(16), gap: s(8) }]}>
+                <View style={{ gap: 4, marginBottom: 4 }}>
+                  <Text style={label}>Tester tools</Text>
+                  <Text style={hint}>Shortcuts for trying things out. Close this to see the changes on the meadow</Text>
+                </View>
                 {[
-                  { label: '🎒 Fill backpack with build pieces', note: 'Backpack filled for the current build', run: testerFillPieces },
-                  { label: '🌳 Finish the treehouse', note: 'Treehouse finished, rocket site is next', run: () => testerFinishThrough('treehouse') },
-                  { label: '🚀 Finish the rocket (tap it to fly)', note: 'Rocket finished, tap it on the meadow', run: () => testerFinishThrough('rocket') },
-                  { label: '🏰 Finish every build', note: 'All builds finished', run: () => testerFinishThrough('castle') },
-                  { label: '🏘️ Unlock all town pieces', note: 'Town pieces unlocked', run: testerOpenTown },
-                  { label: '🎟️ Add 100 tickets', note: '100 tickets added', run: () => addBonusTickets(100) },
+                  { label: 'Fill backpack with build pieces', note: 'Backpack filled for the current build', run: testerFillPieces },
+                  { label: 'Finish the treehouse', note: 'Treehouse finished, rocket site is next', run: () => testerFinishThrough('treehouse') },
+                  { label: 'Finish the rocket (tap it to fly)', note: 'Rocket finished, tap it on the meadow', run: () => testerFinishThrough('rocket') },
+                  { label: 'Finish every build', note: 'All builds finished', run: () => testerFinishThrough('castle') },
+                  { label: 'Unlock all town pieces', note: 'Town pieces unlocked', run: testerOpenTown },
+                  { label: 'Add 100 tickets', note: '100 tickets added', run: () => addBonusTickets(100) },
                 ].map((t) => (
                   <TouchableOpacity
                     key={t.label}
                     onPress={testerAction(t.note, t.run)}
-                    style={[styles.testerButton, { paddingVertical: s(10) }]}
-                    activeOpacity={0.7}
+                    style={[styles.testerButton, { minHeight: s(44), paddingHorizontal: s(16) }]}
+                    activeOpacity={0.6}
                   >
                     <Text style={[styles.testerText, { fontSize: s(15) }]}>{t.label}</Text>
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity
-                  onPress={() => {
-                    onClose();
-                    router.push('/space');
-                  }}
-                  style={[styles.testerButton, { paddingVertical: s(10) }]}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.testerText, { fontSize: s(15) }]}>🌌 Go to space now</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => {
-                    onClose();
-                    router.push('/dinos');
-                  }}
-                  style={[styles.testerButton, { paddingVertical: s(10) }]}
-                  activeOpacity={0.7}
-                >
-                  <Text style={[styles.testerText, { fontSize: s(15) }]}>🦕 Go to Dinosaur Valley now</Text>
-                </TouchableOpacity>
-                {!!testerNote && (
-                  <Text style={[styles.switchHint, { fontSize: s(13), marginTop: 6, color: '#047857' }]}>{testerNote}</Text>
-                )}
+                {[
+                  { label: 'Go to space now', path: '/space' as const },
+                  { label: 'Go to Dinosaur Valley now', path: '/dinos' as const },
+                ].map((t) => (
+                  <TouchableOpacity
+                    key={t.path}
+                    onPress={() => {
+                      onClose();
+                      router.push(t.path);
+                    }}
+                    style={[styles.testerButton, { minHeight: s(44), paddingHorizontal: s(16) }]}
+                    activeOpacity={0.6}
+                  >
+                    <Text style={[styles.testerText, { fontSize: s(15) }]}>{t.label}</Text>
+                  </TouchableOpacity>
+                ))}
+                {!!testerNote && <Text style={[hint, { color: TEAL_INK }]}>{testerNote}</Text>}
               </View>
             )}
 
-            <Text style={[styles.sectionLabel, { fontSize: s(16) }]}>Age band</Text>
-            <View style={styles.ageGrid}>
-              {(['3-4', '5-6', '7-8', '9-10'] as AgeBand[]).map((band) => (
-                <TouchableOpacity
-                  key={band}
-                  onPress={() => handleAgeBandChange(band)}
-                  style={[
-                    styles.ageBandButton,
-                    { paddingVertical: s(12) },
-                    ageBand === band ? styles.ageBandButtonActive : styles.ageBandButtonInactive,
-                  ]}
-                  activeOpacity={0.7}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: ageBand === band }}
-                >
-                  <Text style={[styles.ageBandText, { fontSize: s(16) }]}>{band} years</Text>
-                </TouchableOpacity>
-              ))}
+            {/* Age: one segmented row */}
+            <View style={{ gap: s(8) }}>
+              <Text style={label}>Child’s age</Text>
+              <View style={[styles.segments, { padding: 4, borderRadius: s(12) }]} accessibilityRole="radiogroup">
+                {ages.map((band) => {
+                  const on = ageBand === band;
+                  return (
+                    <TouchableOpacity
+                      key={band}
+                      onPress={() => handleAgeBandChange(band)}
+                      style={[styles.segment, { height: s(44), borderRadius: s(12) - 4 }, on && styles.segmentOn]}
+                      activeOpacity={0.7}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${band} years`}
+                    >
+                      <Text style={[styles.segmentText, { fontSize: s(15) }, on && styles.segmentTextOn]}>{band.replace('-', '–')}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
 
-            <View style={styles.switchRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Voice</Text>
-                <Text style={[styles.switchHint, { fontSize: s(13) }]}>
-                  Reads questions and praise aloud. Recommended for kids who don't read yet.
-                </Text>
-                {voiceEnabled && Platform.OS === 'ios' && !hasNiceVoice() && (
-                  <Text style={[styles.switchHint, styles.voiceTip, { fontSize: s(12) }]}>
-                    💡 For Kaiten's best voice, download “Evan (Enhanced)” or “Nathan (Enhanced)” in
-                    Settings → Accessibility → Spoken Content → Voices → English, then reopen Solimo.
+            {/* Sound and voice */}
+            <View style={styles.group}>
+              <View style={[styles.row, { paddingHorizontal: s(16), paddingVertical: s(12), gap: s(16) }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={label}>Voice</Text>
+                  <Text style={hint}>Reads questions and praise aloud. Best for kids who don’t read yet</Text>
+                  {voiceEnabled && Platform.OS === 'ios' && !hasNiceVoice() && (
+                    <Text style={[hint, { marginTop: 4 }]}>
+                      For Kaiten’s best voice, download “Evan (Enhanced)” or “Nathan (Enhanced)” in Settings → Accessibility →
+                      Spoken Content → Voices → English, then reopen Solimo
+                    </Text>
+                  )}
+                </View>
+                <Switch
+                  value={voiceEnabled}
+                  onValueChange={handleVoiceChange}
+                  trackColor={{ false: SWITCH_OFF, true: TEAL }}
+                  ios_backgroundColor={SWITCH_OFF}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+
+              <TouchableOpacity
+                style={[styles.row, styles.rowLine, { paddingHorizontal: s(16), paddingVertical: s(12), gap: s(16) }]}
+                onPress={() => {
+                  onClose();
+                  router.push('/voice');
+                }}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+                accessibilityLabel="Record Kaiten's voice"
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={label}>Kaiten’s voice</Text>
+                  <Text style={hint}>
+                    {recorded === 0
+                      ? 'Record your child saying Kaiten’s lines, so Kaiten talks in a real kid’s voice. Recordings stay on this device'
+                      : `${recorded} of ${RECORDABLE.length} lines in your child’s voice`}
                   </Text>
-                )}
-              </View>
-              <Switch
-                value={voiceEnabled}
-                onValueChange={handleVoiceChange}
-                trackColor={{ false: '#D1D5DB', true: '#A8E6CF' }}
-                thumbColor={voiceEnabled ? '#5FD3B0' : '#F3F4F6'}
-              />
-            </View>
+                </View>
+                <Chevron size={s(18)} />
+              </TouchableOpacity>
 
-            {/* Record the child as Kaiten */}
-            <TouchableOpacity
-              style={styles.switchRow}
-              onPress={() => {
-                onClose();
-                router.push('/voice');
-              }}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel="Record Kaiten's voice"
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>🎙️ Kaiten’s voice</Text>
-                <Text style={[styles.switchHint, { fontSize: s(13) }]}>
-                  {recorded === 0
-                    ? 'Record your child saying Kaiten’s lines, so Kaiten talks in a real kid’s voice.'
-                    : `${recorded} of ${RECORDABLE.length} lines in your child’s voice. Tap to record more.`}
-                </Text>
+              <View style={[styles.row, styles.rowLine, { paddingHorizontal: s(16), paddingVertical: s(12), gap: s(16) }]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={label}>Sound effects</Text>
+                  <Text style={hint}>Dings for right and wrong answers</Text>
+                </View>
+                <Switch
+                  value={soundEnabled}
+                  onValueChange={handleSoundChange}
+                  trackColor={{ false: SWITCH_OFF, true: TEAL }}
+                  ios_backgroundColor={SWITCH_OFF}
+                  thumbColor="#FFFFFF"
+                />
               </View>
-              <Text style={[styles.chevron, { fontSize: s(22) }]}>›</Text>
-            </TouchableOpacity>
-
-            <View style={styles.switchRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Sound effects</Text>
-                <Text style={[styles.switchHint, { fontSize: s(13) }]}>Dings for right and wrong answers.</Text>
-              </View>
-              <Switch
-                value={soundEnabled}
-                onValueChange={handleSoundChange}
-                trackColor={{ false: '#D1D5DB', true: '#A8E6CF' }}
-                thumbColor={soundEnabled ? '#5FD3B0' : '#F3F4F6'}
-              />
             </View>
 
             {/* What the child is practicing (spaced repetition queue) */}
-            <View style={styles.practiceSection}>
-              <Text style={[styles.sectionLabel, { fontSize: s(16), marginBottom: 2 }]}>Practicing now</Text>
-              <Text style={[styles.switchHint, { fontSize: s(13), marginBottom: 10 }]}>
-                {practice.length === 0
-                  ? 'Nothing yet. Questions your child misses will show up here and come back 1, 3 and 7 days later until mastered.'
-                  : 'Missed questions come back 1, 3 and 7 days later. Dots show progress toward mastery.'}
-              </Text>
-              {practice.slice(0, 8).map((item) => {
-                const island = getIslandByActivityId(item.activity);
-                return (
-                  <View key={`${item.ageBand}:${item.key}`} style={styles.practiceRow}>
-                    <Art emoji={island.emoji} size={s(24)} />
-                    <Text style={[styles.practiceLabel, { fontSize: s(14) }]} numberOfLines={1}>
-                      {item.label}
-                    </Text>
-                    <Text style={[styles.practiceDots, { fontSize: s(12) }]}>
-                      {[1, 2, 3].map((b) => (b < item.box ? '●' : '○')).join(' ')}
-                    </Text>
-                  </View>
-                );
-              })}
-              {practice.length > 8 && (
-                <Text style={[styles.switchHint, { fontSize: s(13) }]}>+{practice.length - 8} more</Text>
+            <View style={{ gap: s(8) }}>
+              <View style={{ gap: 2 }}>
+                <Text style={label}>Practicing now</Text>
+                <Text style={hint}>
+                  {practice.length === 0
+                    ? 'Nothing yet. Questions your child misses show up here and come back 1, 3 and 7 days later until mastered'
+                    : 'Missed questions come back 1, 3 and 7 days later. The stones fill in as each one is mastered'}
+                </Text>
+              </View>
+              {practice.length > 0 && (
+                <View style={[styles.group, { paddingVertical: s(4) }]}>
+                  {practice.slice(0, 8).map((item) => {
+                    const island = getIslandByActivityId(item.activity);
+                    return (
+                      <View
+                        key={`${item.ageBand}:${item.key}`}
+                        style={[styles.practiceRow, { minHeight: s(40), paddingHorizontal: s(16), paddingVertical: s(4), gap: s(12) }]}
+                        accessible
+                        accessibilityLabel={`${item.label}, ${item.box - 1} of 3 steps mastered`}
+                      >
+                        <Art emoji={island.emoji} size={s(24)} />
+                        <Text style={[styles.practiceLabel, { fontSize: s(15) }]} numberOfLines={2}>
+                          {item.label}
+                        </Text>
+                        <Stones done={item.box - 1} size={s(10)} />
+                      </View>
+                    );
+                  })}
+                  {practice.length > 8 && (
+                    <Text style={[hint, { paddingHorizontal: s(16), paddingVertical: s(8) }]}>{practice.length - 8} more</Text>
+                  )}
+                </View>
               )}
             </View>
 
-            <TouchableOpacity
-              onPress={handleResetToday}
-              style={[styles.button, styles.buttonAmber, { paddingVertical: s(14) }]}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.buttonText, { fontSize: s(16) }]}>Let today's quest be played again</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleResetAll}
-              style={[styles.button, styles.buttonRed, { paddingVertical: s(14) }]}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.buttonText, { fontSize: s(16) }]}>Reset all progress…</Text>
-            </TouchableOpacity>
+            {/* Progress: quiet, with the one that can't be undone in red */}
+            <View style={styles.group}>
+              <TouchableOpacity
+                onPress={handleResetToday}
+                style={[styles.row, { paddingHorizontal: s(16), minHeight: s(48) }]}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.action, { fontSize: s(15) }]}>Play today’s trail again</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleResetAll}
+                style={[styles.row, styles.rowLine, { paddingHorizontal: s(16), minHeight: s(48) }]}
+                activeOpacity={0.6}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.action, styles.danger, { fontSize: s(15) }]}>Reset all progress…</Text>
+              </TouchableOpacity>
+            </View>
 
             <TouchableOpacity
               onPress={onClose}
-              style={[styles.button, styles.buttonClose, { paddingVertical: s(14) }]}
-              activeOpacity={0.6}
+              style={[styles.done, { height: s(48) }]}
+              activeOpacity={0.8}
+              accessibilityRole="button"
             >
-              <Text style={[styles.buttonText, styles.closeText, { fontSize: s(16) }]}>Close</Text>
+              <Text style={[styles.doneText, { fontSize: s(16) }]}>Done</Text>
             </TouchableOpacity>
           </ScrollView>
         </Animated.View>
@@ -368,15 +387,54 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   );
 };
 
+/** The row's way forward: a thin line chevron */
+function Chevron({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d="M9 5l7 7-7 7" stroke={MUTED} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+/** Three stepping stones toward mastery: the done ones filled in teal */
+function Stones({ done, size }: { done: number; size: number }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.5 }}>
+      {[0, 1, 2].map((i) => (
+        <View
+          key={i}
+          style={{
+            width: size * 1.4,
+            height: size,
+            borderRadius: size,
+            backgroundColor: i < done ? TEAL : 'transparent',
+            borderWidth: 1.5,
+            borderColor: i < done ? TEAL : LINE_STRONG,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+/* Warm neutrals from Kaiten's ink and paper, and his teal as the one accent */
+const PAPER = '#FBF8F2';
+const CARD = '#FFFFFF';
+const RAISED = '#F1ECE3';
+const PRIMARY = '#2B2118';
+const SECONDARY = '#5E554A';
+const MUTED = '#8A8176';
+const LINE = 'rgba(43,33,24,0.08)';
+const LINE_STRONG = 'rgba(43,33,24,0.22)';
+const SWITCH_OFF = '#DDD6CA';
+const TEAL = '#3FA7A3';
+/** Teal dark enough for white text on it, and for teal text on paper */
+const TEAL_INK = '#23807B';
+
 const styles = StyleSheet.create({
-  voiceTip: { marginTop: 6, color: '#92400E' },
-  testerBox: { backgroundColor: '#F5F3FF', borderRadius: 16, padding: 14, marginBottom: 20, gap: 8 },
-  testerButton: { backgroundColor: 'white', borderRadius: 12, borderWidth: 2, borderColor: '#DDD6FE', paddingHorizontal: 12 },
-  testerText: { fontWeight: '700', color: '#4C1D95' },
-  chevron: { color: '#94A3B8', fontWeight: '700' },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(30, 22, 15, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -384,51 +442,36 @@ const styles = StyleSheet.create({
   sheet: {
     width: '100%',
     maxWidth: 520,
-    backgroundColor: 'white',
-    borderRadius: 28,
+    backgroundColor: PAPER,
+    borderRadius: 20,
     overflow: 'hidden',
   },
-  title: { fontWeight: '900', color: '#1a1a1a', marginBottom: 20 },
-  sectionLabel: { fontWeight: '700', color: '#333', marginBottom: 10 },
-  ageGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
-  ageBandButton: {
-    flexGrow: 1,
-    flexBasis: '45%',
+  title: { fontWeight: '700', color: PRIMARY },
+  label: { fontWeight: '600', color: PRIMARY },
+  hint: { color: SECONDARY },
+  segments: { flexDirection: 'row', backgroundColor: RAISED, gap: 4 },
+  segment: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: TEAL_INK },
+  segmentText: { fontWeight: '600', color: SECONDARY },
+  segmentTextOn: { color: '#FFFFFF' },
+  group: {
+    backgroundColor: CARD,
     borderRadius: 14,
-    borderWidth: 3,
-    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: LINE,
+    overflow: 'hidden',
   },
-  ageBandButtonActive: { backgroundColor: '#DBEAFE', borderColor: '#3B82F6' },
-  ageBandButtonInactive: { backgroundColor: '#F3F4F6', borderColor: '#D1D5DB' },
-  ageBandText: { fontWeight: '700', color: '#1a1a1a' },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-  switchHint: { color: '#64748B' },
-  practiceSection: {
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-  },
-  practiceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 6,
-  },
-  practiceLabel: { flex: 1, color: '#1a1a1a', fontWeight: '600' },
-  practiceDots: { color: '#8B5CF6', letterSpacing: 1 },
-  button: { borderRadius: 14, marginTop: 12 },
-  buttonAmber: { backgroundColor: '#F59E0B' },
-  buttonRed: { backgroundColor: '#EF4444' },
-  buttonClose: { backgroundColor: '#F3F4F6' },
-  buttonText: { color: 'white', fontWeight: '700', textAlign: 'center' },
-  closeText: { color: '#1a1a1a' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  rowLine: { borderTopWidth: 1, borderTopColor: LINE },
+  practiceRow: { flexDirection: 'row', alignItems: 'center' },
+  practiceLabel: { flex: 1, color: PRIMARY },
+  action: { fontWeight: '600', color: PRIMARY },
+  danger: { color: '#C2412D' },
+  done: { borderRadius: 12, backgroundColor: PRIMARY, alignItems: 'center', justifyContent: 'center' },
+  doneText: { color: '#FFFFFF', fontWeight: '700' },
+  testerBox: { backgroundColor: RAISED, borderRadius: 14 },
+  testerButton: { backgroundColor: CARD, borderRadius: 10, borderWidth: 1, borderColor: LINE, justifyContent: 'center' },
+  testerText: { fontWeight: '600', color: PRIMARY },
 });
 
 export default ParentCornerModal;
