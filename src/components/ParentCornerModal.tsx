@@ -32,6 +32,8 @@ import { RECORDABLE_GROUPS } from '@/lib/kaitenLines';
 import { hasRecording, useVoiceLinesVersion } from '@/lib/voiceLines';
 import { testerFillPieces, testerFinishThrough, testerOpenTown } from '@/lib/camp';
 import { addBonusTickets } from '@/lib/tickets';
+import { getWeekSummary, skillName, type WeekSummary } from '@/lib/weekly';
+import type { ActivityId } from '../types';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Art } from '@/components/art/StickerArt';
 import Svg, { Path } from 'react-native-svg';
@@ -71,6 +73,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   const [soundEnabled, setSoundEnabledLocal] = useState(true);
   const [voiceEnabled, setVoiceEnabledLocal] = useState(true);
   const [practice, setPractice] = useState<ReviewItem[]>([]);
+  const [week, setWeek] = useState<WeekSummary | null>(null);
   const router = useRouter();
   useVoiceLinesVersion();
   const recorded = RECORDABLE.filter(hasRecording).length;
@@ -113,6 +116,7 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
         setVoiceEnabledLocal(voice);
       });
       getPracticeItems().then(setPractice);
+      getWeekSummary().then(setWeek);
     }
     Animated.timing(slideAnim, {
       toValue: visible ? 0 : 1,
@@ -234,6 +238,8 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
                 {!!testerNote && <Text style={[hint, { color: TEAL_INK }]}>{testerNote}</Text>}
               </View>
             )}
+
+            {week && <WeekNote week={week} ageBand={ageBand} s={s} />}
 
             {/* Age: one segmented row */}
             <View style={{ gap: s(8) }}>
@@ -387,6 +393,89 @@ export const ParentCornerModal: React.FC<ParentCornerModalProps> = ({ visible, o
   );
 };
 
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+/** The weekly note: which days, how many questions, what's going well and what's tricky */
+function WeekNote({ week, ageBand, s }: { week: WeekSummary; ageBand: AgeBand; s: (n: number) => number }) {
+  const label = [styles.label, { fontSize: s(15) }];
+  const hint = [styles.hint, { fontSize: s(13), lineHeight: s(19) }];
+  const diff = week.questions - week.lastWeekQuestions;
+  const compare =
+    week.lastWeekQuestions === 0
+      ? null
+      : diff === 0
+        ? 'Same as last week'
+        : `${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than last week`;
+  const skill = (a: ActivityId) => skillName(a, ageBand);
+  const dot = s(28);
+  return (
+    <View style={{ gap: s(8) }}>
+      <Text style={label}>This week</Text>
+      <View style={[styles.group, { padding: s(16), gap: s(16) }]}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessible accessibilityLabel={`Played ${week.played.filter(Boolean).length} of 7 days this week`}>
+          {week.played.map((on, i) => (
+            <View
+              key={i}
+              style={[
+                styles.day,
+                { width: dot, height: dot, borderRadius: dot / 2 },
+                on && styles.dayOn,
+                i === week.todayIndex && !on && styles.dayToday,
+              ]}
+            >
+              <Text style={[styles.dayText, { fontSize: s(12) }, on && styles.dayTextOn, i > week.todayIndex && styles.dayTextLater]}>
+                {DAY_LETTERS[i]}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        {week.questions === 0 ? (
+          <Text style={hint}>No games yet this week. This fills in as your child plays</Text>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', gap: s(24) }}>
+              <View style={{ gap: 2 }}>
+                <Text style={[styles.figure, { fontSize: s(28) }]}>{week.questions}</Text>
+                <Text style={hint}>questions</Text>
+              </View>
+              <View style={{ gap: 2 }}>
+                <Text style={[styles.figure, { fontSize: s(28) }]}>{Math.round((week.right / week.questions) * 100)}%</Text>
+                <Text style={hint}>right</Text>
+              </View>
+              {compare && (
+                <View style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'flex-end' }}>
+                  <Text style={[hint, { textAlign: 'right' }]}>{compare}</Text>
+                </View>
+              )}
+            </View>
+            {(week.best || week.tricky) && (
+              <View style={[styles.rowLine, { paddingTop: s(12), gap: s(8) }]}>
+                {week.best && (
+                  <View style={[styles.row, { gap: s(12) }]}>
+                    <Art emoji={getIslandByActivityId(week.best).emoji} size={s(22)} />
+                    <Text style={[styles.hint, { fontSize: s(14), flex: 1 }]}>
+                      Doing great at <Text style={[styles.label, { fontSize: s(14) }]}>{skill(week.best)}</Text>
+                    </Text>
+                  </View>
+                )}
+                {week.tricky && (
+                  <View style={[styles.row, { gap: s(12) }]}>
+                    <Art emoji={getIslandByActivityId(week.tricky).emoji} size={s(22)} />
+                    <Text style={[styles.hint, { fontSize: s(14), flex: 1 }]}>
+                      Still learning <Text style={[styles.label, { fontSize: s(14) }]}>{skill(week.tricky)}</Text>, a good one to play together
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
 /** The row's way forward: a thin line chevron */
 function Chevron({ size }: { size: number }) {
   return (
@@ -470,6 +559,13 @@ const styles = StyleSheet.create({
   done: { borderRadius: 12, backgroundColor: PRIMARY, alignItems: 'center', justifyContent: 'center' },
   doneText: { color: '#FFFFFF', fontWeight: '700' },
   testerBox: { backgroundColor: RAISED, borderRadius: 14 },
+  day: { alignItems: 'center', justifyContent: 'center', backgroundColor: RAISED },
+  dayOn: { backgroundColor: TEAL_INK },
+  dayToday: { borderWidth: 1.5, borderColor: TEAL_INK, backgroundColor: 'transparent' },
+  dayText: { fontWeight: '600', color: SECONDARY },
+  dayTextOn: { color: '#FFFFFF' },
+  dayTextLater: { color: MUTED },
+  figure: { fontWeight: '600', color: PRIMARY, fontVariant: ['tabular-nums'] },
   testerButton: { backgroundColor: CARD, borderRadius: 10, borderWidth: 1, borderColor: LINE, justifyContent: 'center' },
   testerText: { fontWeight: '600', color: PRIMARY },
 });

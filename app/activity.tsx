@@ -61,6 +61,7 @@ import { bodyById, stampPassport, type BodyId } from '@/lib/space';
 import { dinoById, stampFossil } from '@/lib/dinos';
 import { PERSISTENCE_MESSAGES, CELEBRATION_MESSAGES } from '@/lib/kaitenLines';
 import { Art } from '@/components/art/StickerArt';
+import { noticeStrength, recordAnswer } from '@/lib/weekly';
 
 /**
  * How many correct answers a game+age-band session requires.
@@ -136,6 +137,8 @@ export default function ActivityScreen() {
   const [comboBanner, setComboBanner] = useState<{ count: number; key: number } | null>(null);
   const comboRef = useRef(0);
   const [stickerAward, setStickerAward] = useState<StickerAward | null>(null);
+  /** Kaiten noticed a strength this week (said on the end screen); undefined while checking */
+  const [noticed, setNoticed] = useState<string | null | undefined>(undefined);
   /** A town piece this quest unlocked: undefined while it's being worked out */
   const [newBuilding, setNewBuilding] = useState<CityBlock | null | undefined>(undefined);
   const [ticketAward, setTicketAward] = useState<TicketAward | null>(null);
@@ -217,6 +220,7 @@ export default function ActivityScreen() {
   const handleCorrect = useCallback(async () => {
     const newCount = correctCountRef.current + 1;
     correctCountRef.current = newCount;
+    if (activityId) void recordAnswer(activityId as ActivityId, true);
     setCorrectCount(newCount);
     setTotalAttempts((prev) => prev + 1);
 
@@ -246,6 +250,8 @@ export default function ActivityScreen() {
 
   const handleWrong = useCallback(() => {
     comboRef.current = 0;
+    // A wrong square in a picture puzzle isn't a wrong answer to a question
+    if (activityId && activityId !== 'pixels') void recordAnswer(activityId as ActivityId, false);
     setWrongCount((w) => w + 1);
     setTotalAttempts((prev) => prev + 1);
     const dm = difficultyManagerRef.current;
@@ -329,6 +335,14 @@ export default function ActivityScreen() {
         if (!cancelled) setStickerAward(award);
       })
       .catch((error) => console.warn('Sticker award error:', error));
+    // Doing really well at this lately? Kaiten says so (now and then)
+    noticeStrength(activityId as ActivityId, ageBand)
+      .then((line) => {
+        if (!cancelled) setNoticed(line);
+      })
+      .catch(() => {
+        if (!cancelled) setNoticed(null);
+      });
     // Tickets toward a prize in the Explorer Shop
     awardTickets(activityId as ActivityId, { mistakes: wrongCount, bestCombo })
       .then((award) => {
@@ -378,6 +392,7 @@ export default function ActivityScreen() {
       setElapsedSeconds(0);
       setTimerExpired(false);
       setStickerAward(null);
+      setNoticed(undefined);
       setNewBuilding(undefined);
       setTicketAward(null);
       scaleAnim.setValue(0);
@@ -396,6 +411,7 @@ export default function ActivityScreen() {
       <QuestEnd
         key={sessionRound}
         islandColor={island?.accentColor ?? '#22C55E'}
+        noticed={noticed}
         ink={ink}
         sticker={stickerAward}
         building={newBuilding}

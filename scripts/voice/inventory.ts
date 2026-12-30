@@ -23,6 +23,7 @@ import { voiceSentences } from '@/lib/kaitenVoice';
 import { SPACE_QUESTIONS, BODIES, LANDING_SPOTS } from '@/lib/space';
 import { DINO_QUESTIONS, DINOS } from '@/lib/dinos';
 import { PICTURES_5, PICTURES_7, PICTURES_10 } from '@/lib/pixelPictures';
+import { STRENGTH_LINES } from '@/lib/weekly';
 import * as fs from 'fs';
 
 type Mood = 'praise' | 'calm';
@@ -170,6 +171,9 @@ for (const l of [
   "I'm the king of the castle! And look, the gate opens to Dinosaur Valley! Let's go!",
   'Hooray! We built a Castle! Tap it, and we can go through the gate to Dinosaur Valley!',
 ]) add(l, 'praise', 'dinos');
+
+// ── Kaiten notices a strength (end of a quest) ──
+for (const l of STRENGTH_LINES) add(l, 'praise', 'weekly');
 
 // ── Picture Puzzles ──
 for (const l of [

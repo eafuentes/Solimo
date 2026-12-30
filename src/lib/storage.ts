@@ -86,7 +86,7 @@ export async function setCompletedDate(date: string): Promise<void> {
 /**
  * Get local date string (YYYY-MM-DD) to avoid UTC day shift
  */
-function getLocalDateString(date = new Date()): string {
+export function getLocalDateString(date = new Date()): string {
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
@@ -211,6 +211,8 @@ export async function resetProgress(): Promise<void> {
     'solimo_dailyPath', // today's home trail (src/lib/dailyPath.ts)
     'solimo_palmPath', // today's Palm Island trail
     'solimo_kaitenAt', // where Kaiten stood on the meadow
+    'solimo_answerLog', // answers per day, for the weekly note (src/lib/weekly.ts)
+    'solimo_noticed', // strengths Kaiten has mentioned lately
   ]);
 }
 

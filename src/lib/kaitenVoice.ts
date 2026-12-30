@@ -13,7 +13,8 @@ import { lineKey } from './voiceLines';
 /** A spoken line in sentences. The recording script splits the same way. */
 export function voiceSentences(speakable: string): string[] {
   return speakable
-    .split(/(?<=[.!?…])\s+/)
+    // ...but not after a lone capital, so "T. rex" stays one sentence
+    .split(/(?<=[.!?…])(?<!\b[A-Z]\.)\s+/)
     .map((s) => s.trim())
     .filter((s) => /[a-z0-9]/i.test(s));
 }

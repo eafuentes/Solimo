@@ -4053,8 +4053,8 @@
   ]
  },
  {
-  "key": "a super rare shiny t",
-  "text": "A super rare shiny T.",
+  "key": "a super rare shiny t rex",
+  "text": "A super rare shiny T. rex!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4133,8 +4133,8 @@
   ]
  },
  {
-  "key": "a t",
-  "text": "A T.",
+  "key": "a t rex",
+  "text": "A T. rex!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -4318,8 +4318,8 @@
   ]
  },
  {
-  "key": "about how long was a t",
-  "text": "About how long was a T.",
+  "key": "about how long was a t rex",
+  "text": "About how long was a T. rex?",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -5143,8 +5143,8 @@
   ]
  },
  {
-  "key": "another t",
-  "text": "Another T.",
+  "key": "another t rex",
+  "text": "Another T. rex!",
   "mood": "praise",
   "srcs": [
    "stickers"
@@ -9304,8 +9304,8 @@
   ]
  },
  {
-  "key": "it is a t",
-  "text": "It is a T.",
+  "key": "it is a t rex",
+  "text": "It is a T. rex!",
   "mood": "praise",
   "srcs": [
    "dinos"
@@ -12427,105 +12427,6 @@
   ]
  },
  {
-  "key": "rex",
-  "text": "rex.",
-  "mood": "praise",
-  "srcs": [
-   "dinos",
-   "camp",
-   "stickers",
-   "questEnd"
-  ]
- },
- {
-  "key": "rex and triceratops lived at the same time and in the same places",
-  "text": "rex and Triceratops lived at the same time, and in the same places!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex ate meat",
-  "text": "rex ate meat.",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex came about 80 million years later",
-  "text": "rex came about 80 million years later!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex had a big head and tiny arms",
-  "text": "rex had a big head and tiny arms!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex had a great sense of smell",
-  "text": "rex had a great sense of smell?",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex is already out on the meadow",
-  "text": "rex is already out on the meadow!",
-  "mood": "calm",
-  "srcs": [
-   "camp"
-  ]
- },
- {
-  "key": "rex lived closer in time to us than to stegosaurus",
-  "text": "rex lived closer in time to us than to Stegosaurus.",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex near the end of the cretaceous",
-  "text": "rex near the end of the Cretaceous!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex skulls show huge parts of the brain for smelling",
-  "text": "rex skulls show huge parts of the brain for smelling!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
-  "key": "rex sticker",
-  "text": "rex sticker!",
-  "mood": "praise",
-  "srcs": [
-   "questEnd"
-  ]
- },
- {
-  "key": "rex was about 12 meters long like a school bus",
-  "text": "rex was about 12 meters long, like a school bus!",
-  "mood": "calm",
-  "srcs": [
-   "dinos"
-  ]
- },
- {
   "key": "ribbit",
   "text": "Ribbit!",
   "mood": "calm",
@@ -12897,8 +12798,8 @@
   ]
  },
  {
-  "key": "scans of t",
-  "text": "Scans of T.",
+  "key": "scans of t rex skulls show huge parts of the brain for smelling",
+  "text": "Scans of T. rex skulls show huge parts of the brain for smelling!",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -13493,8 +13394,8 @@
   ]
  },
  {
-  "key": "stegosaurus lived in the jurassic and t",
-  "text": "Stegosaurus lived in the Jurassic, and T.",
+  "key": "stegosaurus lived in the jurassic and t rex near the end of the cretaceous",
+  "text": "Stegosaurus lived in the Jurassic, and T. rex near the end of the Cretaceous!",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -13623,8 +13524,16 @@
   ]
  },
  {
-  "key": "t",
-  "text": "T.",
+  "key": "t has a line across the top and a line going down the middle",
+  "text": "T has a line across the top and a line going down the middle!",
+  "mood": "calm",
+  "srcs": [
+   "writing"
+  ]
+ },
+ {
+  "key": "t rex",
+  "text": "T. rex!",
   "mood": "praise",
   "srcs": [
    "dinos",
@@ -13633,11 +13542,51 @@
   ]
  },
  {
-  "key": "t has a line across the top and a line going down the middle",
-  "text": "T has a line across the top and a line going down the middle!",
+  "key": "t rex and triceratops lived at the same time and in the same places",
+  "text": "T. rex and Triceratops lived at the same time, and in the same places!",
   "mood": "calm",
   "srcs": [
-   "writing"
+   "dinos"
+  ]
+ },
+ {
+  "key": "t rex ate meat",
+  "text": "T. rex ate meat.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "t rex came about 80 million years later",
+  "text": "T. rex came about 80 million years later!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "t rex had a big head and tiny arms",
+  "text": "T. rex had a big head and tiny arms!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "t rex lived closer in time to us than to stegosaurus",
+  "text": "T. rex lived closer in time to us than to Stegosaurus.",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
+  ]
+ },
+ {
+  "key": "t rex was about 12 meters long like a school bus",
+  "text": "T. rex was about 12 meters long, like a school bus!",
+  "mood": "calm",
+  "srcs": [
+   "dinos"
   ]
  },
  {
@@ -13963,8 +13912,8 @@
   ]
  },
  {
-  "key": "tap the t",
-  "text": "Tap the T.",
+  "key": "tap the t rex",
+  "text": "Tap the T. rex!",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -14111,8 +14060,8 @@
   ]
  },
  {
-  "key": "thats 100 c",
-  "text": "That's 100°C.",
+  "key": "thats 100 c at what temperature does water freeze in celsius",
+  "text": "That's 100°C. At what temperature does water freeze in Celsius?",
   "mood": "calm",
   "srcs": [
    "logic"
@@ -14695,8 +14644,8 @@
   ]
  },
  {
-  "key": "thats 50 c",
-  "text": "That's 50°C.",
+  "key": "thats 50 c at what temperature does water freeze in celsius",
+  "text": "That's 50°C. At what temperature does water freeze in Celsius?",
   "mood": "calm",
   "srcs": [
    "logic"
@@ -15153,8 +15102,8 @@
   ]
  },
  {
-  "key": "thats a c",
-  "text": "That's A = C.",
+  "key": "thats a c if a is greater than b and b is greater than c what do we know",
+  "text": "That's A = C. If A is greater than B and B is greater than C, what do we know?",
   "mood": "calm",
   "srcs": [
    "logic"
@@ -15396,8 +15345,8 @@
   ]
  },
  {
-  "key": "thats c a",
-  "text": "That's C > A.",
+  "key": "thats c a if a is greater than b and b is greater than c what do we know",
+  "text": "That's C > A. If A is greater than B and B is greater than C, what do we know?",
   "mood": "calm",
   "srcs": [
    "logic"
@@ -16519,8 +16468,8 @@
   ]
  },
  {
-  "key": "thats t",
-  "text": "That's T.",
+  "key": "thats t rex",
+  "text": "That's T. rex.",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -18251,8 +18200,8 @@
   ]
  },
  {
-  "key": "the t",
-  "text": "The T.",
+  "key": "the t rex is already out on the meadow",
+  "text": "The T. rex is already out on the meadow!",
   "mood": "calm",
   "srcs": [
    "camp"
@@ -29110,8 +29059,8 @@
   ]
  },
  {
-  "key": "which dinosaur lived at the same time as t",
-  "text": "Which dinosaur lived at the same time as T.",
+  "key": "which dinosaur lived at the same time as t rex",
+  "text": "Which dinosaur lived at the same time as T. rex?",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -30631,8 +30580,8 @@
   ]
  },
  {
-  "key": "who lived closer in time to t",
-  "text": "Who lived closer in time to T.",
+  "key": "who lived closer in time to t rex",
+  "text": "Who lived closer in time to T. rex?",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -30655,8 +30604,8 @@
   ]
  },
  {
-  "key": "why do scientists think t",
-  "text": "Why do scientists think T.",
+  "key": "why do scientists think t rex had a great sense of smell",
+  "text": "Why do scientists think T. rex had a great sense of smell?",
   "mood": "calm",
   "srcs": [
    "dinos"
@@ -32255,8 +32204,8 @@
   ]
  },
  {
-  "key": "you got a new t",
-  "text": "You got a new T.",
+  "key": "you got a new t rex sticker",
+  "text": "You got a new T. rex sticker!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -32767,8 +32716,8 @@
   ]
  },
  {
-  "key": "you got a super rare shiny t",
-  "text": "You got a super rare shiny T.",
+  "key": "you got a super rare shiny t rex",
+  "text": "You got a super rare shiny T. rex!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -33279,8 +33228,8 @@
   ]
  },
  {
-  "key": "you got another t",
-  "text": "You got another T.",
+  "key": "you got another t rex",
+  "text": "You got another T. rex!",
   "mood": "praise",
   "srcs": [
    "questEnd"
@@ -34428,6 +34377,102 @@
   "mood": "calm",
   "srcs": [
    "generic"
+  ]
+ },
+ {
+  "key": "youre getting so good at colors",
+  "text": "You're getting so good at colors!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at counting",
+  "text": "You're getting so good at counting!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at dinosaurs",
+  "text": "You're getting so good at dinosaurs!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at letters",
+  "text": "You're getting so good at letters!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at numbers",
+  "text": "You're getting so good at numbers!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at patterns",
+  "text": "You're getting so good at patterns!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at picture puzzles",
+  "text": "You're getting so good at picture puzzles!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at planets",
+  "text": "You're getting so good at planets!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at remembering",
+  "text": "You're getting so good at remembering!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at shapes",
+  "text": "You're getting so good at shapes!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at sorting",
+  "text": "You're getting so good at sorting!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
+  ]
+ },
+ {
+  "key": "youre getting so good at thinking puzzles",
+  "text": "You're getting so good at thinking puzzles!",
+  "mood": "praise",
+  "srcs": [
+   "weekly"
   ]
  },
  {

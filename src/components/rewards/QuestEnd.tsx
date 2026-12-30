@@ -30,6 +30,8 @@ interface Props {
   backLabel: string;
   onBack: () => void;
   onAgain: () => void;
+  /** Kaiten noticed a strength this week: said after the prize line (undefined while checking) */
+  noticed?: string | null;
 }
 
 /**
@@ -50,6 +52,7 @@ export function QuestEnd({
   backLabel,
   onBack,
   onAgain,
+  noticed,
 }: Props) {
   const { s, width, height } = useLayout();
   const insets = useSafeAreaInsets();
@@ -188,7 +191,7 @@ export function QuestEnd({
 
   // One line from Kaiten says it all
   useEffect(() => {
-    if (spoke.current || !sticker || !tickets || building === undefined) return;
+    if (spoke.current || !sticker || !tickets || building === undefined || noticed === undefined) return;
     spoke.current = true;
     const name = sticker.sticker.name;
     const what = sticker.sticker.shiny
@@ -200,9 +203,13 @@ export function QuestEnd({
     const line = building
       ? `You did it! You got ${what}, and a new ${building.name} for our town!`
       : `You did it! You got ${what}, and ${tickets.total} tickets!`;
-    const t = setTimeout(() => void say(line, 'praise'), 700);
+    const t = setTimeout(() => {
+      void say(line, 'praise');
+      // Its own line (queued), so the prize line keeps Kaiten's recorded voice
+      if (noticed) void say(noticed, 'praise', { interrupt: false });
+    }, 700);
     return () => clearTimeout(t);
-  }, [sticker, tickets, building]);
+  }, [sticker, tickets, building, noticed]);
 
   const confetti = useMemo(
     () =>
